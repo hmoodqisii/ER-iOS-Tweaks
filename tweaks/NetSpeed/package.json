@@ -1,11 +1,12 @@
 {
   "id": "er-net-speed",
   "name": "سرعة الشبكة",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "author": "ER iOS Tweaks",
   "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
   "section": "الحالة",
   "prefs": [
+    {"kind": "note", "title": "التشغيل"},
     {"key": "enabled", "title": "شغّل سرعة الشبكة", "kind": "switch", "default": false},
     {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
     {"key": "panic", "title": "إيقاف فوري وإخفاء السرعة", "kind": "switch", "default": false},

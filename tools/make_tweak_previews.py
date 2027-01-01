@@ -14,8 +14,8 @@ CHROME = "google-chrome"
 
 CARDS = [
     ("er-power-saver", "موفر الطاقة", "الخلفية ثابتة والدوك بلا زجاج", "#1c2430", "#7dcea0"),
-    ("er-island-ring", "حلقة الجزيرة", "خط ناعم على حد الجزيرة", "#141820", "#7ec8ff"),
-    ("er-net-speed", "سرعة الشبكة", "↓ 1.2 MB/s    ↑ 84 KB/s", "#1a2030", "#d6e4ff"),
+    ("er-island-ring", "حلقة الجزيرة", "تدرج ناعم وومضة إذا كبرت الجزيرة", "#141820", "#7ec8ff"),
+    ("er-net-speed", "سرعة الشبكة", "تنزيل 1.2 م.ب/ث    رفع 84 ك.ب/ث", "#1a2030", "#d6e4ff"),
     ("er-status-date", "تاريخ الساعة", "9:41\n2027-01-01", "#1a2030", "#ffffff"),
     ("er-battery-hint", "نسبة البطارية", "82% +", "#1a2030", "#ffffff"),
     ("er-icon-clean", "تنظيف الأيقونات", "أسماء باهتة وشارات مخفية", "#243044", "#f2f5fb"),
@@ -53,7 +53,7 @@ background:#050608;border-radius:55px;}}
 border-radius:61px;border:8px solid transparent;
 background:linear-gradient({bg},{bg}) padding-box,
 conic-gradient(from 200deg,#7ec8ff,#b48cff,#ff7ab8,#ffd27a,#7dffc3,#7ec8ff) border-box;
-box-shadow:0 0 18px rgba(126,200,255,.55);}}
+box-shadow:0 0 10px rgba(126,200,255,.7), 0 0 28px rgba(180,140,255,.35);}}
 .caption{{position:absolute;left:48px;right:48px;bottom:42px;color:{fg};}}
 h1{{margin:0 0 8px;font-size:42px;font-weight:600;}}
 p{{margin:0;font-size:28px;opacity:.9;line-height:1.35;}}

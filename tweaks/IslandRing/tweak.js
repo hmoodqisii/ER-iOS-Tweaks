@@ -36,6 +36,8 @@ let lastState = "";
 let lastRawFrame = "";
 let lastIslandRect = null;
 let lastPathRect = null;
+let lastArea = 0;
+let wasCharging = false;
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -44,7 +46,7 @@ function logOnce(key, msg) {
 }
 function boolPref(key) {
     const v = pref(key);
-    if ((key === "stateColors" || key === "lowPowerColor") && (v === undefined || v === null)) return true;
+    if ((key === "stateColors" || key === "lowPowerColor" || key === "expandBurst") && (v === undefined || v === null)) return true;
     return v === true || v === 1 || v === "1";
 }
 function numPref(key, fallback) {
@@ -451,6 +453,8 @@ function removeRing() {
     lastIslandRect = null;
     lastPathRect = null;
     lastState = "";
+    lastArea = 0;
+    wasCharging = false;
     hostH = HOST_H;
     releaseBattery();
 }
@@ -567,8 +571,8 @@ function makeGradient(frame, pal, island) {
         conic = true;
     } catch (e) { logOnce("conic", String(e)); }
     layer.setColors_(colorStops(pal));
-    if (pal.stops.length === 5) layer.setLocations_([0, 0.22, 0.5, 0.78, 1]);
-    else layer.setLocations_([0, 0.18, 0.38, 0.58, 0.8, 1]);
+    if (pal.stops.length === 5) layer.setLocations_([0, 0.18, 0.46, 0.74, 1]);
+    else layer.setLocations_([0, 0.16, 0.34, 0.52, 0.76, 1]);
     if (conic) {
         layer.setStartPoint_([cx, cy]);
         layer.setEndPoint_([Math.min(0.98, cx + 0.28), cy]);
@@ -603,8 +607,8 @@ function applyGlow(layer, pal, path, strong) {
     try { layer.setShadowPath_(path.CGPath()); } catch (e) {}
     layer.setShadowOffset_([0, 0]);
     if (on) {
-        layer.setShadowOpacity_(strong ? 0.95 : 0.72);
-        layer.setShadowRadius_(strong ? 9 : 6);
+        layer.setShadowOpacity_(strong ? 0.9 : 0.62);
+        layer.setShadowRadius_(strong ? 8 : 5);
     } else {
         layer.setShadowOpacity_(0.28);
         layer.setShadowRadius_(3);
@@ -748,6 +752,20 @@ function buildRing() {
         } catch (e) { logOnce("percent", String(e)); }
     }
 }
+function burstGlow(reason) {
+    if (!glow || !boolPref("expandBurst")) return;
+    try {
+        const anim = cls("CABasicAnimation").animationWithKeyPath_("shadowOpacity");
+        anim.setFromValue_(0.95);
+        anim.setToValue_(boolPref("glow") ? 0.62 : 0.28);
+        anim.setDuration_(0.42);
+        anim.setRepeatCount_(1);
+        anim.setRemovedOnCompletion_(true);
+        try { anim.setAutoreverses_(false); } catch (e) {}
+        glow.addAnimation_forKey_(anim, "burst");
+    } catch (e) { logOnce("burst", "الومضة " + String(e)); }
+    logOnce("burst-log", "ومضة الجزيرة سبب=" + reason);
+}
 function followIsland() {
     if (followBusy || !shape || !hostView) return;
     if (islandView && lastRawFrame) {
@@ -804,6 +822,9 @@ function followIsland() {
         if (percentLabel) {
             try { percentLabel.setFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]); } catch (e) {}
         }
+        const area = Number(rect[2]) * Number(rect[3]);
+        if (lastArea > 0 && area > lastArea * 1.18) burstGlow("كبرت");
+        lastArea = area;
         lastIslandKey = key;
         lastIslandRect = rect;
         lastPathRect = frame;
@@ -864,6 +885,8 @@ function armPoll() {
         if (want && shape) followIsland();
         const levelNow = batteryLevel();
         const chargingNow = charging();
+        if (shape && chargingNow && !wasCharging) burstGlow("شحن");
+        wasCharging = chargingNow;
         if (shape && boolPref("lowPulse") && !chargingNow && levelNow > 0 && levelNow < 0.2) {
             if (!lowPulseOn) {
                 lowPulseOn = true;

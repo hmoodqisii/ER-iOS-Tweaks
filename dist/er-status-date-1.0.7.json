@@ -1,7 +1,7 @@
 {
  "id": "er-status-date",
  "name": "تاريخ الساعة",
- "version": "1.0.6",
+ "version": "1.0.7",
  "author": "ER iOS Tweaks",
  "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
  "section": "الحالة",
@@ -20,7 +20,7 @@
   },
   {
    "key": "seconds",
-   "title": "أظهر الثواني",
+   "title": "أظهر الثواني بجانب الوقت",
    "kind": "switch",
    "default": false
   },
