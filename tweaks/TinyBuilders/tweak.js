@@ -38,7 +38,7 @@ ER.start({
         const s = api.screen();
         const goal = s.w - 90;
         for (const a of ants) {
-            a.x += a.dir * 2.2;
+            a.x += a.dir * 2.2 * api.preset().speed;
             if (phase === "build" && a.dir > 0 && a.x >= goal) { a.dir = -1; built++; }
             if (a.dir < 0 && a.x <= 6) a.dir = 1;
             if (phase === "clear" && a.dir < 0 && a.x <= 6) built = Math.max(0, built - 1);

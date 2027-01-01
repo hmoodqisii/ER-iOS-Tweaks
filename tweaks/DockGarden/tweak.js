@@ -5,6 +5,11 @@ let fly = null, frame = 0, grown = 0;
 
 function theme(api) {
     const t = api.prefStr("theme", "plain");
+    if (t === "plain") {
+        const occ = api.occasion();
+        if (occ === "ramadan" || occ === "fitr" || occ === "adha") return "ramadan";
+        if (occ === "national" || occ === "founding") return "national";
+    }
     return ["plain", "spring", "ramadan", "national"].indexOf(t) >= 0 ? t : "plain";
 }
 

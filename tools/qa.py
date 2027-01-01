@@ -49,7 +49,8 @@ def main():
         check(len(data) < 1024 * 1024, f"{pkg['id']} under 1 MB target ({len(data)} bytes)")
         body = json.loads(data)
         check(body.get("id") == pkg["id"], f"{pkg['id']} id")
-        check(body.get("version") == entry.get("version"), f"{pkg['id']} version")
+        check(body.get("version") == "1.2.0", f"{pkg['id']} version 1.2.0")
+        check(entry.get("version") == "1.2.0", f"{pkg['id']} repo version 1.2.0")
         script = body.get("script") or ""
         check("ER.start" in script, f"{pkg['id']} starts through ER runtime")
         check("full stop" in script or "fullStopNow" in script, f"{pkg['id']} has a stop path")
@@ -57,12 +58,22 @@ def main():
         check("dataWithBase64EncodedString_options_" not in script, f"{pkg['id']} does not use the NSData class method that jinsb failed to resolve")
         check("initWithBase64EncodedString_options_" in script, f"{pkg['id']} loads images with alloc/initWithBase64EncodedString:options:")
         prefs = {p.get("key"): p for p in body.get("prefs", []) if p.get("key")}
-        for key in ("enabled", "resumeAfterInject", "panic", "opacity", "reduceMotion"):
+        for key in ("enabled", "resumeAfterInject", "panic", "opacity", "reduceMotion", "preset", "dayNight", "occasions", "pauseOnLowPower", "haptic"):
             check(key in prefs, f"{pkg['id']} pref {key}")
-            if key in ("enabled", "resumeAfterInject", "panic"):
+            if key in ("enabled", "resumeAfterInject", "panic", "haptic"):
                 check(prefs[key].get("default") is False, f"{pkg['id']} {key} defaults off")
+            title = str(prefs[key].get("title") or "")
+            check("/" in title and any("\u0600" <= ch <= "\u06ff" for ch in title), f"{pkg['id']} bilingual {key}")
         check(prefs["opacity"].get("default") == 100, f"{pkg['id']} opacity defaults to 100")
         check(prefs["reduceMotion"].get("default") is True, f"{pkg['id']} respects Reduce Motion by default")
+        check(prefs["preset"].get("default") == "playful", f"{pkg['id']} preset defaults to playful")
+        check(prefs["dayNight"].get("default") is True, f"{pkg['id']} day/night defaults on")
+        check(prefs["occasions"].get("default") is True, f"{pkg['id']} occasions default on")
+        check(prefs["pauseOnLowPower"].get("default") is True, f"{pkg['id']} low power pause defaults on")
+        check("islamic-umalqura" in script, f"{pkg['id']} can ask for the Umm al-Qura calendar")
+        check("isLowPowerModeEnabled" in script, f"{pkg['id']} reads Low Power Mode")
+        check("UIImpactFeedbackGenerator" in script, f"{pkg['id']} haptic call is present and off by default")
+        check("/" in str(body.get("description") or "") , f"{pkg['id']} bilingual description")
         preview = ROOT / "previews" / f"{pkg['id']}.gif"
         check(preview.is_file() and preview.stat().st_size > 100, f"{pkg['id']} gif preview")
         src = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")

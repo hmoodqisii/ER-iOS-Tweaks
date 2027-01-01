@@ -18,7 +18,8 @@ ER.start({
     onStart: function (api) {
         const s = api.screen();
         const top = Math.max(168, api.safeTop() + 96);
-        moon = api.image([s.w / 2 - 14, top, 28, 28], "moon", false);
+        moon = api.image([s.w / 2 - 14, top, 28, 28], "moon", true);
+        api.tap(moon, "erll-moon");
         label = api.label([24, top + 32, s.w - 48, 24], "", 14);
         api.add(api.root(), moon); api.add(api.root(), label);
         const n = api.prefBool("daily") ? 1 : 3;
@@ -27,6 +28,12 @@ ER.start({
             api.add(api.root(), v);
             lanterns.push(v);
         }
+    },
+    onGesture: function (name) {
+        if (name === "erll-moon") frame += 4;
+    },
+    onDoubleTap: function (name) {
+        if (name === "erll-moon" && label) label.setText_("فانوس / lantern");
     },
     onTick: function (api) {
         frame++;

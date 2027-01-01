@@ -94,7 +94,7 @@ ER.start({
         }
         for (const it of items) {
             if (!it.live) continue;
-            it.y += 5 * api.motionScale();
+            it.y += 5 * api.motionScale() * api.preset().speed;
             it.view.setFrame_([it.x, it.y, 22, 24]);
             const hit = it.y > s.h - 160 && it.x + 16 > bx && it.x < bx + 56;
             if (hit) {

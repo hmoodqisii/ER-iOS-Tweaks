@@ -15,7 +15,8 @@ ER.start({
         const top = api.safeTop();
         sky = api.view([0, top, s.w, s.h - top], false);
         dune = api.image([0, s.h - 150, s.w, 70], "dune", false);
-        sun = api.image([s.w - 70, top + 16, 36, 36], "sun", false);
+        sun = api.image([s.w - 70, top + 16, 36, 36], "sun", true);
+        api.tap(sun, "erds-sun");
         fire = api.image([s.w / 2 - 12, s.h - 168, 24, 28], "fire", false);
         meteor = api.image([-40, top + 24, 36, 16], "meteor", false);
         api.add(api.root(), sky); api.add(api.root(), dune); api.add(api.root(), sun); api.add(api.root(), fire); api.add(api.root(), meteor);
@@ -24,6 +25,12 @@ ER.start({
             api.add(api.root(), st);
             stars.push(st);
         }
+    },
+    onGesture: function (name) {
+        if (name === "erds-sun") frame += 6;
+    },
+    onDoubleTap: function (name) {
+        if (name === "erds-sun" && fire) fire.setHidden_(false);
     },
     onTick: function (api) {
         frame++;

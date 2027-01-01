@@ -1,6 +1,6 @@
 # ER iOS Tweaks
 
-28 SpringBoard tweaks packaged as a **jinsb source**, version 1.1.0. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified.
+28 SpringBoard tweaks packaged as a **jinsb source**, version 1.2.0. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified.
 
 Preview GIFs are in `previews/`. They are drawings of the pixel frames, not recordings from a phone.
 
@@ -20,7 +20,9 @@ Source URL, after GitHub Pages is serving `main`:
 
 Until **Enable** is on, the package draws nothing. After a new Inject or respring it stays hidden unless **Show again after Inject / respring** is on.
 
-Each package also has **Overlay opacity** and **Respect Reduce Motion**. Reduce Motion follows the iPhone setting when the bridge can read it. It does not change any system setting.
+Each package also has **Overlay opacity**, **Respect Reduce Motion**, a **Preset** (Calm / Playful / TikTok), day/night colours, occasion skins, and Low Power pause. Reduce Motion follows the iPhone setting when the bridge can read it. Low Power Mode is only read. No system setting is written.
+
+Five taps on the × chip stop that package. Panic still removes the overlay.
 
 ## Panic and recovery
 
@@ -60,7 +62,7 @@ Or set Source to **GitHub Actions** so `.github/workflows/pages.yml` can publish
 
 ## العربية
 
-هذا مصدر **jinsb** فيه 28 تعديل لـ SpringBoard، الإصدار 1.1.0. مو مستودع Cydia أو Sileo. صور المعاينة في مجلد `previews/` وهي رسم للإطارات، مو تصوير من جوال.
+هذا مصدر **jinsb** فيه 28 تعديل لـ SpringBoard، الإصدار 1.2.0. مو مستودع Cydia أو Sileo. صور المعاينة في مجلد `previews/` وهي رسم للإطارات، مو تصوير من جوال.
 
 ### إضافة المصدر
 

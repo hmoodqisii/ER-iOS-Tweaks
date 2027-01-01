@@ -54,6 +54,8 @@ def main():
     icons_dir = ROOT / "icons"
     dist = ROOT / "dist"
     packages_dir.mkdir(exist_ok=True)
+    for old in list(packages_dir.glob("*.json")) + list(dist.glob("*.json")):
+        old.unlink()
     icons_dir.mkdir(exist_ok=True)
     dist.mkdir(exist_ok=True)
 
@@ -72,7 +74,8 @@ def main():
         meta = json.loads((ROOT / "tweaks" / pkg["folder"] / "package.json").read_text(encoding="utf-8"))
         script = embed(pkg, (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8"))
         body = {k: meta[k] for k in INDEX if k in meta}
-        body["prefs"] = meta.get("prefs", [])
+        body["description"] = pkg.get("description", meta.get("description", ""))
+        body["prefs"] = pkg.get("prefs", meta.get("prefs", []))
         body["script"] = script
         data = dump_bytes(body)
         if len(data) >= 2 * 1024 * 1024:
@@ -83,6 +86,7 @@ def main():
         digest = hashlib.sha256(path.read_bytes()).hexdigest()
         icon_pkg = ROOT / "assets" / "icons" / f"{pkg['id']}.png"
         entry = {k: meta[k] for k in INDEX if k in meta}
+        entry["description"] = pkg.get("description", meta.get("description", ""))
         entry["file"] = rel
         entry["sha256"] = digest
         if icon_pkg.is_file():

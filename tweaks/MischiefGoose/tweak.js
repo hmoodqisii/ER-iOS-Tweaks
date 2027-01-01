@@ -35,6 +35,7 @@ ER.start({
         goose.setHidden_(true); sign.setHidden_(true); label.setHidden_(true); broom.setHidden_(true);
         api.add(root, goose); api.add(root, sign); api.add(root, label); api.add(root, broom);
         api.tap(goose, P + "goose");
+        goose.setUserInteractionEnabled_(true);
         for (let i = 0; i < 20; i++) {
             const p = api.image([0, 0, 16, 16], "print", false);
             p.setHidden_(true);
@@ -46,6 +47,14 @@ ER.start({
     onGesture: function (name) {
         if (name === P + "goose" && phase === "walk") fleeing = true;
     },
+    onDoubleTap: function (name) {
+        if (name !== P + "goose" || phase !== "walk") return;
+        fleeing = true;
+        phase = "clean";
+        goose.setHidden_(true); sign.setHidden_(true); label.setHidden_(true);
+        broom.setHidden_(false);
+        x = -40;
+    },
     onPrefs: function (api) {
         if (api.prefBool("startPrank") && phase === "idle") startPrank(api);
     },
@@ -55,9 +64,11 @@ ER.start({
         const s = api.screen();
         const y = s.h * 0.55;
         if (phase === "walk") {
-            x += fleeing ? 14 : 5;
+            const pace = api.preset().speed;
+            x += (fleeing ? 14 : 5) * pace;
             api.setSprite(goose, fleeing ? "flee" : "walk", frame);
-            goose.setFrame_([x, y, 56, 56]);
+            const gs = Math.round(64 * api.preset().size);
+            goose.setFrame_([x, y, gs, gs]);
             sign.setFrame_([x, y - 20, 64, 28]);
             label.setFrame_([x, y - 18, 64, 22]);
             if (!fleeing && frame % 6 === 0) {
@@ -74,7 +85,7 @@ ER.start({
                 x = -40;
             }
         } else if (phase === "clean") {
-            x += 10;
+            x += 10 * api.preset().speed;
             api.setSprite(broom, "broom", frame);
             broom.setFrame_([x, y + 10, 56, 40]);
             for (const p of prints) {

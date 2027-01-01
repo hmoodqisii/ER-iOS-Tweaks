@@ -10,11 +10,12 @@ function themeName(api) {
 
 function place(api) {
     const band = api.island();
+    const z = api.preset().size;
     const y = band.y + band.h + 6;
-    if (dallah) dallah.setFrame_([band.x + band.w / 2 - 28, y, 40, 40]);
-    if (cup) cup.setFrame_([band.x + band.w / 2 + 8, y + 18, 36, 36]);
-    if (steam) steam.setFrame_([band.x + band.w / 2 + 16, y - 4, 20, 24]);
-    if (dateView) dateView.setFrame_([band.x + band.w / 2 - 10, y + 56, 22, 22]);
+    if (dallah) dallah.setFrame_([band.x + band.w / 2 - 34 * z, y, 48 * z, 48 * z]);
+    if (cup) cup.setFrame_([band.x + band.w / 2 + 10, y + 20, 40 * z, 40 * z]);
+    if (steam) steam.setFrame_([band.x + band.w / 2 + 18, y - 8, 22 * z, 28 * z]);
+    if (dateView) dateView.setFrame_([band.x + band.w / 2 - 10, y + 62, 24, 24]);
 }
 
 function begin(api) {
@@ -29,18 +30,28 @@ function begin(api) {
 ER.start({
     name: "Charge Brew",
     prefix: P,
-    interval: 0.25,
+    interval: 0.12,
     onStart: function (api) {
         const root = api.root();
-        dallah = api.image([0, 0, 40, 40], themeName(api), false);
-        cup = api.image([0, 0, 36, 36], "cup", false);
-        steam = api.image([0, 0, 20, 24], "steam", false);
-        dateView = api.image([0, 0, 22, 22], "date", false);
+        dallah = api.image([0, 0, 48, 48], themeName(api), true);
+        cup = api.image([0, 0, 40, 40], "cup", true);
+        steam = api.image([0, 0, 22, 28], "steam", false);
+        dateView = api.image([0, 0, 24, 24], "date", false);
         dallah.setHidden_(true); cup.setHidden_(true); steam.setHidden_(true); dateView.setHidden_(true);
         api.add(root, dallah); api.add(root, cup); api.add(root, steam); api.add(root, dateView);
+        api.tap(dallah, P + "pot");
+        api.tap(cup, P + "cup");
         place(api);
         lastState = api.battery().state;
         if (api.prefBool("preview")) begin(api);
+    },
+    onGesture: function (name) {
+        if (name === P + "pot" || name === P + "cup") begin(ER.api);
+    },
+    onDoubleTap: function (name) {
+        if (name !== P + "cup" && name !== P + "pot") return;
+        if (dateView) dateView.setHidden_(false);
+        begin(ER.api);
     },
     onTick: function (api) {
         frame++;
@@ -51,12 +62,14 @@ ER.start({
         if (!playing) return;
         place(api);
         const elapsed = (Date.now() - t0) / 1000;
-        api.setSprite(dallah, themeName(api), frame);
+        const pace = Math.max(1, Math.round(frame * api.preset().speed));
+        api.setSprite(dallah, themeName(api), pace);
         const fill = Math.max(0, Math.min(5, Math.round((bat.level < 0 ? 0.5 : bat.level) * 5)));
         api.setSprite(cup, "cup", fill);
-        api.setSprite(steam, "steam", frame);
+        api.setSprite(steam, "steam", pace);
         if (bat.level >= 0.99) dateView.setHidden_(false);
-        if (elapsed > 5) {
+        const life = 5 / Math.max(0.6, api.preset().speed);
+        if (elapsed > life) {
             playing = false;
             dallah.setHidden_(true); cup.setHidden_(true); steam.setHidden_(true); dateView.setHidden_(true);
         }

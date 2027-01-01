@@ -6,6 +6,14 @@ function createBridge(options = {}) {
   const state = {
     now: 0,
     hour: options.hour ?? 14,
+    year: options.year ?? 2027,
+    month: options.month ?? 1,
+    day: options.day ?? 1,
+    hijriMonth: options.hijriMonth ?? 7,
+    hijriDay: options.hijriDay ?? 22,
+    hijriOK: options.hijriOK !== false,
+    lowPower: !!options.lowPower,
+    hapticCalls: 0,
     batteryLevel: options.batteryLevel ?? 0.82,
     batteryState: options.batteryState ?? 1,
     batteryMonitoring: false,
@@ -93,7 +101,8 @@ function createBridge(options = {}) {
     "batteryState", "thermalState", "isPlaying", "startAccelerometerUpdates", "stopAccelerometerUpdates",
     "accelerometerData", "acceleration", "objectForKey:", "setObject:forKey:", "removeObjectForKey:",
     "colorWithRed:green:blue:alpha:", "boldSystemFontOfSize:", "systemFontOfSize:", "bounds",
-    "isReduceMotionEnabled",
+    "isReduceMotionEnabled", "isLowPowerModeEnabled", "initWithCalendarIdentifier:",
+    "initWithStyle:", "prepare", "impactOccurred",
   ]);
 
   function send(t, sel, a) {
@@ -112,6 +121,15 @@ function createBridge(options = {}) {
     ) return makeObj(t.__cls + "." + s);
     if (s === "windowSceneManager") return makeObj("mgr");
     if (s === "embeddedDisplayWindowScene") return makeObj("scene");
+    if (s === "initWithCalendarIdentifier:") {
+      if (!state.hijriOK) throw new Error("no method initWithCalendarIdentifier:");
+      t._hijri = String(a[0] || "") === "islamic-umalqura";
+      return wrap(t);
+    }
+    if (s === "initWithStyle:") {
+      t._style = a[0];
+      return wrap(t);
+    }
     if (s.startsWith("initWithFrame") || s.startsWith("initWithWindowScene") || s === "init" || s.startsWith("initWithTarget:action")) {
       if (a[0] && Array.isArray(a[0])) t._frame = a[0].slice();
       if (!state.views.includes(t) && (t.__cls === "UIView" || t.__cls === "UIImageView" || t.__cls === "UILabel" || t.__cls === "UIWindow" || t.__cls === "SBFTouchPassThroughWindow")) {
@@ -196,7 +214,22 @@ function createBridge(options = {}) {
       return wrap(t);
     }
     if (s.startsWith("imageWithData")) return makeObj("UIImage", { _data: a[0] });
-    if (s.startsWith("component:fromDate") || s.startsWith("component")) return state.hour;
+    if (s.startsWith("component:fromDate") || s.startsWith("component")) {
+      const unit = Number(a[0]);
+      if (t._hijri) {
+        if (unit === 8) return state.hijriMonth;
+        if (unit === 16) return state.hijriDay;
+        return 1448;
+      }
+      if (unit === 4) return state.year;
+      if (unit === 8) return state.month;
+      if (unit === 16) return state.day;
+      if (unit === 32) return state.hour;
+      return state.hour;
+    }
+    if (s === "isLowPowerModeEnabled") return !!state.lowPower;
+    if (s === "prepare") return;
+    if (s === "impactOccurred") { state.hapticCalls++; return; }
     if (s.startsWith("setBatteryMonitoringEnabled")) { state.batteryMonitoring = !!a[0]; return; }
     if (s === "isBatteryMonitoringEnabled") return state.batteryMonitoring;
     if (s === "batteryLevel") return state.batteryLevel;

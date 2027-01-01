@@ -1,32 +1,32 @@
 {
   "id": "er-dragon-egg",
   "name": "Dragon Egg",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "author": "ER iOS Tweaks",
-  "description": "Tap the egg until it hatches, then feed the dragon.",
+  "description": "Tap the egg until it hatches, then feed the dragon. / اضغط البيضة لين تفقس، بعدين أطعم التنين.",
   "section": "Pets",
   "prefs": [
     {
       "key": "enabled",
-      "title": "Enable this tweak",
+      "title": "Enable this tweak / تفعيل هذا التعديل",
       "kind": "switch",
       "default": false
     },
     {
       "key": "resumeAfterInject",
-      "title": "Show again after Inject / respring",
+      "title": "Show again after Inject / respring / الظهور بعد الحقن",
       "kind": "switch",
       "default": false
     },
     {
       "key": "panic",
-      "title": "Panic — stop now and remove every overlay",
+      "title": "Panic — stop now and remove every overlay / إيقاف فوري وإزالة الطبقة",
       "kind": "switch",
       "default": false
     },
     {
       "key": "opacity",
-      "title": "Overlay opacity",
+      "title": "Overlay opacity / شفافية الطبقة",
       "kind": "slider",
       "default": 100,
       "min": 40,
@@ -35,25 +35,60 @@
     },
     {
       "key": "reduceMotion",
-      "title": "Respect Reduce Motion",
+      "title": "Respect Reduce Motion / احترام تقليل الحركة",
       "kind": "switch",
       "default": true
     },
     {
+      "key": "preset",
+      "title": "Preset / النمط",
+      "kind": "choice",
+      "default": "playful",
+      "options": [
+        "calm",
+        "playful",
+        "tiktok"
+      ]
+    },
+    {
+      "key": "dayNight",
+      "title": "Day and night palette / ألوان النهار والليل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "occasions",
+      "title": "Occasion skins / ثيمات المناسبات",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "pauseOnLowPower",
+      "title": "Pause in Low Power Mode / إيقاف مؤقت مع توفير الطاقة",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "haptic",
+      "title": "Light haptic on tap / اهتزاز خفيف عند اللمس",
+      "kind": "switch",
+      "default": false
+    },
+    {
       "key": "saveStage",
-      "title": "Save stage on this phone",
+      "title": "Save stage on this phone / حفظ المرحلة على الجهاز",
       "kind": "switch",
       "default": false
     },
     {
       "key": "clearSave",
-      "title": "Clear saved stage",
+      "title": "Clear saved stage / مسح المرحلة المحفوظة",
       "kind": "switch",
       "default": false
     },
     {
       "key": "tapsToHatch",
-      "title": "Taps to hatch",
+      "title": "Taps to hatch / ضغطات الفقس",
       "kind": "slider",
       "default": 8,
       "min": 4,
@@ -62,7 +97,7 @@
     },
     {
       "kind": "note",
-      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+      "title": "Off until you enable it. Five taps on the × chip or a pet stops it. Nothing starts after reboot unless Show again is on. / مطفي لين تشغّله. خمس ضغطات توقفّه. ما يبدأ بعد إعادة التشغيل إلا إذا فعّلت الظهور بعد الحقن."
     }
   ]
 }

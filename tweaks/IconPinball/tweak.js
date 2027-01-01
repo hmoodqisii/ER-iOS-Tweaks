@@ -53,7 +53,8 @@ function startRound(api) {
         view.setFrame_([x, 80, 36, 36]);
         try { view.setUserInteractionEnabled_(false); } catch (_) {}
         api.add(api.root(), view);
-        balls.push({ view: view, x: x, y: 80, vx: (i % 2 ? 1 : -1) * 1.4, vy: 1.2 });
+        const pace = api.preset().speed;
+        balls.push({ view: view, x: x, y: 80, vx: (i % 2 ? 1 : -1) * 1.4 * pace, vy: 1.2 * pace, spin: i });
     }
     fadeOriginals(api);
     api.startMotion();
@@ -71,7 +72,8 @@ ER.start({
     onStart: function (api) {
         const root = api.root();
         const s = api.screen();
-        basket = api.image([s.w / 2 - 36, s.h - 150, 72, 36], "basket", false);
+        basket = api.image([s.w / 2 - 36, s.h - 150, 72, 36], "basket", true);
+        api.tap(basket, P + "basket");
         scoreLabel = api.label([16, 64, s.w - 32, 24], "Icon Pinball", 14);
         exitBtn = api.label([s.w - 84, 92, 68, 28], "Stop", 14);
         exitBtn.setUserInteractionEnabled_(true);
@@ -82,6 +84,13 @@ ER.start({
     },
     onGesture: function (name) {
         if (name === P + "stop") stopRound(ER.api, "button");
+        if (name === P + "basket" && basket) {
+            const f = ER.api.frame(basket);
+            basket.setFrame_([Math.max(8, f[0] - 18), f[1], f[2], f[3]]);
+        }
+    },
+    onDoubleTap: function (name) {
+        if (name === P + "basket" && running) stopRound(ER.api, "basket");
     },
     onPrefs: function (api) {
         if (api.prefBool("startGame") && !running) startRound(api);
@@ -93,7 +102,8 @@ ER.start({
         const s = api.screen();
         const tilt = api.tilt();
         const basketF = api.frame(basket);
-        const pace = api.motionScale();
+        const pace = api.motionScale() * api.preset().speed;
+        api.setSprite(basket, "basket", Math.floor(Date.now() / 240));
         for (const b of balls) {
             b.vx += tilt.x * 0.8 * pace;
             b.vy += (0.35 - tilt.y * 0.4) * pace;
@@ -109,7 +119,9 @@ ER.start({
                 b.y = 80;
                 b.vy = 1.2;
             }
-            b.view.setFrame_([b.x, b.y, 36, 36]);
+            const bs = Math.round(36 * api.preset().size);
+            b.view.setFrame_([b.x, b.y, bs, bs]);
+            try { api.setSprite(b.view, "ball", frame + b.spin); } catch (_) {}
         }
         scoreLabel.setText_("Score " + score);
     },

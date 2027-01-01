@@ -37,8 +37,29 @@ def main():
             bg.paste(fitted, ((160 - fitted.width) // 2, (160 - fitted.height) // 2), fitted)
             canvas.append(bg.convert("P", palette=Image.ADAPTIVE))
         dest = OUT / f"{pkg['id']}.gif"
-        canvas[0].save(dest, save_all=True, append_images=canvas[1:], duration=140, loop=0)
+        canvas[0].save(dest, save_all=True, append_images=canvas[1:], duration=90, loop=0)
         print(dest.relative_to(ROOT))
+    from PIL import ImageDraw
+    sheet = Image.new("RGBA", (660, 220), (18, 22, 32, 255))
+    draw = ImageDraw.Draw(sheet)
+    skins = [
+        ("er-charge-brew", (232, 196, 92), "Day"),
+        ("er-island-eyes", (40, 70, 120), "Night"),
+        ("er-screen-falcon", (20, 90, 50), "Ramadan"),
+        ("er-mischief-goose", (180, 140, 40), "Eid"),
+        ("er-icon-pinball", (10, 110, 55), "National"),
+    ]
+    for i, (pkg_id, tint, label) in enumerate(skins):
+        frame = frames_for(pkg_id)[0]
+        tile = Image.new("RGBA", (120, 170), tint + (255,))
+        fitted = frame.copy()
+        fitted.thumbnail((96, 96), Image.NEAREST)
+        tile.paste(fitted, ((120 - fitted.width) // 2, 36), fitted)
+        sheet.paste(tile, (12 + i * 128, 16), tile)
+        draw.text((18 + i * 128, 190), label, fill=(255, 248, 236, 255))
+    dest = OUT / "skins-contact-sheet.png"
+    sheet.save(dest)
+    print(dest.relative_to(ROOT))
 
 
 if __name__ == "__main__":

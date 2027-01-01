@@ -4,13 +4,13 @@ Date: 2027-01-01
 Environment: Linux cloud agent, no iPhone attached.  
 PASS means the listed command succeeded here. Device behaviour is **UNTESTED**.
 
-jinsb checked: `34306/jinsb` main `f1e25e5ee4fb78f3885a9bccd2a8663400762269`.  
-Package limit in `Sources.m`: 2 MiB. Index limit: 8 MiB. Checksum is SHA-256 of the downloaded package bytes.
+Version: 1.2.0 on branch `cursor/er-dev-polish-646d`.
 
 ## Commands
 
 ```
 python3 tools/generate_assets.py
+python3 tools/make_previews.py
 python3 tools/build.py
 python3 tools/qa.py
 node tools/mock_runtime.js
@@ -21,36 +21,30 @@ node --expose-gc tests/perf/run.js
 
 | Test | Result | Evidence |
 |---|---|---|
-| 28 packages in `repo.json` | PASS | `tools/qa.py` 713 passed, 0 failed |
-| PNG frames exist for every package | PASS | 176 PNG frames under `assets/sprites/` |
+| 28 packages in `repo.json` at 1.2.0 | PASS | `tools/qa.py` 1652 passed, 0 failed |
+| Bilingual prefs, preset, day/night, occasions, low power, haptic default off | PASS | `tools/qa.py` |
 | SHA-256 matches exact package bytes | PASS | package files have no trailing newline |
-| Each package under 1 MB | PASS | largest `er-charge-brew` 27654 bytes |
-| Enable / resume / Panic default off | PASS | `tools/qa.py` |
-| JS syntax, source and built script | PASS | `node --check` |
-| Image loader uses `initWithBase64EncodedString:options:` | PASS | `tools/qa.py`; device result still UNTESTED |
-| Mock bridge rejects `dataWithBase64EncodedString:options:` | PASS | `tools/mock_runtime.js` |
-| Mock idle, Inject wait, Panic, switch off | PASS | `tools/mock_runtime.js` 196 passed, 0 failed |
-| Perf and teardown budgets | PASS | 140 passed, 0 failed; worst tick p95 0.416 ms |
-| Overlay, charging, Island, Dock, lock, tilt, media | UNTESTED | needs iPhone + jinsb |
-| Live Pages download | blocked | Pages was off; see README |
+| Package size | PASS | smallest 30955 bytes, largest `er-charge-brew` 52711 bytes |
+| Mock idle, Inject wait, Panic, switch off | PASS | `tools/mock_runtime.js` |
+| Mock Low Power pause and resume | PASS | overlay hides, timer stays, overlay returns |
+| Mock five-tap stop | PASS | × chip, 5 taps, timers and overlay gone |
+| Mock Ramadan label and Founding Day fallback | PASS | Hijri month 9, and calendar init failure on 2027-02-22 |
+| Mock haptic off by default, on when pref is on | PASS | mock only |
+| Perf, heap, isolation, SE / standard / Pro Max / Air | PASS | 253 passed, 0 failed; worst tick p95 0.490 ms |
+| Overlay, charging, Hijri, Low Power, haptics on a phone | UNTESTED | needs iPhone + jinsb |
+| Live Pages download | blocked | Pages was off |
 
 ## On-device checklist
 
 1. Enable Pages, add the source, install one package, confirm no checksum error.
 2. Inject with Enable off: nothing should appear.
-3. Enable the tweak. Confirm it draws. Turn Panic on: overlay and timers gone.
-4. Leave Enable on, Inject again with resume off: it should wait.
-5. Charge Brew: unplug and plug the charger. Confirm charging settings did not change.
-6. Island Eyes: check the gap under the Island on iPhone Air, including when the Island expands.
-7. Screen Falcon: Dock perch, icon pages, tap to fly, charging burqa.
-8. Mischief Goose: start, wait for the broom, confirm prints are gone. Panic mid-walk.
-9. Icon Pinball: original icons stay, copies disappear after 20 s, Stop, lock, Panic.
-10. Icon Dance: transforms return after 5 s, disable, and Panic. Kill jinsb mid-dance and respring.
-11. Magic Touch full-screen hook stays off unless enabled; lock screen should not keep effects.
-12. Lantern Lock and Desert Scene: clock and passcode stay usable.
-13. Run one overlay for 15–30 minutes and watch heat.
-14. Do not enable two tweaks that both move icons or cover the Dock.
+3. Enable the tweak. Five taps on × should stop it. Panic should also stop it.
+4. Turn on Low Power Mode: overlay should hide. Turn it off: overlay should return.
+5. On a Ramadan date, the badge should say رمضان unless Occasion skins is off.
+6. Island Eyes should look toward a tap. Goose should flee on tap.
+7. Haptic stays off unless the pref is on. Confirm SpringBoard does not log a haptic error.
+8. Do not enable two tweaks that both move icons or cover the Dock.
 
 ## SHA-256
 
-Hashes are in `repo.json` and `dist/SHA256SUMS`. They must be checked again against the live Pages file after Pages is serving the merged `main`.
+Hashes are in `repo.json` and `dist/SHA256SUMS`. Pages is still off, so live Pages files cannot be checked. Raw branch files can be checked after push.

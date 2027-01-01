@@ -4,7 +4,7 @@ let bird = null, hat = null, bell = null;
 let x = 40, y = 200, tx = 40, ty = 200, flying = false, frame = 0, wait = 0;
 
 function coat(api) { return api.prefStr("coat", "shaheen") === "hur" ? "hur" : "shaheen"; }
-function size(api) { return Math.max(32, Math.min(72, api.prefNum("size", 48))); }
+function size(api) { return Math.max(32, Math.min(84, api.scaleSize(api.prefNum("size", 48)))); }
 
 function perch(api) {
     const dock = api.dock();
@@ -21,10 +21,18 @@ function perch(api) {
     wait = 0;
 }
 
+function dockPerch(api) {
+    const dock = api.dock();
+    tx = dock[0] + dock[2] / 2 - size(api) / 2;
+    ty = dock[1] - size(api) + 6;
+    flying = true;
+    wait = 0;
+}
+
 ER.start({
     name: "Screen Falcon",
     prefix: P,
-    interval: 0.08,
+    interval: 0.06,
     onStart: function (api) {
         const root = api.root();
         const s = size(api);
@@ -36,8 +44,11 @@ ER.start({
         api.tap(bird, P + "bird");
         perch(api);
     },
-    onGesture: function (name, api) {
+    onGesture: function (name) {
         if (name === P + "bird") perch(ER.api);
+    },
+    onDoubleTap: function (name) {
+        if (name === P + "bird") dockPerch(ER.api);
     },
     onTick: function (api) {
         frame++;
@@ -46,11 +57,14 @@ ER.start({
         hat.setHidden_(!api.charging(bat.state));
         bell.setHidden_(!api.prefBool("bells"));
         if (flying) {
-            const ease = api.reduceMotion() ? 1 : 0.18;
-            x += (tx - x) * ease;
-            y += (ty - y) * ease;
+            const ease = api.reduceMotion() ? 1 : 0.16 * api.preset().speed;
+            x += (tx - x) * Math.min(1, ease);
+            y += (ty - y) * Math.min(1, ease);
             api.setSprite(bird, coat(api) + "_fly", frame);
-            if (Math.abs(tx - x) < 2 && Math.abs(ty - y) < 2) { flying = false; wait = frame + 28; }
+            if (Math.abs(tx - x) < 2 && Math.abs(ty - y) < 2) {
+                flying = false;
+                wait = frame + Math.round(36 / api.preset().speed);
+            }
         } else {
             api.setSprite(bird, coat(api) + "_idle", frame);
             if (frame >= wait) perch(api);

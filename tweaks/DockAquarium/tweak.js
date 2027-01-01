@@ -25,7 +25,7 @@ ER.start({
     onStart: function (api) { rebuild(api); },
     onGesture: function (name) {
         if (name !== P + "fish") return;
-        for (const f of fish) f.boost = 12;
+        for (const f of fish) f.boost = Math.round(12 * ER.api.preset().intensity);
     },
     onPrefs: function (api) { rebuild(api); },
     onTick: function (api) {
@@ -41,7 +41,7 @@ ER.start({
                 f.view.setAlpha_(0.45);
             } else {
                 f.view.setAlpha_(1);
-                f.x += f.vx * speed * api.motionScale();
+                f.x += f.vx * speed * api.motionScale() * api.preset().speed;
             }
             if (f.x < left) { f.x = left; f.vx = Math.abs(f.vx); }
             if (f.x > right) { f.x = right; f.vx = -Math.abs(f.vx); }

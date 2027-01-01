@@ -43,6 +43,29 @@ for (const entry of repo.packages) {
   check(live.liveTimers().length === 0, entry.id + " panic stops timers");
   check(live.attachedOverlay().length === 0, entry.id + " panic removes overlay views");
 
+  const powered = boot(file, { enabled: true, resumeAfterInject: true, panic: false, pauseOnLowPower: true });
+  powered.advance(200);
+  powered.state.lowPower = true;
+  powered.advance(6000);
+  check(powered.liveTimers().length > 0, entry.id + " low power keeps the watch timer");
+  const hiddenRoot = powered.state.views.some((v) => v._hidden && v._frame && v._frame[2] === powered.state.device.width && v._frame[3] === powered.state.device.height);
+  check(hiddenRoot, entry.id + " low power hides the overlay");
+  powered.state.lowPower = false;
+  powered.advance(6000);
+  const shownRoot = powered.state.views.some((v) => !v._hidden && !v._removed && v._frame && v._frame[2] === powered.state.device.width && v._superview);
+  check(shownRoot, entry.id + " resumes after Low Power Mode ends");
+  powered.setPref("panic", true);
+
+  const stopped = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
+  stopped.advance(120);
+  const chip = stopped.state.recognizers.find((r) => String(r._name || "").endsWith("haltchip"));
+  check(!!chip, entry.id + " has a five-tap stop chip");
+  if (chip) {
+    for (let i = 0; i < 5; i++) stopped.fireGesture(chip._name);
+    check(stopped.liveTimers().length === 0, entry.id + " five taps stop timers");
+    check(stopped.attachedOverlay().length === 0, entry.id + " five taps remove the overlay");
+  }
+
   const switched = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
   switched.advance(200);
   switched.setSwitch(false);
@@ -62,6 +85,47 @@ for (const entry of repo.packages) {
   const data = extras.cls("NSData").alloc().initWithBase64EncodedString_options_("aaaa", 0);
   const image = extras.cls("UIImage").imageWithData_(data);
   check(!!data && !!image && bridge.state.imageDecodes === 1, "mock bridge accepts alloc/initWithBase64EncodedString:options: then imageWithData:");
+}
+
+{
+  const file = path.join(ROOT, repo.packages[0].file);
+  const ramadan = boot(file, { enabled: true, resumeAfterInject: true, occasions: true });
+  ramadan.state.hijriMonth = 9;
+  ramadan.state.hijriDay = 10;
+  ramadan.setPref("opacity", 100);
+  ramadan.advance(80);
+  const ramadanText = ramadan.state.views.some((v) => String(v._text || "").indexOf("رمضان") !== -1);
+  check(ramadanText, "Ramadan skin label appears when Hijri month is 9");
+
+  const founding = createBridge({
+    prefs: { enabled: true, resumeAfterInject: true, occasions: true },
+    hijriOK: false,
+    year: 2027,
+    month: 2,
+    day: 22,
+    hijriMonth: 1,
+  });
+  const foundingCtx = {
+    console, Date, Math, Number, String, JSON, Array, Object,
+    ...founding.contextExtras(),
+  };
+  vm.createContext(foundingCtx);
+  vm.runInContext(JSON.parse(fs.readFileSync(file, "utf8")).script, foundingCtx);
+  founding.advance(80);
+  const foundingText = founding.state.views.some((v) => String(v._text || "").indexOf("التأسيس") !== -1);
+  check(foundingText, "Founding Day skin uses the fallback date table when Hijri calendar fails");
+
+  const quiet = boot(file, { enabled: true, resumeAfterInject: true, haptic: false });
+  quiet.advance(80);
+  const chip = quiet.state.recognizers.find((r) => String(r._name || "").endsWith("haltchip"));
+  if (chip) quiet.fireGesture(chip._name);
+  check(quiet.state.hapticCalls === 0, "haptic stays off by default");
+
+  const buzz = boot(file, { enabled: true, resumeAfterInject: true, haptic: true });
+  buzz.advance(80);
+  const chip2 = buzz.state.recognizers.find((r) => String(r._name || "").endsWith("haltchip"));
+  if (chip2) buzz.fireGesture(chip2._name);
+  check(buzz.state.hapticCalls > 0, "haptic fires only when the pref is on");
 }
 
 const failed = results.filter((r) => !r.ok);

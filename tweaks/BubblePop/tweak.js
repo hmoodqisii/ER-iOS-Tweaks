@@ -78,7 +78,7 @@ ER.start({
                 b.view.setBackgroundColor_(api.color(c[0], c[1], c[2], 0.85));
             }
             if (!b.live) continue;
-            b.y += 3.2;
+            b.y += 3.2 * api.preset().speed;
             b.view.setFrame_([b.x, b.y, 28, 28]);
             if (b.y > s.h - 80) { b.live = false; b.view.setHidden_(true); }
         }
