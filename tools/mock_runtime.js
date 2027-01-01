@@ -53,7 +53,7 @@ for (const entry of repo.packages) {
   } else if (entry.id === "er-no-camera-swipe") {
     check(live.liveTimers().length === 0, "camera swipe block has no timer");
     check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
-  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots") {
+  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots" || entry.id === "er-hide-lock-buttons" || entry.id === "er-no-app-library") {
     check(live.liveTimers().length > 0, entry.id + " polls while enabled");
     check(live.liveTimers().every((t) => t.interval >= 1000), entry.id + " poll is at least 1 second");
   }
@@ -63,6 +63,14 @@ for (const entry of repo.packages) {
     const badges = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconBadgeView");
     check(badges.length > 0 && badges.every((v) => (v.__raw || v)._hidden === true), "icon clean hides live badges");
     check(live.state.logs.some((line) => line.indexOf("أيقونات=") !== -1), "icon clean logs how many icons it found");
+  }
+  if (entry.id === "er-hide-lock-buttons") {
+    check(live.state.logs.some((line) => line.indexOf("أزرار=") !== -1), "lock buttons hide logs how many button views it found");
+    check((live.state.always || []).some((row) => row.c === "CSQuickActionsView" && row.on), "lock buttons hide turns on the proven hide flag");
+  }
+  if (entry.id === "er-no-app-library") {
+    check(live.state.logs.some((line) => line.indexOf("مكتبة=") !== -1), "app library hide logs that it applied");
+    check((live.state.always || []).some((row) => row.c === "SBRootFolderView" && row.on), "app library hide sets the trailing page count");
   }
   if (entry.id === "er-no-page-dots") {
     const dots = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconListPageControl");
@@ -100,6 +108,8 @@ for (const entry of repo.packages) {
   const battery = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-battery-hint").file), { enabled: true });
   battery.advance(100);
   check(battery.state.logs.some((line) => line.indexOf("واط=غير مقروء") !== -1), "battery hint logs that wattage is unread");
+  const rooted = battery.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow" && (v.__raw || v)._root);
+  check(rooted.length > 0, "battery hint window has a root controller");
 }
 
 {
@@ -107,6 +117,28 @@ for (const entry of repo.packages) {
   const low = boot(file, { enabled: true, resumeAfterInject: false, panic: false, lowPulse: true }, { batteryLevel: 0.15, batteryState: 1 });
   low.advance(6000);
   check(low.state.logs.some((line) => line.indexOf("بطارية منخفضة") !== -1), "island ring logs the low battery pulse");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
+  const lost = boot(file, { enabled: true, resumeAfterInject: false, panic: false });
+  lost.advance(100);
+  const before = (lost.state.layers || []).length;
+  if (lost.state.scene) lost.state.scene._activation = -1;
+  lost.advance(6000);
+  check(before > 0 && (lost.state.layers || []).length > 0, "island ring rebuilds after the window scene is gone");
+  check(lost.state.scene && lost.state.scene._activation === -1, "island ring scene-loss test kept the scene unattached");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-battery-hint").file);
+  const lost = boot(file, { enabled: true });
+  lost.advance(100);
+  if (lost.state.scene) lost.state.scene._activation = -1;
+  const windowsBefore = lost.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  lost.advance(6000);
+  const windowsAfter = lost.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  check(windowsAfter > windowsBefore, "battery hint rebuilds its window after the scene is gone");
 }
 
 const failed = results.filter((r) => !r.ok);

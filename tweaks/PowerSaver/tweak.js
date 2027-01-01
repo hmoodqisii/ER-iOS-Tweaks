@@ -233,6 +233,9 @@ function restoreHidden() {
 
 function applyWallpaperFlags(on) {
     let list = findViews("SBFWallpaperView");
+    // الدوال على PBUIWallpaperView. views() يستخدم isKindOfClass، فبحث الصنف الأب يلقى الابن بعد.
+    // سجل الجهاز لقى SBFWallpaperView = 0، والبحث كان يسأل عن الابن فقط.
+    if (!list.length) list = findViews("PBUIWallpaperView");
     if (!list.length) list = walkMatch(function (name) { return name.indexOf("Wallpaper") !== -1 && name.indexOf("Effect") === -1; });
     stats.wallpaperViews = list.length;
     if (list.length && !logged.wallSel) {
@@ -416,30 +419,34 @@ function installHooks() {
     if (hooksReady) return;
     hooksReady = true;
     // خطاف UIView.addMotionEffect انشال: يمر على كل عرض في SpringBoard ويكلف الخيط الرئيسي.
-    try {
-        hook("SBFWallpaperView", "setParallaxEnabled:", function (self, orig, on) {
-            if (want("wallpaperParallax")) return orig(false);
-            return orig(on);
-        });
-    } catch (e) { logOnce("hook-parallax", "hook setParallaxEnabled " + String(e)); }
-    try {
-        hook("SBFWallpaperView", "setContinuousColorSamplingEnabled:", function (self, orig, on) {
-            if (want("colorSampling")) return orig(false);
-            return orig(on);
-        });
-    } catch (e) { logOnce("hook-sample", "hook colorSampling " + String(e)); }
-    try {
-        hook("SBFWallpaperView", "setGeneratesBlurredImages:", function (self, orig, on) {
-            if (want("wallpaperBlur")) return orig(false);
-            return orig(on);
-        });
-    } catch (e) { logOnce("hook-blurGen", "hook generatesBlurredImages " + String(e)); }
-    try {
-        hook("SBFWallpaperView", "setWallpaperAnimationEnabled:", function (self, orig, on) {
-            if (want("wallpaperAnim")) return orig(false);
-            return orig(on);
-        });
-    } catch (e) { logOnce("hook-wallAnim", "hook wallpaperAnimation " + String(e)); }
+    const walls = ["PBUIWallpaperView", "SBFWallpaperView"];
+    for (let i = 0; i < walls.length; i++) {
+        const wall = walls[i];
+        try {
+            hook(wall, "setParallaxEnabled:", function (self, orig, on) {
+                if (want("wallpaperParallax")) return orig(false);
+                return orig(on);
+            });
+        } catch (e) { logOnce("hook-parallax-" + wall, "hook setParallaxEnabled " + wall + " " + String(e)); }
+        try {
+            hook(wall, "setContinuousColorSamplingEnabled:", function (self, orig, on) {
+                if (want("colorSampling")) return orig(false);
+                return orig(on);
+            });
+        } catch (e) { logOnce("hook-sample-" + wall, "hook colorSampling " + wall + " " + String(e)); }
+        try {
+            hook(wall, "setGeneratesBlurredImages:", function (self, orig, on) {
+                if (want("wallpaperBlur")) return orig(false);
+                return orig(on);
+            });
+        } catch (e) { logOnce("hook-blurGen-" + wall, "hook generatesBlurredImages " + wall + " " + String(e)); }
+        try {
+            hook(wall, "setWallpaperAnimationEnabled:", function (self, orig, on) {
+                if (want("wallpaperAnim")) return orig(false);
+                return orig(on);
+            });
+        } catch (e) { logOnce("hook-wallAnim-" + wall, "hook wallpaperAnimation " + wall + " " + String(e)); }
+    }
 }
 
 function sync(reason) {

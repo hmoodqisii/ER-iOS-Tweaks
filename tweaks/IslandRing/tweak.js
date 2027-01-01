@@ -224,6 +224,17 @@ function hideReason() {
     return "";
 }
 function shouldShow() { return hideReason() === ""; }
+function overlayLost(win) {
+    // NetHUD: بعد القفل النافذة تقدر تبقى ظاهرة للكود ومشهدها راح. الفحص السابق كان يشوف isHidden فقط.
+    if (!win) return true;
+    try { if (win.isHidden()) return true; } catch (e) { return true; }
+    try {
+        const scene = win.windowScene();
+        if (!scene) return true;
+        if (Number(scene.activationState()) === -1) return true;
+    } catch (e) {}
+    return false;
+}
 function stopWatch() {
     if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
 }
@@ -281,6 +292,9 @@ function foregroundScene() {
         try {
             const role = String(scene.session().role() || "");
             if (role.indexOf("Application") !== -1) score += 2;
+        } catch (e) {}
+        try {
+            if (!scene.call("isKindOfClass:", cls("UIWindowScene"))) continue;
         } catch (e) {}
         if (score > bestScore) { bestScore = score; best = scene; }
     }
@@ -535,10 +549,9 @@ function armPoll() {
         try {
         if (!userOn()) { stopWatch(); removeRing(); return; }
         const want = shouldShow();
-        let hidden = false;
-        try { hidden = !passWindow || !!passWindow.isHidden(); } catch (e) { hidden = true; }
-        // NetHUD يعيد إظهار نافذته لأن القفل يقدر يخليها مخفية والشكل ما زال موجود.
-        if (want && (!shape || hidden)) sync();
+        const lost = overlayLost(passWindow);
+        // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
+        if (want && (!shape || lost)) sync();
         if (!want && shape) removeRing();
         const levelNow = batteryLevel();
         const chargingNow = charging();

@@ -32,6 +32,18 @@
 
 الدليل: تعديل No Home Bar في مستودع jinsb المجتمعي، مجرب على آيفون 17e مع iOS 27.0.1. يستخدم `SBHomeGrabberView` و `setHidden:forReason:withAnimationSettings:` و `CSHomeAffordanceView`.
 
+## إخفاء أزرار القفل `er-hide-lock-buttons`
+
+مفيد لأن زري الكشاف والكاميرا يغطون أسفل شاشة القفل. مطفي من البداية.
+
+الدليل: CleanLock في مستودع jinsb المجتمعي، مجرب على iOS 27.0.1. يستخدم `CSQuickActionsView` و`_hidesButtonsForWidgetControls` و`refreshSupportedButtons`. الصنف موجود في CoverSheet.tbd على iOS 27.0.
+
+## إخفاء مكتبة التطبيقات `er-no-app-library`
+
+مفيد لأن السحب بعد آخر صفحة يفتح المكتبة. مطفي من البداية.
+
+الدليل: No App Library في نفس المستودع يستخدم `always("SBRootFolderView", "trailingCustomPageCount", 0)`. الهيدر في iOS 26 فيه هذه الطريقة، والصنف موجود في رموز iOS 27.
+
 ## ما انبنى
 
 - إغلاق أسرع لبطاقات المحوّل: `SBAppSwitcherPageView` موجود في عناوين MilkyWay، وما لقيت طريقة مثبتة لتسريع إيماءة الإغلاق.

@@ -1,0 +1,14 @@
+{
+  "id": "er-hide-lock-buttons",
+  "name": "إخفاء أزرار القفل",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
+  "section": "شاشة القفل",
+  "prefs": [
+    {"key": "enabled", "title": "أخفِ أزرار شاشة القفل", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع الأزرار", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. نفس طريقة CleanLock على iOS 27.0.1: CSQuickActionsView و refreshSupportedButtons. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

@@ -34,12 +34,12 @@ def main():
             failures.append(msg)
             print("FAIL", msg)
 
-    check(len(PACKAGES) == 9, f"catalog has 9 packages (got {len(PACKAGES)})")
+    check(len(PACKAGES) == 11, f"catalog has 11 packages (got {len(PACKAGES)})")
     repo = json.loads((ROOT / "repo.json").read_text(encoding="utf-8"))
     check(repo.get("name") == "ER iOS Tweaks", "repo name stays ASCII")
-    check(len(repo.get("packages", [])) == 9, "repo.json lists 9 packages")
+    check(len(repo.get("packages", [])) == 11, "repo.json lists 11 packages")
     ids = [p["id"] for p in repo.get("packages", [])]
-    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar", "er-no-page-dots", "er-no-camera-swipe"], "repo order keeps the first two then the new tweaks")
+    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar", "er-no-page-dots", "er-no-camera-swipe", "er-hide-lock-buttons", "er-no-app-library"], "repo order keeps the first two then the new tweaks")
     check(not any(i.startswith("er-charge") for i in ids), "overlay packages are gone from repo.json")
 
     for pkg, entry in zip(PACKAGES, repo.get("packages", [])):
@@ -114,6 +114,16 @@ def main():
         if pkg["id"] == "er-no-camera-swipe":
             check("CSCoverSheetView" in script and "cameraSwipeBlocked" in script, "camera swipe block uses the proven lock screen check")
             check("every(" not in script, "camera swipe block has no timer")
+        if pkg["id"] == "er-hide-lock-buttons":
+            check("CSQuickActionsView" in script and "refreshSupportedButtons" in script, "lock buttons hide uses the proven quick actions view")
+            check("every(POLL" in script and "every(0." not in script, "lock buttons hide polls slowly")
+        if pkg["id"] == "er-no-app-library":
+            check("SBRootFolderView" in script and "trailingCustomPageCount" in script, "app library hide uses the proven trailing page count")
+            check("every(POLL" in script and "every(0." not in script, "app library hide polls slowly")
+        if pkg["id"] == "er-island-ring":
+            check("windowScene" in script and "activationState" in script, "island ring rebuilds when the window scene is gone")
+        if pkg["id"] == "er-battery-hint":
+            check("setRootViewController_" in script and "windowScene" in script, "battery hint uses a root controller and recovers a lost scene")
         if pkg["id"] == "er-no-home-bar":
             check("SBHomeGrabberView" in script and "setHidden:forReason:withAnimationSettings:" in script, "home bar hide uses the proven grabber reason")
             check("CSHomeAffordanceView" in script, "home bar hide can hide the lock screen bar")
@@ -123,6 +133,7 @@ def main():
             check("SBFolderBackgroundView" not in script and "NCNotificationListView" not in script, "power saver dropped unproven blur class names")
             check("setParallaxEnabled_" in script and "sbh_removeGlass" in script, "power saver applies live wallpaper and dock changes")
             check("walkMatch" in script and "أصناف" in script, "power saver walks the window tree and logs class names")
+            check("PBUIWallpaperView" in script, "power saver also searches the wallpaper superclass")
             check("iconParallax" not in script, "power saver dropped the icon tilt switch that changed nothing")
             check('hook("UIView", "addMotionEffect:"' not in script, "power saver does not hook every UIView motion effect")
             check("const POLL = 8" in script, "power saver polls every 8 seconds")
@@ -138,10 +149,10 @@ def main():
     incident = (ROOT / "docs" / "INCIDENT.md").read_text(encoding="utf-8")
     check(arabic(incident), "incident report is Arabic")
     sums = (ROOT / "dist" / "SHA256SUMS").read_text(encoding="utf-8").strip().splitlines()
-    check(len(sums) == 9, "SHA256SUMS has 9 lines")
+    check(len(sums) == 11, "SHA256SUMS has 11 lines")
     device_test = (ROOT / "docs" / "DEVICE_TEST.md").read_text(encoding="utf-8")
     check(arabic(device_test), "device test checklist is Arabic")
-    check("er-icon-clean" in device_test and "er-no-home-bar" in device_test, "device test covers the new packages")
+    check("er-icon-clean" in device_test and "er-no-home-bar" in device_test and "er-hide-lock-buttons" in device_test and "er-no-app-library" in device_test, "device test covers the new packages")
     safety = (ROOT / "docs" / "SAFETY.md").read_text(encoding="utf-8")
     check(arabic(safety), "safety audit is Arabic")
     check("setPref" in safety and "respring" in safety, "safety audit documents the real off switch")

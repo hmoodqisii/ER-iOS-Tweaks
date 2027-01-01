@@ -1,7 +1,7 @@
 {
   "id": "er-battery-hint",
   "name": "نسبة البطارية",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "ER iOS Tweaks",
   "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
   "section": "الحالة",

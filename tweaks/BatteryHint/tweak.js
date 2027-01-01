@@ -44,20 +44,39 @@ function reading() {
     if (level < 0) level = 0;
     return { pct: Math.round(Math.min(1, level) * 100), charging: state === 2 || state === 3 };
 }
-function scene() {
+function sceneList() {
     try {
         const scenes = cls("UIApplication").sharedApplication().connectedScenes();
-        const list = scenes && scenes.allObjects ? scenes.allObjects() : [];
-        let best = null;
-        let score = -1;
-        for (let i = 0; i < list.length; i++) {
-            let n = 0;
-            try { if (Number(list[i].activationState()) === 0) n += 1; } catch (e) {}
-            try { if (String(list[i].session().role() || "").indexOf("Application") !== -1) n += 2; } catch (e) {}
-            if (n > score) { score = n; best = list[i]; }
-        }
-        return best;
-    } catch (e) { return null; }
+        if (!scenes) return [];
+        if (typeof scenes.allObjects === "function") return scenes.allObjects() || [];
+        if (scenes.length) return scenes;
+    } catch (e) {}
+    return [];
+}
+function scene() {
+    const list = sceneList();
+    let best = null;
+    let score = -1;
+    for (let i = 0; i < list.length; i++) {
+        let n = 0;
+        try { if (Number(list[i].activationState()) === 0) n += 1; } catch (e) {}
+        try { if (String(list[i].session().role() || "").indexOf("Application") !== -1) n += 2; } catch (e) {}
+        try {
+            if (!list[i].call("isKindOfClass:", cls("UIWindowScene"))) continue;
+        } catch (e) {}
+        if (n > score) { score = n; best = list[i]; }
+    }
+    return best;
+}
+function overlayLost(window) {
+    if (!window) return true;
+    try { if (window.isHidden()) return true; } catch (e) { return true; }
+    try {
+        const host = window.windowScene();
+        if (!host) return true;
+        if (Number(host.activationState()) === -1) return true;
+    } catch (e) {}
+    return false;
 }
 function hide() {
     if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
@@ -83,7 +102,17 @@ function show() {
     label.setTextColor_(cls("UIColor").colorWithRed_green_blue_alpha_(1, 1, 1, 0.95));
     try { label.setFont_(cls("UIFont").systemFontOfSize_(12)); } catch (e) {}
     label.setUserInteractionEnabled_(false);
-    win.addSubview_(label);
+    // NetHUD يحط النص داخل rootViewController. النافذة بلا جذر ما تعرض على iOS الحديث.
+    try {
+        const controller = cls("UIViewController").alloc().init();
+        controller.view().setBackgroundColor_(cls("UIColor").clearColor());
+        controller.view().setUserInteractionEnabled_(false);
+        win.setRootViewController_(controller);
+        controller.view().addSubview_(label);
+    } catch (e) {
+        log("[" + NAME + "] جذر النافذة " + String(e));
+        win.addSubview_(label);
+    }
     win.setHidden_(false);
     whenGone(win, "setHidden:", 1);
 }
@@ -95,7 +124,8 @@ function tick() {
         return;
     }
     try {
-        if (win && win.isHidden()) {
+        if (overlayLost(win)) {
+            if (win) { try { win.setHidden_(true); } catch (e) {} }
             win = null;
             label = null;
             show();

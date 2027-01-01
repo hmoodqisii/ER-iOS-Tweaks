@@ -6,23 +6,23 @@
   {
    "id": "er-power-saver",
    "name": "موفر الطاقة (ER Power Saver)",
-   "version": "1.0.4",
+   "version": "1.0.5",
    "author": "ER iOS Tweaks",
    "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
    "section": "الأدوات",
-   "file": "packages/er-power-saver-1.0.4.json",
-   "sha256": "e0d272506b7208ff561572122cb881a2357fdf58db7100124940be3e28493a10",
+   "file": "packages/er-power-saver-1.0.5.json",
+   "sha256": "7cd7af61e1873dc46ca60bdc7185c6009a1bf0dcf8e20283541b07e7da6a2870",
    "icon": "icons/er-power-saver.png"
   },
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.7",
+   "version": "1.0.8",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.7.json",
-   "sha256": "9ecc74b21fb95fa7ce133d0fb8634ee9d26acb0c0f4baeced56aa7584bfdf35c"
+   "file": "packages/er-island-ring-1.0.8.json",
+   "sha256": "22a6385e953b60cf00f403a05e04cd186d0e7d3bf7ba7b7504f6499c45c3c28e"
   },
   {
    "id": "er-net-speed",
@@ -47,12 +47,12 @@
   {
    "id": "er-battery-hint",
    "name": "نسبة البطارية",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
-   "file": "packages/er-battery-hint-1.0.2.json",
-   "sha256": "c6d448e6712ba24126cf68f742a3e06b1dbc42c2f69f86db743da41bab055b6d"
+   "file": "packages/er-battery-hint-1.0.3.json",
+   "sha256": "d950afb2e4d4ff55ecc4499da5c64d560e767be4a3a7e37a2bdc42a0ae71c6c3"
   },
   {
    "id": "er-icon-clean",
@@ -93,6 +93,26 @@
    "section": "شاشة القفل",
    "file": "packages/er-no-camera-swipe-1.0.0.json",
    "sha256": "b7bf772e3056863b88a3882d80460eaaa48c1237b08a8002f6300dbd65ed9792"
+  },
+  {
+   "id": "er-hide-lock-buttons",
+   "name": "إخفاء أزرار القفل",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
+   "section": "شاشة القفل",
+   "file": "packages/er-hide-lock-buttons-1.0.0.json",
+   "sha256": "b525a855c63d0f4e6fa0c153b7dfdabc3df3dba33aad4f1eff6ceab631e41409"
+  },
+  {
+   "id": "er-no-app-library",
+   "name": "إخفاء مكتبة التطبيقات",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "توقف الشاشة الرئيسية عند آخر صفحة، بدون مكتبة التطبيقات.",
+   "section": "الشاشة الرئيسية",
+   "file": "packages/er-no-app-library-1.0.0.json",
+   "sha256": "aaf67235569d99ba8d4b1ec9d05455f3f4c3f2f68f732743fdb3e70b8a76e189"
   }
  ]
 }

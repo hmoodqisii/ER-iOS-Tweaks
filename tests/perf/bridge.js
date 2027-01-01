@@ -99,7 +99,13 @@ function createBridge(options = {}) {
     "initWithBase64EncodedString:options:", "imageWithData:", "dataWithBase64EncodedString:options:",
     "sharedApplication", "sharedInstance", "currentDevice", "currentCalendar", "date", "clearColor",
     "connectedScenes", "allObjects", "activationState", "session", "role", "windowLevel",
+    "windowScene", "isKindOfClass:",
     "setRootViewController:", "view",
+    "iconManager", "rootFolderController", "rootFolderView",
+    "iconListViewCount", "leadingCustomPageCount", "currentPageIndex",
+    "setCurrentPageIndex:animated:", "_updatePageControlNumberOfPages",
+    "setNeedsLayout", "layoutIfNeeded",
+    "refreshSupportedButtons", "quickActionsViewIfLoaded",
     "standardUserDefaults", "processInfo", "mainScreen", "windowSceneManager", "embeddedDisplayWindowScene",
     "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "alpha", "setName:", "name", "view", "state",
     "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
@@ -168,6 +174,7 @@ function createBridge(options = {}) {
     }
     if (s.startsWith("initWithFrame") || s.startsWith("initWithWindowScene") || s === "init" || s.startsWith("initWithTarget:action")) {
       if (a[0] && Array.isArray(a[0])) t._frame = a[0].slice();
+      if (s.startsWith("initWithWindowScene") && a[0]) t._scene = rawOf(a[0]);
       if (!state.views.includes(t) && (t.__cls === "UIView" || t.__cls === "UIImageView" || t.__cls === "UILabel" || t.__cls === "UIWindow" || t.__cls === "SBFTouchPassThroughWindow" || t.__cls === "UIViewController")) {
         state.views.push(t);
       }
@@ -209,11 +216,24 @@ function createBridge(options = {}) {
     if (s.startsWith("setWindowLevel")) { t._level = Number(a[0]); return; }
     if (s === "windowLevel") return t._level || 0;
     if (s === "connectedScenes") {
-      const scene = makeObj("UIWindowScene").__raw;
-      return makeObj("NSSet", { _scenes: [scene] });
+      if (!state.scene) state.scene = makeObj("UIWindowScene").__raw;
+      return makeObj("NSSet", { _scenes: [state.scene] });
     }
     if (s === "allObjects") return (t._scenes || []).map((scene) => wrap(scene));
-    if (s === "activationState") return 0;
+    if (s === "activationState") return t._activation == null ? 0 : t._activation;
+    if (s === "windowScene") return t._scene ? wrap(t._scene) : (state.scene ? wrap(state.scene) : null);
+    if (s === "isKindOfClass:" || s.startsWith("isKindOfClass")) {
+      const want = a[0] && (a[0].__cls || (a[0].__raw && a[0].__raw.__cls) || "");
+      return !want || t.__cls === want || (want === "UIWindowScene" && t.__cls === "UIWindowScene");
+    }
+    if (s === "iconManager" || s === "rootFolderController" || s === "rootFolderView") return makeObj(t.__cls + "." + s);
+    if (s === "iconListViewCount") return 3;
+    if (s === "leadingCustomPageCount") return 0;
+    if (s === "currentPageIndex") return state.pageIndex == null ? 3 : state.pageIndex;
+    if (s === "setCurrentPageIndex:animated:" || s.startsWith("setCurrentPageIndex")) { state.pageIndex = Number(a[0]); return; }
+    if (s === "_updatePageControlNumberOfPages" || s === "setNeedsLayout" || s === "layoutIfNeeded") return;
+    if (s === "refreshSupportedButtons") { state.buttonRefresh = (state.buttonRefresh || 0) + 1; return; }
+    if (s === "quickActionsViewIfLoaded") return makeObj("CSQuickActionsView");
     if (s === "session") return makeObj("UISceneSession");
     if (s === "role") return "UIWindowSceneSessionRoleApplication";
     if (s === "setRootViewController:" || s.startsWith("setRootViewController")) {
@@ -471,6 +491,9 @@ function createBridge(options = {}) {
     const grabber = makeObj("SBHomeGrabberView");
     grabber._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
     state.views.push(grabber);
+    const lockButtons = makeObj("CSQuickActionsView");
+    lockButtons._frame = [24, state.device.height - 120, state.device.width - 48, 64];
+    state.views.push(lockButtons);
     const lockBar = makeObj("CSHomeAffordanceView");
     lockBar._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
     state.views.push(lockBar);
@@ -481,7 +504,7 @@ function createBridge(options = {}) {
     if (options.powerSaver) seedPowerSaver();
   }
   function seedPowerSaver() {
-    const wallRaw = makeObj("SBFWallpaperView").__raw;
+    const wallRaw = makeObj(options.wallpaperClass || "SBFWallpaperView").__raw;
     wallRaw._frame = [0, 0, state.device.width, state.device.height];
     wallRaw._parallax = true;
     wallRaw._wallAnim = true;
@@ -614,6 +637,12 @@ function createBridge(options = {}) {
           return [state.trafficGot, state.trafficSent];
         },
         hook: (c, sel, fn) => { state.hooks.push({ c, sel, fn }); return true; },
+        always: (c, sel, val) => {
+          state.always = state.always || [];
+          const row = { c, sel, val, on: true };
+          state.always.push(row);
+          return (on) => { row.on = !!on; };
+        },
         cls: (name) => makeObj(name, { __isClass: true }),
       };
     },

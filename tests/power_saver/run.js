@@ -30,6 +30,7 @@ function boot(file, prefs, extra = {}) {
   const bridge = createBridge({
     prefs: Object.assign({ recommended: true }, prefs),
     powerSaver: body.id === "er-power-saver",
+    wallpaperClass: extra.wallpaperClass,
     width: extra.width,
     height: extra.height,
     scale: extra.scale,
@@ -45,7 +46,7 @@ function boot(file, prefs, extra = {}) {
 }
 
 function wallpaper(bridge) {
-  return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "SBFWallpaperView");
+  return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "SBFWallpaperView" || v.__cls === "PBUIWallpaperView");
 }
 function dock(bridge) {
   return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "SBFloatingDockPlatterView");
@@ -112,6 +113,13 @@ for (const banned of [
   check(live.liveTimers().length === 0, "panic stops the poll timer");
   check(wallpaper(live)._parallax === true, "panic restores wallpaper parallax");
   check(dock(live)._glass === true, "panic restores dock glass");
+}
+
+{
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, recommended: true }, { wallpaperClass: "PBUIWallpaperView" });
+  live.advance(20);
+  check(wallpaper(live) && wallpaper(live)._parallax === false, "superclass wallpaper view still loses parallax");
+  check(/خلفيات=[1-9]/.test(avoidedLine(live)), "superclass wallpaper search counts the live view");
 }
 
 {
