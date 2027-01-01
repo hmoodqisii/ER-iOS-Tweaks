@@ -34,12 +34,12 @@ def main():
             failures.append(msg)
             print("FAIL", msg)
 
-    check(len(PACKAGES) == 5, f"catalog has 5 packages (got {len(PACKAGES)})")
+    check(len(PACKAGES) == 7, f"catalog has 7 packages (got {len(PACKAGES)})")
     repo = json.loads((ROOT / "repo.json").read_text(encoding="utf-8"))
     check(repo.get("name") == "ER iOS Tweaks", "repo name stays ASCII")
-    check(len(repo.get("packages", [])) == 5, "repo.json lists 5 packages")
+    check(len(repo.get("packages", [])) == 7, "repo.json lists 7 packages")
     ids = [p["id"] for p in repo.get("packages", [])]
-    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint"], "repo order keeps the first two then the new tweaks")
+    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar"], "repo order keeps the first two then the new tweaks")
     check(not any(i.startswith("er-charge") for i in ids), "overlay packages are gone from repo.json")
 
     for pkg, entry in zip(PACKAGES, repo.get("packages", [])):
@@ -86,6 +86,7 @@ def main():
             check("CSCoverSheetView" not in script and "شاشة القفل" not in script, "island ring does not gate on the cover sheet")
             check("diag" in script and "تشخيص" in script, "island ring has a one-time hierarchy dump")
             check("fullGlow" in script and "الشحن مكتمل" in script, "island ring can glow when charging is complete")
+            check("lowPulse" in script and "بطارية منخفضة" in script, "island ring can pulse when the battery is low")
             check("ما لقيت عرض الجزيرة" in script, "island ring logs the geometry fallback")
             check("every(0." not in script, "island ring has no sub-second timer")
             preview = ROOT / "previews" / "er-island-ring.gif"
@@ -100,6 +101,14 @@ def main():
             check("CSCoverSheetView" not in script, "status date does not gate on the cover sheet")
         if pkg["id"] == "er-battery-hint":
             check("batteryLevel" in script and "واط=غير مقروء" in script, "battery hint logs that wattage is unread")
+        if pkg["id"] == "er-icon-clean":
+            check("SBIconView" in script and "setIconLabelAlpha_" in script, "icon clean uses the proven icon label setter")
+            check("accessoryView" in script and "hideBadges" in script, "icon clean hides badges through the proven accessory view")
+            check("every(POLL" in script and "every(0." not in script, "icon clean polls slowly")
+        if pkg["id"] == "er-no-home-bar":
+            check("SBHomeGrabberView" in script and "setHidden:forReason:withAnimationSettings:" in script, "home bar hide uses the proven grabber reason")
+            check("CSHomeAffordanceView" in script, "home bar hide can hide the lock screen bar")
+            check("every(POLL" in script and "every(0." not in script, "home bar hide polls slowly")
         if pkg["id"] == "er-power-saver":
             check("restoreAll" in script, "power saver restores saved flags")
             check("SBFolderBackgroundView" not in script and "NCNotificationListView" not in script, "power saver dropped unproven blur class names")
@@ -118,7 +127,10 @@ def main():
     incident = (ROOT / "docs" / "INCIDENT.md").read_text(encoding="utf-8")
     check(arabic(incident), "incident report is Arabic")
     sums = (ROOT / "dist" / "SHA256SUMS").read_text(encoding="utf-8").strip().splitlines()
-    check(len(sums) == 5, "SHA256SUMS has 5 lines")
+    check(len(sums) == 7, "SHA256SUMS has 7 lines")
+    device_test = (ROOT / "docs" / "DEVICE_TEST.md").read_text(encoding="utf-8")
+    check(arabic(device_test), "device test checklist is Arabic")
+    check("er-icon-clean" in device_test and "er-no-home-bar" in device_test, "device test covers the new packages")
     print(f"\n{len(passed)} passed, {len(failures)} failed")
     return 1 if failures else 0
 

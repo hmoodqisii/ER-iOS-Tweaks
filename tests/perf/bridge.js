@@ -120,6 +120,8 @@ function createBridge(options = {}) {
     "continuousColorSamplingEnabled", "setContinuousColorSamplingEnabled:",
     "setGeneratesBlurredImages:", "_stopGeneratingBlurredImages", "_startGeneratingBlurredImages",
     "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
+    "setIconLabelAlpha:", "iconLabelAlpha", "accessoryView",
+    "setHidden:forReason:withAnimationSettings:",
     "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
     "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
     "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
@@ -351,6 +353,22 @@ function createBridge(options = {}) {
     if (s === "sbh_hasGlass") return !!t._glass;
     if (s === "sbh_removeGlass") { t._glass = false; state.dockCleared = (state.dockCleared || 0) + 1; return; }
     if (s === "sbh_applyDockGlass") { t._glass = true; return; }
+    if (s === "setIconLabelAlpha:" || s.startsWith("setIconLabelAlpha")) {
+      t._labelAlpha = Number(a[0]);
+      state.labelAlpha = t._labelAlpha;
+      return;
+    }
+    if (s === "iconLabelAlpha") return t._labelAlpha == null ? 1 : t._labelAlpha;
+    if (s === "accessoryView") {
+      if (t._badge) return wrap(t._badge);
+      return null;
+    }
+    if (s === "setHidden:forReason:withAnimationSettings:") {
+      t._hidden = !!a[0];
+      t._hideReason = a[1];
+      if (t._hidden) state.homeBarsHidden = (state.homeBarsHidden || 0) + 1;
+      return;
+    }
     if (s === "bezierPathWithRoundedRect:cornerRadius:") {
       t._path = a[0];
       return wrap(t);
@@ -418,6 +436,15 @@ function createBridge(options = {}) {
       const col = i % 4;
       const row = Math.floor(i / 4);
       icon._frame = [28 + col * 90, 180 + row * 110, 64, 64];
+      icon._labelAlpha = 1;
+      if (i < 2) {
+        const badge = makeObj("SBIconBadgeView").__raw;
+        badge._frame = [48, -4, 18, 18];
+        badge._hidden = false;
+        badge._alpha = 1;
+        icon._badge = badge;
+        state.views.push(badge);
+      }
       state.views.push(icon);
     }
     const clock = makeObj("STUIStatusBarStringView");
@@ -435,6 +462,12 @@ function createBridge(options = {}) {
     home._frame = [0, 0, state.device.width, state.device.height];
     state.views.push(home);
     state.homeWindow = home.__raw || home;
+    const grabber = makeObj("SBHomeGrabberView");
+    grabber._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
+    state.views.push(grabber);
+    const lockBar = makeObj("CSHomeAffordanceView");
+    lockBar._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
+    state.views.push(lockBar);
     const island = makeObj("_SBGainMapView");
     const islandW = 125.33;
     island._frame = [(state.device.width - islandW) / 2, 20, islandW, 36.67];

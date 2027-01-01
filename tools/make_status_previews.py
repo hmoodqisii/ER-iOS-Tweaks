@@ -44,6 +44,20 @@ def main():
     d.text((392 * SCALE, 24 * SCALE), "82% +", fill=(255, 255, 255), font=font(12 * SCALE, True), anchor="ra")
     save(img, "er-battery-hint.png")
 
+    img = Image.new("RGB", (420 * SCALE, 220 * SCALE), (28, 24, 48))
+    d = ImageDraw.Draw(img)
+    d.rounded_rectangle((147 * SCALE, 18 * SCALE, 273 * SCALE, 54 * SCALE), radius=18 * SCALE, fill=(6, 6, 8))
+    for i, name in enumerate(("Mail", "Phone", "Safari", "Music")):
+        x = (36 + i * 96) * SCALE
+        y = 90 * SCALE
+        d.rounded_rectangle((x, y, x + 64 * SCALE, y + 64 * SCALE), radius=14 * SCALE, fill=(70, 110, 180))
+        d.text((x + 32 * SCALE, y + 78 * SCALE), name, fill=(28, 24, 48), font=font(11 * SCALE), anchor="ma")
+    save(img, "er-icon-clean.png")
+
+    img, d = base()
+    d.rounded_rectangle((140 * SCALE, 100 * SCALE, 280 * SCALE, 106 * SCALE), radius=3 * SCALE, fill=(28, 24, 48))
+    save(img, "er-no-home-bar.png")
+
 
 if __name__ == "__main__":
     main()

@@ -21,6 +21,7 @@ let batteryHeld = false;
 let batteryWasOn = null;
 let notifyUntil = 0;
 let lastLevel = -1;
+let lowPulseOn = false;
 let logged = {};
 
 function logOnce(key, msg) {
@@ -243,6 +244,7 @@ function removeRing() {
         passWindow = null;
     }
     lastLevel = -1;
+    lowPulseOn = false;
     releaseBattery();
 }
 function sceneList() {
@@ -519,6 +521,24 @@ function armPoll() {
         const want = shouldShow();
         if (want && !shape) sync();
         if (!want && shape) removeRing();
+        if (shape && boolPref("lowPulse") && !charging() && batteryLevel() > 0 && batteryLevel() < 0.2) {
+            if (!lowPulseOn) {
+                lowPulseOn = true;
+                try {
+                    if (glow) {
+                        glow.setShadowOpacity_(0.95);
+                        glow.setShadowRadius_(10);
+                        addAnim(glow, "opacity", 0.28, 0.95, 1.1, "lowPulse", true);
+                    }
+                    if (shape) addAnim(shape, "opacity", 0.4, 1, 1.1, "lowPulseShape", true);
+                } catch (e) { logOnce("lowPulse", String(e)); }
+                logOnce("low", "بطارية منخفضة، النبض اشتغل");
+            }
+        } else if (lowPulseOn) {
+            lowPulseOn = false;
+            sync();
+            return;
+        }
         if (shape && boolPref("fullGlow") && batteryLevel() >= 0.995) {
             try {
                 if (glow) {

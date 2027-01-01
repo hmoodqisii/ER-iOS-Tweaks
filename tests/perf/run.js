@@ -72,7 +72,7 @@ for (const entry of REPO.packages) {
   for (const item of live) item.advance(100);
   const timers = live.map((item) => item.liveTimers().length);
   live[0].setPref("panic", true);
-  record("isolation all five", live[0].liveTimers().length === 0 && live.slice(1).every((item) => item.liveTimers().length > 0),
+  record("isolation all seven", live[0].liveTimers().length === 0 && live.slice(1).every((item) => item.liveTimers().length > 0),
     "timers=" + timers.join(","));
 }
 

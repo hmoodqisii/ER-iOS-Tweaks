@@ -1,0 +1,15 @@
+{
+  "id": "er-no-home-bar",
+  "name": "إخفاء شريط الهوم",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
+  "section": "الشاشة الرئيسية",
+  "prefs": [
+    {"key": "enabled", "title": "أخفِ شريط الهوم", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع الشريط", "kind": "switch", "default": false},
+    {"key": "hideLock", "title": "أخفِ شريط شاشة القفل أيضاً", "kind": "switch", "default": true},
+    {"kind": "note", "title": "مطفية من البداية. الشريط SBHomeGrabberView يُخفى بسبب خاص، وشريط القفل CSHomeAffordanceView بالإخفاء العادي. الدليل من تعديل No Home Bar المجرب على iOS 27.0.1. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

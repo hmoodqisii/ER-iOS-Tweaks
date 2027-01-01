@@ -1,6 +1,6 @@
 {
  "name": "ER iOS Tweaks",
- "description": "مصدر jinsb فيه موفر الطاقة وحلقة الجزيرة. كل حزمة مطفية لين تشغّلها.",
+ "description": "مصدر jinsb فيه تعديلات مفيدة للشاشة والحالة والجزيرة. كل حزمة مطفية لين تشغّلها.",
  "icon": "icon.png",
  "packages": [
   {
@@ -17,12 +17,12 @@
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.3.json",
-   "sha256": "00ca3bf1ae70414874c43b526600a84a391e365ed7e727423445f0c32cae192a"
+   "file": "packages/er-island-ring-1.0.4.json",
+   "sha256": "cc3a0044088e915805a1361b2617d2add9ddaead976eaa20446df94e265b947e"
   },
   {
    "id": "er-net-speed",
@@ -53,6 +53,26 @@
    "section": "الحالة",
    "file": "packages/er-battery-hint-1.0.0.json",
    "sha256": "0449b6731bc04095a32902d771b16e512728a1abc6713148384003b49145351c"
+  },
+  {
+   "id": "er-icon-clean",
+   "name": "تنظيف الأيقونات",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
+   "section": "الشاشة الرئيسية",
+   "file": "packages/er-icon-clean-1.0.0.json",
+   "sha256": "00e24122aa77754ca79c0f4eb7a5288ed429087d5d64bb0c580257334ecdd0f5"
+  },
+  {
+   "id": "er-no-home-bar",
+   "name": "إخفاء شريط الهوم",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
+   "section": "الشاشة الرئيسية",
+   "file": "packages/er-no-home-bar-1.0.0.json",
+   "sha256": "9b704e3c6460519c6b235dde6d9e373735ab6e7b6ae8e62f82a1a5a872d709bc"
   }
  ]
 }

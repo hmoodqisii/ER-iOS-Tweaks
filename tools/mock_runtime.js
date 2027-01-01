@@ -28,7 +28,14 @@ for (const entry of repo.packages) {
   const idle = boot(file, { enabled: false, resumeAfterInject: false, panic: false });
   check(idle.liveTimers().length === 0, entry.id + " stays idle while Enable is off");
 
-  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, recommended: true });
+  const livePrefs = { enabled: true, resumeAfterInject: false, panic: false, recommended: true };
+  if (entry.id === "er-icon-clean") {
+    livePrefs.hideLabels = true;
+    livePrefs.hideBadges = true;
+    livePrefs.labelOpacity = 40;
+  }
+  if (entry.id === "er-no-home-bar") livePrefs.hideLock = true;
+  const live = boot(file, livePrefs);
   live.advance(200);
   if (entry.id === "er-island-ring") {
     check((live.state.animations || []).length > 0, "island ring starts a Core Animation");
@@ -42,9 +49,21 @@ for (const entry of repo.packages) {
     live.state.lowPower = true;
     live.advance(6000);
     check((live.state.layers || []).length === 0, "island ring pauses in Low Power Mode");
-  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint") {
+  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar") {
     check(live.liveTimers().length > 0, entry.id + " polls while enabled");
     check(live.liveTimers().every((t) => t.interval >= 1000), entry.id + " poll is at least 1 second");
+  }
+  if (entry.id === "er-icon-clean") {
+    const icons = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconView");
+    check(icons.length > 0 && icons.every((v) => ((v.__raw || v)._labelAlpha === 0)), "icon clean hides labels on live icons");
+    const badges = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconBadgeView");
+    check(badges.length > 0 && badges.every((v) => (v.__raw || v)._hidden === true), "icon clean hides live badges");
+    check(live.state.logs.some((line) => line.indexOf("أيقونات=") !== -1), "icon clean logs how many icons it found");
+  }
+  if (entry.id === "er-no-home-bar") {
+    const bars = live.state.views.filter((v) => (v.__raw || v).__cls === "SBHomeGrabberView");
+    check(bars.length > 0 && bars.every((v) => (v.__raw || v)._hidden === true), "home bar hide hides the grabber");
+    check(live.state.logs.some((line) => line.indexOf("أشرطة=") !== -1), "home bar hide logs how many bars it found");
   }
   live.setPref("panic", true);
   check(live.liveTimers().length === 0, entry.id + " panic stops timers");
@@ -72,6 +91,13 @@ for (const entry of repo.packages) {
   const battery = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-battery-hint").file), { enabled: true });
   battery.advance(100);
   check(battery.state.logs.some((line) => line.indexOf("واط=غير مقروء") !== -1), "battery hint logs that wattage is unread");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
+  const low = boot(file, { enabled: true, resumeAfterInject: false, panic: false, lowPulse: true }, { batteryLevel: 0.15, batteryState: 1 });
+  low.advance(6000);
+  check(low.state.logs.some((line) => line.indexOf("بطارية منخفضة") !== -1), "island ring logs the low battery pulse");
 }
 
 const failed = results.filter((r) => !r.ok);
