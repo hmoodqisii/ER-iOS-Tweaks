@@ -1,0 +1,50 @@
+{
+  "id": "er-lantern-lock",
+  "name": "Lantern Lock",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "Lanterns and a day count on the lock screen. The clock stays uncovered.",
+  "section": "Home",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "eventDate",
+      "title": "Event date YYYY-MM-DD",
+      "kind": "text",
+      "default": "2027-02-08"
+    },
+    {
+      "key": "eventName",
+      "title": "Event name",
+      "kind": "text",
+      "default": "Ramadan"
+    },
+    {
+      "key": "daily",
+      "title": "One lantern only",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

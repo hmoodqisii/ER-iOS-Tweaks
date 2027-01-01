@@ -1,0 +1,51 @@
+{
+  "id": "er-tiny-builders",
+  "name": "Tiny Builders",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "Ants carry bricks, build a small house, then take it apart.",
+  "section": "Pets",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "ants",
+      "title": "Ants",
+      "kind": "slider",
+      "default": 4,
+      "min": 3,
+      "max": 5,
+      "step": 1
+    },
+    {
+      "key": "theme",
+      "title": "Build",
+      "kind": "choice",
+      "default": "house",
+      "options": [
+        "house",
+        "tent"
+      ]
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

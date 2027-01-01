@@ -1,0 +1,38 @@
+{
+  "id": "er-shadow-thief",
+  "name": "Shadow Thief",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "A cartoon thief carries a temporary copy of one icon and puts it back. The real icon stays.",
+  "section": "Pranks",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "startPrank",
+      "title": "Start the thief",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

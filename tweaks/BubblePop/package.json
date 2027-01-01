@@ -1,0 +1,38 @@
+{
+  "id": "er-bubble-pop",
+  "name": "Bubble Pop",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "Pop coloured bubbles under the Island for 20 seconds.",
+  "section": "Games",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "startGame",
+      "title": "Start Bubble Pop",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

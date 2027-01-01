@@ -1,0 +1,49 @@
+{
+  "id": "er-magic-touch",
+  "name": "Magic Touch",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "Taps on this tweak's pad spawn stars, ripples, or hearts. Full-screen capture stays off unless you turn it on.",
+  "section": "Home",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "shape",
+      "title": "Shape",
+      "kind": "choice",
+      "default": "star",
+      "options": [
+        "star",
+        "ripple",
+        "heart"
+      ]
+    },
+    {
+      "key": "fullScreen",
+      "title": "Experimental full-screen taps (off by default)",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

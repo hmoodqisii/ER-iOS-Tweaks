@@ -1,0 +1,54 @@
+{
+  "id": "er-pixel-snake",
+  "name": "Pixel Snake",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "A small snake board with direction buttons. It stays inside its panel.",
+  "section": "Games",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "theme",
+      "title": "Theme",
+      "kind": "choice",
+      "default": "snake",
+      "options": [
+        "snake",
+        "camel"
+      ]
+    },
+    {
+      "key": "startGame",
+      "title": "Open the board",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "saveBest",
+      "title": "Save best score on this phone",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

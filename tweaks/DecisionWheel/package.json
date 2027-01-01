@@ -1,0 +1,44 @@
+{
+  "id": "er-decision-wheel",
+  "name": "Decision Wheel",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "A small wheel picks one of your comma-separated options.",
+  "section": "Tools",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "options",
+      "title": "Options, separated by commas",
+      "kind": "text",
+      "default": "كبسة, برقر, بيتزا"
+    },
+    {
+      "key": "openWheel",
+      "title": "Open the wheel",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

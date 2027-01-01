@@ -1,0 +1,53 @@
+{
+  "id": "er-dragon-egg",
+  "name": "Dragon Egg",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "Tap the egg until it hatches, then feed the dragon.",
+  "section": "Pets",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "saveStage",
+      "title": "Save stage on this phone",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "clearSave",
+      "title": "Clear saved stage",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "tapsToHatch",
+      "title": "Taps to hatch",
+      "kind": "slider",
+      "default": 8,
+      "min": 4,
+      "max": 20,
+      "step": 1
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}
