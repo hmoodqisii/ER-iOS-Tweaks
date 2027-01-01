@@ -37,12 +37,12 @@
   {
    "id": "er-status-date",
    "name": "تاريخ الساعة",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "author": "ER iOS Tweaks",
    "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
    "section": "الحالة",
-   "file": "packages/er-status-date-1.0.5.json",
-   "sha256": "2173ef96e255b5ffbdde85daed8f70913afe6adec60944f76ebfeae717ee7eb6"
+   "file": "packages/er-status-date-1.0.6.json",
+   "sha256": "a72531eed80311a3875f6459e6aca905de0a9dcff8f85facbd5324ad26d31e36"
   },
   {
    "id": "er-battery-hint",

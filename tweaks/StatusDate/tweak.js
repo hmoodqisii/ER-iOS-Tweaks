@@ -52,8 +52,7 @@ function paint(view, original) {
         }
     }
     painting = false;
-    // إذا الكتابة فشلت لا نثبّت الوقت، وإلا الفحص يرجع فوراً لين الدقيقة الجاية.
-    if (wrote) lastStamp = next;
+    // الوقت ينحفظ في refresh بعد ما كل الساعات تعرض النص. ساعة وحدة ناجحة ما تكفي.
     return wrote;
 }
 function clocks() {
@@ -70,13 +69,19 @@ function refresh() {
     if (next === lastStamp && logged) return;
     const list = clocks();
     let n = 0;
+    let ready = true;
+    let seen = 0;
     for (let i = 0; i < list.length; i++) {
         let text = "";
         try { text = String(list[i].text() || ""); } catch (e) {}
-        if (text === next) { n++; continue; }
+        if (text === next) { n++; seen++; continue; }
         if (!isClock(text.split("\n")[0]) && text.indexOf("\n") === -1) continue;
+        seen++;
         if (paint(list[i], text.split("\n")[0])) n++;
+        else ready = false;
     }
+    // إذا ساعة فشلت، أو الخطاف رجّع النص الأصلي، الفحص الجاي يعيد الكتابة.
+    lastStamp = (seen && ready) ? next : "";
     if (!logged) {
         logged = true;
         log("[" + NAME + "] تفعيل=نعم ساعات=" + list.length + " معدّلة=" + n + " سبب=" + (n ? "طُبّق" : "ما لقيت ساعة") + (list.length ? "" : " ما لقيت STUIStatusBarStringView"));
@@ -117,7 +122,9 @@ try {
                 try { self.setNumberOfLines_(2); } catch (e) {}
                 return orig(stamp());
             }
-        } catch (e) {}
+        } catch (e) {
+            lastStamp = "";
+        }
         return orig(text);
     });
 } catch (e) { log("[" + NAME + "] hook setText " + String(e)); }
@@ -142,8 +149,9 @@ try {
                 }
                 painting = false;
                 if (wrote) return;
+                lastStamp = "";
             }
-        } catch (e) { painting = false; }
+        } catch (e) { painting = false; lastStamp = ""; }
         return orig(text);
     });
 } catch (e) { log("[" + NAME + "] hook setAttributedText غير موجود"); }

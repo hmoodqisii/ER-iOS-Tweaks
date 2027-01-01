@@ -5,7 +5,7 @@
 | `er-power-saver` | موفر الطاقة | 1.0.7 |
 | `er-island-ring` | حلقة الجزيرة | 1.0.10 |
 | `er-net-speed` | سرعة الشبكة | 1.0.4 |
-| `er-status-date` | تاريخ الساعة | 1.0.5 |
+| `er-status-date` | تاريخ الساعة | 1.0.6 |
 | `er-battery-hint` | نسبة البطارية | 1.0.7 |
 | `er-icon-clean` | تنظيف الأيقونات | 1.0.5 |
 | `er-no-home-bar` | إخفاء شريط الهوم | 1.0.4 |
