@@ -3,6 +3,26 @@ const P = "erip-";
 let balls = [];
 let basket = null, scoreLabel = null, exitBtn = null;
 let running = false, ends = 0, score = 0;
+let faded = [];
+
+function restoreOriginals() {
+    for (const item of faded) {
+        try { item.view.setAlpha_(item.alpha); } catch (_) {}
+    }
+    faded = [];
+}
+
+function fadeOriginals(api) {
+    restoreOriginals();
+    if (!api.prefBool("fadeOriginals")) return;
+    const icons = api.icons();
+    for (const item of icons) {
+        let alpha = 1;
+        try { alpha = Number(item.view.alpha()); } catch (_) {}
+        faded.push({ view: item.view, alpha: alpha });
+        try { item.view.setAlpha_(0.15); } catch (_) {}
+    }
+}
 
 function clearBalls() {
     for (const b of balls) { try { b.view.removeFromSuperview(); } catch (_) {} }
@@ -12,6 +32,7 @@ function clearBalls() {
 function stopRound(api, why) {
     running = false;
     clearBalls();
+    restoreOriginals();
     api.stopMotion();
     if (basket) basket.setHidden_(true);
     if (scoreLabel) scoreLabel.setText_("Pinball ended: " + score);
@@ -34,6 +55,7 @@ function startRound(api) {
         api.add(api.root(), view);
         balls.push({ view: view, x: x, y: 80, vx: (i % 2 ? 1 : -1) * 1.4, vy: 1.2 });
     }
+    fadeOriginals(api);
     api.startMotion();
     running = true;
     score = 0;
@@ -71,9 +93,10 @@ ER.start({
         const s = api.screen();
         const tilt = api.tilt();
         const basketF = api.frame(basket);
+        const pace = api.motionScale();
         for (const b of balls) {
-            b.vx += tilt.x * 0.8;
-            b.vy += 0.35 - tilt.y * 0.4;
+            b.vx += tilt.x * 0.8 * pace;
+            b.vy += (0.35 - tilt.y * 0.4) * pace;
             b.x += b.vx;
             b.y += b.vy;
             if (b.x < 4) { b.x = 4; b.vx = Math.abs(b.vx); }
@@ -93,6 +116,7 @@ ER.start({
     onHot: function (api) { if (running) stopRound(api, "hot"); },
     onStop: function () {
         clearBalls();
+        restoreOriginals();
         basket = scoreLabel = exitBtn = null;
         running = false;
     }

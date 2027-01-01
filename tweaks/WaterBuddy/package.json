@@ -1,7 +1,7 @@
 {
   "id": "er-water-buddy",
   "name": "Water Buddy",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "ER iOS Tweaks",
   "description": "A water drop reminds you to drink. The count stays on the phone.",
   "section": "Tools",
@@ -23,6 +23,21 @@
       "title": "Panic — stop now and remove every overlay",
       "kind": "switch",
       "default": false
+    },
+    {
+      "key": "opacity",
+      "title": "Overlay opacity",
+      "kind": "slider",
+      "default": 100,
+      "min": 40,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "reduceMotion",
+      "title": "Respect Reduce Motion",
+      "kind": "switch",
+      "default": true
     },
     {
       "key": "everyMin",

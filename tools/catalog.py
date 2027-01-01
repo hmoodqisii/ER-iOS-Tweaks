@@ -4,6 +4,8 @@ COMMON = [
     {"key": "enabled", "title": "Enable this tweak", "kind": "switch", "default": False},
     {"key": "resumeAfterInject", "title": "Show again after Inject / respring", "kind": "switch", "default": False},
     {"key": "panic", "title": "Panic — stop now and remove every overlay", "kind": "switch", "default": False},
+    {"key": "opacity", "title": "Overlay opacity", "kind": "slider", "default": 100, "min": 40, "max": 100, "step": 5},
+    {"key": "reduceMotion", "title": "Respect Reduce Motion", "kind": "switch", "default": True},
 ]
 
 NOTE = {
@@ -75,6 +77,7 @@ PACKAGES = [
         "prefs": prefs(
             {"key": "startGame", "title": "Start a 20 second round", "kind": "switch", "default": False},
             {"key": "count", "title": "Icon copies", "kind": "slider", "default": 6, "min": 3, "max": 10, "step": 1},
+            {"key": "fadeOriginals", "title": "Fade original icons during the round", "kind": "switch", "default": False},
         ),
     },
     {
@@ -194,6 +197,7 @@ PACKAGES = [
         "prefs": prefs(
             {"key": "shape", "title": "Shape", "kind": "choice", "default": "star", "options": ["star", "ripple", "heart"]},
             {"key": "fullScreen", "title": "Experimental full-screen taps (off by default)", "kind": "switch", "default": False},
+            {"key": "padSize", "title": "Pad size", "kind": "slider", "default": 56, "min": 44, "max": 88, "step": 4},
         ),
     },
     {

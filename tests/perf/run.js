@@ -39,6 +39,13 @@ function record(name, ok, detail) {
   console.log((ok ? "PASS" : "FAIL") + " " + name + " — " + detail);
 }
 
+const DEVICES = [
+  { name: "SE", width: 375, height: 667, scale: 2 },
+  { name: "standard", width: 393, height: 852, scale: 3 },
+  { name: "Pro Max", width: 430, height: 932, scale: 3 },
+  { name: "Air", width: 420, height: 912, scale: 3 },
+];
+
 const summary = [];
 for (const entry of REPO.packages) {
   const file = path.join(ROOT, entry.file);
@@ -76,7 +83,29 @@ for (const entry of REPO.packages) {
   record(entry.id + " panic teardown", timers === BUDGETS.teardownTimers && views === BUDGETS.teardownAttachedViews,
     `timers=${timers} attached=${views}`);
 
+  for (const device of DEVICES) {
+    const sized = createBridge({ width: device.width, height: device.height, scale: device.scale, prefs: { enabled: true, resumeAfterInject: true } });
+    const ctx = { console, Date, Math, Number, String, JSON, Array, Object, ...sized.contextExtras() };
+    vm.createContext(ctx);
+    vm.runInContext(load(file), ctx);
+    sized.advance(200);
+    sized.setPref("panic", true);
+    record(entry.id + " " + device.name, sized.liveTimers().length === 0 && sized.attachedOverlay().length === 0,
+      `timers=${sized.liveTimers().length} views=${sized.attachedOverlay().length}`);
+  }
+
   summary.push({ id: entry.id, bytes, bootMs: idle.bootMs, p95, max, maxCalls, heapGrowth: endHeap - startHeap, timers, views });
+}
+
+{
+  const a = boot(path.join(ROOT, REPO.packages[0].file), { enabled: true, resumeAfterInject: true });
+  const b = boot(path.join(ROOT, REPO.packages[1].file), { enabled: true, resumeAfterInject: true });
+  a.bridge.advance(200);
+  b.bridge.advance(200);
+  a.bridge.setPref("panic", true);
+  b.bridge.advance(200);
+  record("isolation panic", a.bridge.liveTimers().length === 0 && b.bridge.liveTimers().length > 0,
+    `a=${a.bridge.liveTimers().length} b=${b.bridge.liveTimers().length}`);
 }
 
 const outDir = path.join(__dirname, "out");

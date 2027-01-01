@@ -52,9 +52,30 @@ const ER = (function () {
     function islandBand() {
         const s = screen();
         const tall = s.h >= 812;
+        // iPhone Air portrait island is about 125 x 37 pt, 20 pt from the top.
+        // Shorter phones without an island still get a top-center band that stays clear of the clock.
         const w = tall ? 126 : 160;
         const h = tall ? 37 : 28;
-        return { x: s.w * 0.5 - w / 2, y: tall ? 11 : 8, w: w, h: h, tall: tall };
+        const y = tall ? 20 : 8;
+        return { x: s.w * 0.5 - w / 2, y: y, w: w, h: h, tall: tall, safeTop: tall ? 68 : 28 };
+    }
+    function systemReduceMotion() {
+        try { return !!cls("UIAccessibility").isReduceMotionEnabled(); }
+        catch (e) { return false; }
+    }
+    function reduceMotion() {
+        if (pref("reduceMotion") === false) return false;
+        return systemReduceMotion();
+    }
+    function motionScale() { return reduceMotion() ? 0.25 : 1; }
+    function easeOut(t) {
+        const x = Math.max(0, Math.min(1, t));
+        return 1 - (1 - x) * (1 - x);
+    }
+    function applyChrome() {
+        if (!root) return;
+        const opacity = Math.max(0.2, Math.min(1, numPref("opacity", 100) / 100));
+        try { root.setAlpha_(opacity); } catch (_) {}
     }
     function logMsg() {
         const args = ["[" + (spec && spec.name ? spec.name : "ER") + "]"];
@@ -331,14 +352,15 @@ const ER = (function () {
             ? Window.alloc().call("initWithWindowScene:role:debugName:", scene, null, spec.name)
             : Window.alloc().initWithFrame_([0, 0, s.w, s.h]);
         host.call("setFrame:", [0, 0, s.w, s.h]);
-        host.call("setWindowLevel:", 1990);
+        host.call("setWindowLevel:", 100000000);
         host.setBackgroundColor_(cls("UIColor").clearColor());
         host.setHidden_(false);
         whenGone(host, "setHidden:", 1);
 
         root = makeView([0, 0, s.w, s.h], false);
         host.addSubview_(root);
-        whenGone(root, "removeFromSuperview", 0);
+        whenGone(root, "setHidden:", 1);
+        applyChrome();
         ensureGestureHook();
     }
 
@@ -360,7 +382,7 @@ const ER = (function () {
         releaseBattery();
         imageCache = {};
         try { if (spec && spec.onStop) spec.onStop(); } catch (e) { logMsg("stop", String(e)); }
-        if (root) { try { root.removeFromSuperview(); } catch (_) {} root = null; }
+        if (root) { try { root.setHidden_(true); root.removeFromSuperview(); } catch (_) {} root = null; }
         if (host) { try { host.setHidden_(true); host.removeFromSuperview(); } catch (_) {} host = null; }
         gestureTarget = null;
         running = false;
@@ -413,6 +435,10 @@ const ER = (function () {
     const api = {
         screen: screen,
         island: islandBand,
+        reduceMotion: reduceMotion,
+        motionScale: motionScale,
+        easeOut: easeOut,
+        safeTop: function () { return islandBand().safeTop; },
         color: color,
         sprite: sprite,
         setSprite: setSprite,
@@ -463,8 +489,11 @@ const ER = (function () {
             }
             lastEnabled = en;
             lastPanic = pan;
-            if (running && mayShow() && !pan && en && spec.onPrefs) {
-                try { spec.onPrefs(api); } catch (e) { logMsg("prefs", String(e)); }
+            if (running && mayShow() && !pan && en) {
+                applyChrome();
+                if (spec.onPrefs) {
+                    try { spec.onPrefs(api); } catch (e) { logMsg("prefs", String(e)); }
+                }
                 return;
             }
             sync();

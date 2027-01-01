@@ -36,8 +36,8 @@ ER.start({
         const tilt = api.prefBool("tilt") ? api.tilt() : { x: 0 };
         for (const f of flakes) {
             f.view.setHidden_(false);
-            f.y += f.vy;
-            f.x += tilt.x * 3;
+            f.y += f.vy * api.motionScale();
+            f.x += tilt.x * 3 * api.motionScale();
             if (f.y > s.h) { f.y = -12; f.x = Math.random() * s.w; }
             if (f.x < -12) f.x = s.w;
             if (f.x > s.w) f.x = -12;

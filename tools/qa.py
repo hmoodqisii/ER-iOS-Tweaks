@@ -57,9 +57,14 @@ def main():
         check("dataWithBase64EncodedString_options_" not in script, f"{pkg['id']} does not use the NSData class method that jinsb failed to resolve")
         check("initWithBase64EncodedString_options_" in script, f"{pkg['id']} loads images with alloc/initWithBase64EncodedString:options:")
         prefs = {p.get("key"): p for p in body.get("prefs", []) if p.get("key")}
-        for key in ("enabled", "resumeAfterInject", "panic"):
+        for key in ("enabled", "resumeAfterInject", "panic", "opacity", "reduceMotion"):
             check(key in prefs, f"{pkg['id']} pref {key}")
-            check(prefs[key].get("default") is False, f"{pkg['id']} {key} defaults off")
+            if key in ("enabled", "resumeAfterInject", "panic"):
+                check(prefs[key].get("default") is False, f"{pkg['id']} {key} defaults off")
+        check(prefs["opacity"].get("default") == 100, f"{pkg['id']} opacity defaults to 100")
+        check(prefs["reduceMotion"].get("default") is True, f"{pkg['id']} respects Reduce Motion by default")
+        preview = ROOT / "previews" / f"{pkg['id']}.gif"
+        check(preview.is_file() and preview.stat().st_size > 100, f"{pkg['id']} gif preview")
         src = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")
         for label, text in (("source", src), ("built", script)):
             tmp = Path("/tmp/er-syntax.js")

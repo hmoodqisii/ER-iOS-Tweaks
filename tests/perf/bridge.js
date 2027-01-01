@@ -11,6 +11,7 @@ function createBridge(options = {}) {
     batteryMonitoring: false,
     mediaPlaying: !!options.mediaPlaying,
     thermal: options.thermal ?? 0,
+    reduceMotion: !!options.reduceMotion,
     tilt: options.tilt || { x: 0, y: -0.2, z: -0.9 },
     store: {},
     prefs: Object.assign(
@@ -82,7 +83,7 @@ function createBridge(options = {}) {
     "initWithBase64EncodedString:options:", "imageWithData:", "dataWithBase64EncodedString:options:",
     "sharedApplication", "sharedInstance", "currentDevice", "currentCalendar", "date", "clearColor",
     "standardUserDefaults", "processInfo", "mainScreen", "windowSceneManager", "embeddedDisplayWindowScene",
-    "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "setName:", "name", "view", "state",
+    "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "alpha", "setName:", "name", "view", "state",
     "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
     "setCancelsTouchesInView:", "setDelaysTouchesEnded:", "setBackgroundColor:", "setWindowLevel:",
     "setTextColor:", "setTextAlignment:", "setFont:", "setImage:", "synchronize", "setEnabled:", "layer",
@@ -92,6 +93,7 @@ function createBridge(options = {}) {
     "batteryState", "thermalState", "isPlaying", "startAccelerometerUpdates", "stopAccelerometerUpdates",
     "accelerometerData", "acceleration", "objectForKey:", "setObject:forKey:", "removeObjectForKey:",
     "colorWithRed:green:blue:alpha:", "boldSystemFontOfSize:", "systemFontOfSize:", "bounds",
+    "isReduceMotionEnabled",
   ]);
 
   function send(t, sel, a) {
@@ -122,6 +124,7 @@ function createBridge(options = {}) {
     if (s.startsWith("setHidden")) { t._hidden = !!a[0]; return; }
     if (s === "hidden" || s === "isHidden") return t._hidden;
     if (s.startsWith("setAlpha")) { t._alpha = Number(a[0]); return; }
+    if (s === "alpha") return t._alpha;
     if (s.startsWith("setName")) { t._name = String(a[0] || ""); return; }
     if (s === "name") return t._name;
     if (s === "view") return t._view ? wrap(t._view) : null;
@@ -209,6 +212,7 @@ function createBridge(options = {}) {
     if (s.startsWith("colorWithRed:green:blue:alpha")) return makeObj("UIColor");
     if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
     if (s === "bounds") return [0, 0, state.device.width, state.device.height];
+    if (s === "isReduceMotionEnabled") return !!state.reduceMotion;
     throw new Error("no method " + s);
   }
 

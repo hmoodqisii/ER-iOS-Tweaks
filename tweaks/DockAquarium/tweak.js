@@ -41,7 +41,7 @@ ER.start({
                 f.view.setAlpha_(0.45);
             } else {
                 f.view.setAlpha_(1);
-                f.x += f.vx * speed;
+                f.x += f.vx * speed * api.motionScale();
             }
             if (f.x < left) { f.x = left; f.vx = Math.abs(f.vx); }
             if (f.x > right) { f.x = right; f.vx = -Math.abs(f.vx); }

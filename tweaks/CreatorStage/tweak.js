@@ -37,7 +37,7 @@ ER.start({
                 bits.push(v);
             }
             if (elapsed >= 2) {
-                for (const b of bits) { try { b.removeFromSuperview(); } catch (_) {} }
+                for (const b of bits) { try { b.setHidden_(true); } catch (_) {} }
                 bits = [];
                 label.setHidden_(true);
                 phase = "idle";

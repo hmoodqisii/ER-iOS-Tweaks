@@ -46,7 +46,7 @@ ER.start({
             api.setSprite(right, "sleep", 0);
             return;
         }
-        if (frame % 18 === 0) {
+        if (!api.reduceMotion() && frame % 18 === 0) {
             api.setSprite(left, "blink", 0);
             api.setSprite(right, "blink", 0);
             return;

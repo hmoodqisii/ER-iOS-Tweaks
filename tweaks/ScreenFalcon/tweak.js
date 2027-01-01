@@ -46,8 +46,9 @@ ER.start({
         hat.setHidden_(!api.charging(bat.state));
         bell.setHidden_(!api.prefBool("bells"));
         if (flying) {
-            x += (tx - x) * 0.18;
-            y += (ty - y) * 0.18;
+            const ease = api.reduceMotion() ? 1 : 0.18;
+            x += (tx - x) * ease;
+            y += (ty - y) * ease;
             api.setSprite(bird, coat(api) + "_fly", frame);
             if (Math.abs(tx - x) < 2 && Math.abs(ty - y) < 2) { flying = false; wait = frame + 28; }
         } else {

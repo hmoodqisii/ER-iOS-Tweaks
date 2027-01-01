@@ -1,6 +1,8 @@
 # ER iOS Tweaks
 
-28 SpringBoard tweaks packaged as a **jinsb source**. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified.
+28 SpringBoard tweaks packaged as a **jinsb source**, version 1.1.0. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified.
+
+Preview GIFs are in `previews/`. They are drawings of the pixel frames, not recordings from a phone.
 
 Target: jinsb on **iOS 27.0–27.2.1**. Nothing in this repo has been run on a real iPhone.
 
@@ -17,6 +19,8 @@ Source URL, after GitHub Pages is serving `main`:
 5. Open the tweak settings and turn on **Enable this tweak**.
 
 Until **Enable** is on, the package draws nothing. After a new Inject or respring it stays hidden unless **Show again after Inject / respring** is on.
+
+Each package also has **Overlay opacity** and **Respect Reduce Motion**. Reduce Motion follows the iPhone setting when the bridge can read it. It does not change any system setting.
 
 ## Panic and recovery
 
@@ -56,7 +60,7 @@ Or set Source to **GitHub Actions** so `.github/workflows/pages.yml` can publish
 
 ## العربية
 
-هذا مصدر **jinsb** فيه 28 تعديل لـ SpringBoard. مو مستودع Cydia أو Sileo.
+هذا مصدر **jinsb** فيه 28 تعديل لـ SpringBoard، الإصدار 1.1.0. مو مستودع Cydia أو Sileo. صور المعاينة في مجلد `previews/` وهي رسم للإطارات، مو تصوير من جوال.
 
 ### إضافة المصدر
 
@@ -67,6 +71,8 @@ Or set Source to **GitHub Actions** so `.github/workflows/pages.yml` can publish
 5. شغّل **Enable this tweak**.
 
 التعديل يبقى مطفي لين تشغّله. بعد Inject جديد أو respring ما يرجع يبان إلا إذا شغّلت **Show again after Inject / respring**.
+
+كل حزمة فيها **Overlay opacity** و **Respect Reduce Motion**. خيار تقليل الحركة يتبع إعداد الآيفون إذا انقرأ، وما يغيّر إعدادات النظام.
 
 ### الإيقاف والطوارئ
 

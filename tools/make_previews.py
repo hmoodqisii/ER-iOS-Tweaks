@@ -1,0 +1,45 @@
+#!/usr/bin/env python3
+"""Write a short GIF preview for each package from its generated PNG frames."""
+from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PIL import Image
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+from catalog import PACKAGES  # noqa: E402
+
+OUT = ROOT / "previews"
+
+
+def frames_for(pkg_id: str) -> list[Image.Image]:
+    folder = ROOT / "assets" / "sprites" / pkg_id
+    paths = sorted(folder.glob("*.png"))
+    images = []
+    for path in paths[:8]:
+        images.append(Image.open(path).convert("RGBA"))
+    if not images:
+        raise SystemExit(f"no frames for {pkg_id}")
+    return images
+
+
+def main():
+    OUT.mkdir(exist_ok=True)
+    for pkg in PACKAGES:
+        frames = frames_for(pkg["id"])
+        canvas = []
+        for frame in frames:
+            bg = Image.new("RGBA", (160, 160), (18, 22, 32, 255))
+            fitted = frame.copy()
+            fitted.thumbnail((128, 128), Image.NEAREST)
+            bg.paste(fitted, ((160 - fitted.width) // 2, (160 - fitted.height) // 2), fitted)
+            canvas.append(bg.convert("P", palette=Image.ADAPTIVE))
+        dest = OUT / f"{pkg['id']}.gif"
+        canvas[0].save(dest, save_all=True, append_images=canvas[1:], duration=140, loop=0)
+        print(dest.relative_to(ROOT))
+
+
+if __name__ == "__main__":
+    main()

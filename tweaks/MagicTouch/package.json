@@ -1,7 +1,7 @@
 {
   "id": "er-magic-touch",
   "name": "Magic Touch",
-  "version": "1.0.1",
+  "version": "1.1.0",
   "author": "ER iOS Tweaks",
   "description": "Taps on this tweak's pad spawn stars, ripples, or hearts. Full-screen capture stays off unless you turn it on.",
   "section": "Home",
@@ -25,6 +25,21 @@
       "default": false
     },
     {
+      "key": "opacity",
+      "title": "Overlay opacity",
+      "kind": "slider",
+      "default": 100,
+      "min": 40,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "reduceMotion",
+      "title": "Respect Reduce Motion",
+      "kind": "switch",
+      "default": true
+    },
+    {
       "key": "shape",
       "title": "Shape",
       "kind": "choice",
@@ -40,6 +55,15 @@
       "title": "Experimental full-screen taps (off by default)",
       "kind": "switch",
       "default": false
+    },
+    {
+      "key": "padSize",
+      "title": "Pad size",
+      "kind": "slider",
+      "default": 56,
+      "min": 44,
+      "max": 88,
+      "step": 4
     },
     {
       "kind": "note",

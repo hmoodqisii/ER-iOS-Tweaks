@@ -13,7 +13,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "sprites"
 ICON_DIR = ROOT / "assets" / "icons"
-SCALE = 3
+SCALE = 4
 
 # Shared palette letters. Packages pick colours; transparent is ".".
 PAL = {
