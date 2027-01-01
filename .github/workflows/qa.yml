@@ -19,6 +19,7 @@ jobs:
       - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python3 tools/make_ring_preview.py
       - run: python3 tools/make_power_saver_preview.py
+      - run: python3 tools/make_status_previews.py
       - run: python3 tools/build.py
       - run: python3 tools/qa.py
       - run: node tools/mock_runtime.js

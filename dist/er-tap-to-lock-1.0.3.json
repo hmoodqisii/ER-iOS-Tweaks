@@ -1,0 +1,33 @@
+{
+ "id": "er-tap-to-lock",
+ "name": "قفل بنقرتين",
+ "version": "1.0.3",
+ "author": "ER iOS Tweaks",
+ "description": "نقرتان على مكان فاضي في الشاشة الرئيسية تقفل الجهاز. اللمس على الأيقونات يبقى كما هو.",
+ "section": "الشاشة الرئيسية",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "اقفل بنقرتين على مكان فاضي",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإزالة النقر",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. نفس طريقة Tap to Lock على iOS 27: نقرتان، واللمس ما ينقطع. التحديث كل 5 ثواني. الأرقام غربية."
+  }
+ ],
+ "script": "// قفل بنقرتين\n// Tap to Lock في مستودع jinsb المجتمعي على iOS 27.\n// النقر ما يلغي اللمس. الأيقونات والدوك والأزرار ما تقفل.\n\nconst NAME = \"قفل بنقرتين\";\nconst POLL = 5;\nconst TARGET = \"SBMenuBarManager\";\nconst ACTION = \"_handleMenuBarActivationTapGesture:\";\nconst TAP = \"er.taptolock\";\nconst BUSY = [\"SBIconView\", \"SBDockView\", \"UIControl\"];\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\nlet target = null;\nlet tap = null;\nlet managerMiss = false;\nlet rootMiss = false;\nlet addMiss = false;\nlet lockMiss = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction manager() {\n    try { return cls(\"SBIconController\").sharedInstance().iconManager(); }\n    catch (e) {\n        if (!managerMiss) {\n            managerMiss = true;\n            log(\"[\" + NAME + \"] ما لقيت SBIconController \" + String(e));\n        }\n        return null;\n    }\n}\nfunction empty(view, point) {\n    let hit = null;\n    try { hit = view.call(\"hitTest:withEvent:\", point, null); } catch (e) { return false; }\n    for (let i = 0; hit && i < 12; i++) {\n        for (let n = 0; n < BUSY.length; n++) {\n            try {\n                if (cls(BUSY[n]) && hit.call(\"isKindOfClass:\", cls(BUSY[n]))) return false;\n            } catch (e) {}\n        }\n        try { hit = hit.superview(); } catch (e) { break; }\n    }\n    return true;\n}\nfunction install() {\n    const icons = manager();\n    if (!icons) return;\n    let view = null;\n    try { view = icons.rootFolderController().rootFolderView(); } catch (e) {\n        if (!rootMiss) {\n            rootMiss = true;\n            log(\"[\" + NAME + \"] ما لقيت rootFolderView \" + String(e));\n        }\n        return;\n    }\n    if (!view) return;\n    if (!tap) {\n        target = cls(TARGET).alloc();\n        tap = cls(\"UITapGestureRecognizer\").alloc().call(\"initWithTarget:action:\", target, ACTION);\n        tap.setName_(TAP);\n        tap.setNumberOfTapsRequired_(2);\n        tap.setCancelsTouchesInView_(false);\n        tap.setDelaysTouchesEnded_(false);\n        whenGone(tap, \"setEnabled:\", 0);\n    }\n    try { view.addGestureRecognizer_(tap); } catch (e) {\n        if (!addMiss) {\n            addMiss = true;\n            log(\"[\" + NAME + \"] إضافة النقر \" + String(e));\n        }\n    }\n    try { tap.setEnabled_(live()); } catch (e) {}\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] تفعيل=\" + (live() ? \"نعم\" : \"لا\") + \" نقرة=\" + (tap ? \"نعم\" : \"لا\") + \" عرض=SBRootFolderView سبب=\" + (live() ? \"طُبّق\" : \"التفعيل مطفي\"));\n    }\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    stopPoll = every(POLL, function () {\n        install();\n        if (!live() && tap) { try { tap.setEnabled_(false); } catch (e) {} }\n    });\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        if (tap) { try { tap.setEnabled_(false); } catch (e) {} }\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    install();\n    arm();\n}\n\ntry {\n    hook(TARGET, ACTION, function (self, orig, recognizer) {\n        try {\n            if (!recognizer || String(recognizer.name()) !== TAP) return orig(recognizer);\n            if (!live()) return;\n            const icons = manager();\n            if (icons && icons.isEditing()) return;\n            const view = recognizer.view();\n            if (!empty(view, recognizer.locationInView_(view))) return;\n            cls(\"UIApplication\").sharedApplication().call(\"_simulateLockButtonPress\");\n            log(\"[\" + NAME + \"] قفل\");\n        } catch (e) {\n            if (!lockMiss) {\n                lockMiss = true;\n                log(\"[\" + NAME + \"] قفل فشل \" + String(e));\n            }\n        }\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook غير موجود \" + String(e)); }\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

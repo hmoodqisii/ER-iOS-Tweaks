@@ -1,0 +1,17 @@
+{
+  "id": "er-icon-clean",
+  "name": "تنظيف الأيقونات",
+  "version": "1.0.5",
+  "author": "ER iOS Tweaks",
+  "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
+  "section": "الشاشة الرئيسية",
+  "prefs": [
+    {"key": "enabled", "title": "شغّل تنظيف الأيقونات", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع الأسماء والشارات", "kind": "switch", "default": false},
+    {"key": "hideLabels", "title": "إخفاء أسماء الأيقونات", "kind": "switch", "default": true},
+    {"key": "labelOpacity", "title": "شفافية الأسماء إذا ما كانت مخفية", "kind": "slider", "default": 40, "min": 0, "max": 100, "step": 5},
+    {"key": "hideBadges", "title": "إخفاء الشارات الحمراء", "kind": "switch", "default": true},
+    {"kind": "note", "title": "مطفية من البداية. الأسماء تستخدم setIconLabelAlpha مثل LabelFade في jinsb. الشارات من accessoryView كما في dotto+ على iOS 27. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

@@ -21,7 +21,10 @@ let batteryHeld = false;
 let batteryWasOn = null;
 let notifyUntil = 0;
 let lastLevel = -1;
+let lowPulseOn = false;
 let logged = {};
+let islandFrom = "";
+let lastReport = "";
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -112,9 +115,29 @@ function batteryLevel() {
         return level < 0 ? 0 : Math.min(1, level);
     } catch (e) { return 0; }
 }
+function probeMedia() {
+    try {
+        const media = cls("SBMediaController");
+        if (!media) {
+            logOnce("media-missing", "ما لقيت SBMediaController");
+            return null;
+        }
+        const inst = media.sharedInstance();
+        let plays = "غير معروف";
+        try {
+            plays = inst.call("respondsToSelector:", "isPlaying") ? "نعم" : "لا";
+        } catch (e) { plays = "غير معروف"; }
+        logOnce("media-probe", "SBMediaController sharedInstance=نعم isPlaying=" + plays);
+        return plays === "لا" ? null : inst;
+    } catch (e) {
+        logOnce("media", String(e));
+        return null;
+    }
+}
 function musicOn() {
-    try { return !!cls("SBMediaController").sharedInstance().isPlaying(); }
-    catch (e) { logOnce("media", String(e)); return false; }
+    const inst = probeMedia();
+    if (!inst) return false;
+    try { return !!inst.isPlaying(); } catch (e) { logOnce("media-play", String(e)); return false; }
 }
 function screen() {
     return { w: Number(device.width) || 390, h: Number(device.height) || 844 };
@@ -136,10 +159,16 @@ function islandRect() {
         for (let i = 0; i < list.length; i++) {
             try {
                 const f = list[i].frame();
-                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) return f;
+                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) {
+                    islandFrom = names[n];
+                    logOnce("island-found", "لقيت الجزيرة من " + names[n]);
+                    return f;
+                }
             } catch (e) {}
         }
     }
+    islandFrom = "مقاس الشاشة";
+    logOnce("island-fallback", "ما لقيت عرض الجزيرة، استخدمت مقاس الشاشة");
     const s = screen();
     if (s.w === 420 && s.h === 912) return [147.33, 20, 125.33, 36.67];
     if (s.w >= 428) return [(s.w - 126) / 2, 11, 126, 37];
@@ -199,6 +228,17 @@ function hideReason() {
     return "";
 }
 function shouldShow() { return hideReason() === ""; }
+function overlayLost(win) {
+    // NetHUD: بعد القفل النافذة تقدر تبقى ظاهرة للكود ومشهدها راح. الفحص السابق كان يشوف isHidden فقط.
+    if (!win) return true;
+    try { if (win.isHidden()) return true; } catch (e) { return true; }
+    try {
+        const scene = win.windowScene();
+        if (!scene) return true;
+        if (Number(scene.activationState()) === -1) return true;
+    } catch (e) {}
+    return false;
+}
 function stopWatch() {
     if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
 }
@@ -233,6 +273,7 @@ function removeRing() {
         passWindow = null;
     }
     lastLevel = -1;
+    lowPulseOn = false;
     releaseBattery();
 }
 function sceneList() {
@@ -256,6 +297,9 @@ function foregroundScene() {
             const role = String(scene.session().role() || "");
             if (role.indexOf("Application") !== -1) score += 2;
         } catch (e) {}
+        try {
+            if (!scene.call("isKindOfClass:", cls("UIWindowScene"))) continue;
+        } catch (e) {}
         if (score > bestScore) { bestScore = score; best = scene; }
     }
     return best;
@@ -270,8 +314,9 @@ function attachHost() {
     // NetHUD يثبت نافذة على مشهد الواجهة بمستوى عال واللمس مطفي.
     const scene = foregroundScene();
     const Window = cls("UIWindow");
-    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, s.h]);
-    passWindow.setFrame_([0, 0, s.w, s.h]);
+    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, HOST_H]);
+    // نافذة بعرض الشاشة وارتفاع الشريط فقط. النافذة الكاملة بمستوى عال كانت خطر حادثة الدلة.
+    passWindow.setFrame_([0, 0, s.w, HOST_H]);
     passWindow.call("setWindowLevel:", 100000000);
     passWindow.setUserInteractionEnabled_(false);
     passWindow.setBackgroundColor_(clearColor());
@@ -299,7 +344,10 @@ function reportVisible(reason) {
     try { if (hostView) frame = JSON.stringify(hostView.frame()); } catch (e) {}
     try { if (hostView) layers = (hostView.layer().sublayers() || []).length; } catch (e) { layers = shape ? 1 : 0; }
     const visible = !!(shape && passWindow && !hidden && !reason);
-    log("[" + NAME + "] نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : ""));
+    const line = "تفعيل=" + (userOn() ? "نعم" : "لا") + " جزيرة=" + (islandFrom || "ما انبحث") + " نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : " سبب=ظاهرة");
+    if (line === lastReport) return;
+    lastReport = line;
+    log("[" + NAME + "] " + line);
 }
 function paintLayer(layer) {
     try { layer.setContentsScale_(screenScale()); } catch (e) {}
@@ -497,7 +545,7 @@ function sync() {
         buildRing();
         reportVisible("");
     } catch (e) {
-        log("[" + NAME + "] فشل البناء " + String(e));
+        logOnce("build", "فشل البناء " + String(e));
         removeRing();
         reportVisible("فشل البناء");
     }
@@ -505,16 +553,47 @@ function sync() {
 function armPoll() {
     if (stopPoll) return;
     stopPoll = every(POLL, function () {
+        try {
         if (!userOn()) { stopWatch(); removeRing(); return; }
         const want = shouldShow();
-        if (want && !shape) sync();
+        const lost = overlayLost(passWindow);
+        // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
+        if (want && (!shape || lost)) sync();
         if (!want && shape) removeRing();
+        const levelNow = batteryLevel();
+        const chargingNow = charging();
+        if (shape && boolPref("lowPulse") && !chargingNow && levelNow > 0 && levelNow < 0.2) {
+            if (!lowPulseOn) {
+                lowPulseOn = true;
+                try {
+                    if (glow) {
+                        glow.setShadowOpacity_(0.95);
+                        glow.setShadowRadius_(10);
+                        addAnim(glow, "opacity", 0.28, 0.95, 1.1, "lowPulse", true);
+                    }
+                    if (shape) addAnim(shape, "opacity", 0.4, 1, 1.1, "lowPulseShape", true);
+                } catch (e) { logOnce("lowPulse", String(e)); }
+                logOnce("low", "بطارية منخفضة، النبض اشتغل");
+            }
+        } else if (lowPulseOn) {
+            lowPulseOn = false;
+            sync();
+            return;
+        }
+        if (shape && boolPref("fullGlow") && levelNow >= 0.995) {
+            try {
+                if (glow) {
+                    glow.setShadowOpacity_(1);
+                    glow.setShadowRadius_(12);
+                }
+            } catch (e) {}
+            logOnce("full", "الشحن مكتمل، التوهج اشتغل");
+        }
         if (shape && strPref("style", "ثعبان") === "شحن") {
-            const level = batteryLevel();
-            try { shape.setStrokeEnd_(level); } catch (e) {}
-            try { if (highlight) highlight.setStrokeEnd_(level); } catch (e) {}
-            setPercent(level);
-            lastLevel = level;
+            try { shape.setStrokeEnd_(levelNow); } catch (e) {}
+            try { if (highlight) highlight.setStrokeEnd_(levelNow); } catch (e) {}
+            setPercent(levelNow);
+            lastLevel = levelNow;
         }
         if (shape && notifyUntil && Date.now() > notifyUntil) {
             notifyUntil = 0;
@@ -525,6 +604,7 @@ function armPoll() {
                 }
             } catch (e) {}
         }
+        } catch (e) { logOnce("poll", "فحص " + String(e)); }
     });
 }
 
@@ -545,4 +625,5 @@ onSwitch(function (on) {
 sync();
 if (live()) armPoll();
 else stopWatch();
+probeMedia();
 log("[" + NAME + "] جاهز");

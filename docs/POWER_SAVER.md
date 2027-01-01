@@ -1,17 +1,17 @@
 # موفر الطاقة
 
-الحزمة `er-power-saver` إصدار `1.0.1`. الهدف jinsb على iOS 27.0–27.2.1.
+الحزمة `er-power-saver` إصدار `1.0.7`. الهدف jinsb على iOS 27.0–27.2.1. السلوك على الجهاز مو مجرب.
 
 كل مفتاح يمشي على العروض الموجودة ويستدعي الدالة عليها. الخطاف يمنع الإضافة الجاية فقط. الأرقام غربية.
 
 ## وش يقدر يطفي
 
 الإعداد المقترح يشغّل:
-- حركة الخلفية: `setParallaxEnabled:NO` على `SBFWallpaperView` الموجود
+- حركة الخلفية: `setParallaxEnabled:NO` على `SBFWallpaperView`، وإذا ما انلقى فعلى `PBUIWallpaperView`
 - ميل الأيقونات: إزالة `motionEffects` من `SBIconView` الموجود
 - توليد ضباب الخلفية
 - قراءة ألوان الخلفية المستمرة
-- زجاج الدوك: نفس طريقة ClearDock على `SBFloatingDockPlatterView`
+- زجاج الدوك: `SBDockView.backgroundView` مثل No Dock Background، و`SBFloatingDockPlatterView` مثل ClearDock إذا الدوك العائم موجود
 
 مفاتيح زيادة:
 - تجميد حركة الخلفية الحية

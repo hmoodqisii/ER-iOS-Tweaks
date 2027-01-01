@@ -1,0 +1,14 @@
+{
+  "id": "er-no-app-library",
+  "name": "إخفاء مكتبة التطبيقات",
+  "version": "1.0.2",
+  "author": "ER iOS Tweaks",
+  "description": "توقف الشاشة الرئيسية عند آخر صفحة، بدون مكتبة التطبيقات.",
+  "section": "الشاشة الرئيسية",
+  "prefs": [
+    {"key": "enabled", "title": "أخفِ مكتبة التطبيقات", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع المكتبة", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. SBRootFolderView.trailingCustomPageCount كما في No App Library المجرب على iOS 27. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

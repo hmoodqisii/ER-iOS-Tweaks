@@ -1,7 +1,7 @@
 {
   "id": "er-power-saver",
   "name": "موفر الطاقة (ER Power Saver)",
-  "version": "1.0.2",
+  "version": "1.0.7",
   "author": "ER iOS Tweaks",
   "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
   "section": "الأدوات",
@@ -11,7 +11,7 @@
     {"key": "panic", "title": "طوارئ — رجّع كل شي الحين", "kind": "switch", "default": false},
     {"key": "recommended", "title": "الإعداد المقترح", "kind": "switch", "default": true},
     {"key": "diag", "title": "سجّل أسماء العروض مرة واحدة", "kind": "switch", "default": false},
-    {"kind": "note", "title": "الإعداد المقترح يوقف ميل الخلفية وتوليد الضباب وقراءة الألوان وزجاج الدوك. البحث يمشي على شجرة النوافذ إذا الاسم المباشر ما لقى شي. السجل يكتب الأصناف اللي لقاها والأعداد."},
+    {"kind": "note", "title": "الإعداد المقترح يوقف ميل الخلفية وتوليد الضباب وقراءة الألوان وزجاج الدوك. الدوك يُبحث عنه كـ SBDockView ثم SBFloatingDockPlatterView. الزجاج على backgroundView. السجل يكتب الأصناف والأعداد."},
     {"key": "wallpaperParallax", "title": "أوقف حركة الخلفية", "kind": "switch", "default": false},
     {"key": "wallpaperBlur", "title": "أوقف توليد ضباب الخلفية", "kind": "switch", "default": false},
     {"key": "colorSampling", "title": "أوقف قراءة ألوان الخلفية المستمرة", "kind": "switch", "default": false},
