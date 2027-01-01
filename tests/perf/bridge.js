@@ -117,6 +117,16 @@ function createBridge(options = {}) {
     "continuousColorSamplingEnabled", "setContinuousColorSamplingEnabled:",
     "setGeneratesBlurredImages:", "_stopGeneratingBlurredImages", "_startGeneratingBlurredImages",
     "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
+    "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
+    "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
+    "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
+    "setShadowOpacity:", "setShadowRadius:", "setShadowOffset:", "setShadowColor:",
+    "setShadowPath:", "setContentsScale:", "setAllowsEdgeAntialiasing:", "setOpacity:",
+    "setMask:", "setColors:", "setLocations:", "setStartPoint:", "setEndPoint:", "setType:",
+    "setTimingFunction:", "functionWithName:", "scale",
+    "addSublayer:", "removeFromSuperlayer", "removeAllAnimations",
+    "animationWithKeyPath:", "setFromValue:", "setToValue:", "setDuration:",
+    "setRepeatCount:", "setRemovedOnCompletion:", "setAutoreverses:", "addAnimation:forKey:",
   ]);
 
   function send(t, sel, a) {
@@ -270,6 +280,7 @@ function createBridge(options = {}) {
     if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
     if (s === "bounds") return [0, 0, state.device.width, state.device.height];
     if (s === "isReduceMotionEnabled") return !!state.reduceMotion;
+    if (s === "scale") return state.device.scale;
     if (s === "class" || s === "className") return t.__cls;
     if (s === "subviews") return (t._subs || []).map(wrap);
     if (s === "motionEffects") return (t._motion || []).slice();
@@ -311,6 +322,61 @@ function createBridge(options = {}) {
     if (s === "sbh_hasGlass") return !!t._glass;
     if (s === "sbh_removeGlass") { t._glass = false; state.dockCleared = (state.dockCleared || 0) + 1; return; }
     if (s === "sbh_applyDockGlass") { t._glass = true; return; }
+    if (s === "bezierPathWithRoundedRect:cornerRadius:") {
+      t._path = a[0];
+      return wrap(t);
+    }
+    if (s === "CGPath" || s === "CGColor") return makeObj(s);
+    if (s === "functionWithName:") return makeObj("CAMediaTimingFunction");
+    if (s === "animationWithKeyPath:") {
+      t._keyPath = a[0];
+      state.animations = state.animations || [];
+      return wrap(t);
+    }
+    if (
+      s === "setPath:" || s === "setFillColor:" || s === "setStrokeColor:" || s === "setLineWidth:" ||
+      s === "setLineCap:" || s === "setLineJoin:" || s === "setLineDashPattern:" ||
+      s === "setLineDashPhase:" || s === "setStrokeEnd:" ||
+      s === "setShadowOpacity:" || s === "setShadowRadius:" || s === "setShadowOffset:" ||
+      s === "setShadowColor:" || s === "setShadowPath:" || s === "setContentsScale:" ||
+      s === "setAllowsEdgeAntialiasing:" || s === "setOpacity:" || s === "setMask:" ||
+      s === "setColors:" || s === "setLocations:" || s === "setStartPoint:" ||
+      s === "setEndPoint:" || s === "setType:" || s === "setTimingFunction:" ||
+      s === "setFromValue:" || s === "setToValue:" || s === "setDuration:" ||
+      s === "setRepeatCount:" || s === "setRemovedOnCompletion:" || s === "setAutoreverses:"
+    ) {
+      t._last = a[0];
+      if (s === "setRepeatCount:") state.repeatCount = a[0];
+      if (s === "setStrokeEnd:") state.strokeEnd = a[0];
+      if (s === "setContentsScale:") state.contentsScale = a[0];
+      if (s === "setType:") state.gradientType = a[0];
+      if (s === "setMask:") state.masked = true;
+      return;
+    }
+    if (s === "addSublayer:") {
+      state.layers = state.layers || [];
+      const layer = rawOf(a[0]);
+      if (layer) {
+        layer._removedLayer = false;
+        state.layers.push(layer);
+      }
+      return;
+    }
+    if (s === "addAnimation:forKey:") {
+      state.animations = state.animations || [];
+      state.animations.push({ key: a[1], repeat: state.repeatCount, layer: t.__id });
+      return;
+    }
+    if (s === "removeFromSuperlayer" || s === "removeAllAnimations") {
+      if (s === "removeFromSuperlayer") {
+        t._removedLayer = true;
+        state.layers = (state.layers || []).filter((layer) => layer !== t && !layer._removedLayer);
+      }
+      if (s === "removeAllAnimations") {
+        state.animations = (state.animations || []).filter((anim) => anim.layer !== t.__id);
+      }
+      return;
+    }
     throw new Error("no method " + s);
   }
 
@@ -330,7 +396,15 @@ function createBridge(options = {}) {
     state.views.push(battery);
     const cover = makeObj("CSCoverSheetView");
     cover._frame = [0, 0, state.device.width, state.device.height];
+    cover._hidden = !options.locked;
     state.views.push(cover);
+    const home = makeObj("SBHomeScreenWindow");
+    home._frame = [0, 0, state.device.width, state.device.height];
+    state.views.push(home);
+    const island = makeObj("_SBGainMapView");
+    const islandW = 125.33;
+    island._frame = [(state.device.width - islandW) / 2, 20, islandW, 36.67];
+    state.views.push(island);
     if (options.powerSaver) seedPowerSaver();
   }
   function seedPowerSaver() {

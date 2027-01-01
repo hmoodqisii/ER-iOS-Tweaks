@@ -1,0 +1,500 @@
+// حلقة الجزيرة
+// خط واقعي يدور حول الجزيرة. الرسم من Core Animation على كرت الشاشة.
+// ما فيه نبضة جافاسكربت لكل إطار. الطبقة ما تستقبل لمس. التفعيل مطفي من البداية.
+
+const NAME = "حلقة الجزيرة";
+const POLL = 5;
+const HOST_H = 120;
+
+let hostView = null;
+let shape = null;
+let glow = null;
+let gradient = null;
+let highlight = null;
+let track = null;
+let fadeLayers = [];
+let percentLabel = null;
+let passWindow = null;
+let stopPoll = null;
+let sessionArmed = false;
+let switchOn = true;
+let batteryHeld = false;
+let batteryWasOn = null;
+let notifyUntil = 0;
+let lastLevel = -1;
+let logged = {};
+
+function logOnce(key, msg) {
+    if (logged[key]) return;
+    logged[key] = true;
+    log("[" + NAME + "] " + msg);
+}
+function boolPref(key) { return pref(key) === true; }
+function numPref(key, fallback) {
+    const v = Number(pref(key));
+    return Number.isFinite(v) ? v : fallback;
+}
+function strPref(key, fallback) {
+    const v = pref(key);
+    return v === undefined || v === null || v === "" ? fallback : String(v);
+}
+function panicOn() { return boolPref("panic"); }
+function userOn() { return boolPref("enabled") && !panicOn() && switchOn; }
+function live() {
+    if (!userOn()) return false;
+    if (boolPref("resumeAfterInject")) return true;
+    return sessionArmed;
+}
+function lowPower() {
+    try { return !!cls("NSProcessInfo").processInfo().isLowPowerModeEnabled(); }
+    catch (e) { logOnce("power", String(e)); return false; }
+}
+function locked() {
+    try {
+        const list = views("CSCoverSheetView") || [];
+        for (let i = 0; i < list.length; i++) {
+            let hidden = false;
+            try { hidden = !!list[i].isHidden(); } catch (e) { hidden = false; }
+            if (!hidden) return true;
+        }
+        return false;
+    } catch (e) { return false; }
+}
+function holdBattery() {
+    if (batteryHeld) return;
+    try {
+        const dev = cls("UIDevice").currentDevice();
+        try { batteryWasOn = !!dev.isBatteryMonitoringEnabled(); } catch (e) { batteryWasOn = null; }
+        dev.setBatteryMonitoringEnabled_(true);
+        batteryHeld = true;
+    } catch (e) { logOnce("battery", String(e)); }
+}
+function releaseBattery() {
+    if (!batteryHeld) return;
+    try {
+        if (batteryWasOn === false) cls("UIDevice").currentDevice().setBatteryMonitoringEnabled_(false);
+    } catch (e) {}
+    batteryHeld = false;
+    batteryWasOn = null;
+}
+function charging() {
+    holdBattery();
+    try {
+        const state = Number(cls("UIDevice").currentDevice().batteryState());
+        return state === 2 || state === 3;
+    } catch (e) { return false; }
+}
+function batteryLevel() {
+    holdBattery();
+    try {
+        const level = Number(cls("UIDevice").currentDevice().batteryLevel());
+        return level < 0 ? 0 : Math.min(1, level);
+    } catch (e) { return 0; }
+}
+function musicOn() {
+    try { return !!cls("SBMediaController").sharedInstance().isPlaying(); }
+    catch (e) { logOnce("media", String(e)); return false; }
+}
+function screen() {
+    return { w: Number(device.width) || 390, h: Number(device.height) || 844 };
+}
+function screenScale() {
+    const s = Number(device.scale);
+    if (s >= 2 && s <= 4) return s;
+    try {
+        const n = Number(cls("UIScreen").mainScreen().scale());
+        if (n >= 2 && n <= 4) return n;
+    } catch (e) {}
+    return 3;
+}
+function islandRect() {
+    const names = ["_SBSystemApertureMagiciansCurtainView", "_SBGainMapView"];
+    for (let n = 0; n < names.length; n++) {
+        let list = [];
+        try { list = views(names[n]) || []; } catch (e) { logOnce("island-" + names[n], String(e)); }
+        for (let i = 0; i < list.length; i++) {
+            try {
+                const f = list[i].frame();
+                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) return f;
+            } catch (e) {}
+        }
+    }
+    const s = screen();
+    if (s.w === 420 && s.h === 912) return [147.33, 20, 125.33, 36.67];
+    if (s.w >= 428) return [(s.w - 126) / 2, 11, 126, 37];
+    if (s.h >= 812) return [(s.w - 126) / 2, 11, 126, 37];
+    return [(s.w - 126) / 2, 8, 126, 32];
+}
+function rgba(r, g, b, a) {
+    return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
+}
+function clearColor() { return cls("UIColor").clearColor(); }
+function palette(name) {
+    if (name === "ذهبي") {
+        return {
+            stops: [rgba(1, 0.96, 0.78, 1), rgba(1, 0.78, 0.28, 1), rgba(0.92, 0.52, 0.12, 1), rgba(1, 0.9, 0.55, 1), rgba(1, 0.96, 0.78, 1)],
+            glow: rgba(1, 0.74, 0.22, 1),
+            core: rgba(1, 0.86, 0.42, 1),
+            highlight: rgba(1, 0.98, 0.92, 0.72)
+        };
+    }
+    if (name === "أخضر") {
+        return {
+            stops: [rgba(0.72, 1, 0.78, 1), rgba(0.22, 0.86, 0.42, 1), rgba(0.08, 0.62, 0.32, 1), rgba(0.45, 0.95, 0.58, 1), rgba(0.72, 1, 0.78, 1)],
+            glow: rgba(0.2, 0.9, 0.45, 1),
+            core: rgba(0.28, 0.88, 0.46, 1),
+            highlight: rgba(0.9, 1, 0.92, 0.7)
+        };
+    }
+    if (name === "قوس") {
+        return {
+            stops: [rgba(0.45, 0.82, 1, 1), rgba(0.62, 0.48, 1, 1), rgba(1, 0.42, 0.72, 1), rgba(1, 0.78, 0.32, 1), rgba(0.35, 0.95, 0.72, 1), rgba(0.45, 0.82, 1, 1)],
+            glow: rgba(0.55, 0.7, 1, 1),
+            core: rgba(0.7, 0.82, 1, 1),
+            highlight: rgba(1, 1, 1, 0.7)
+        };
+    }
+    return {
+        stops: [rgba(1, 1, 1, 1), rgba(0.72, 0.9, 1, 1), rgba(0.55, 0.78, 1, 1), rgba(0.92, 0.96, 1, 1), rgba(1, 1, 1, 1)],
+        glow: rgba(0.7, 0.88, 1, 1),
+        core: rgba(0.95, 0.98, 1, 1),
+        highlight: rgba(1, 1, 1, 0.78)
+    };
+}
+function chargePalette() {
+    return {
+        stops: [rgba(0.55, 0.98, 0.62, 1), rgba(0.2, 0.84, 0.4, 1), rgba(0.12, 0.7, 0.34, 1), rgba(0.48, 0.95, 0.58, 1), rgba(0.55, 0.98, 0.62, 1)],
+        glow: rgba(0.22, 0.9, 0.42, 1),
+        core: rgba(0.28, 0.86, 0.44, 1),
+        highlight: rgba(0.88, 1, 0.9, 0.7)
+    };
+}
+function shouldShow() {
+    if (!live()) return false;
+    if (lowPower()) return false;
+    if (locked()) return false;
+    const when = strPref("when", "دائماً");
+    if (when === "شحن") return charging();
+    if (when === "موسيقى") return musicOn();
+    return true;
+}
+function stopWatch() {
+    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
+}
+function dropLayer(layer) {
+    if (!layer) return;
+    try { layer.removeAllAnimations(); } catch (e) {}
+    try { layer.removeFromSuperlayer(); } catch (e) {}
+}
+function removeRing() {
+    dropLayer(shape);
+    dropLayer(glow);
+    dropLayer(gradient);
+    dropLayer(highlight);
+    dropLayer(track);
+    for (let i = 0; i < fadeLayers.length; i++) dropLayer(fadeLayers[i]);
+    fadeLayers = [];
+    shape = null;
+    glow = null;
+    gradient = null;
+    highlight = null;
+    track = null;
+    if (percentLabel) {
+        try { percentLabel.removeFromSuperview(); } catch (e) {}
+        percentLabel = null;
+    }
+    if (hostView) {
+        try { hostView.setHidden_(true); hostView.removeFromSuperview(); } catch (e) {}
+        hostView = null;
+    }
+    if (passWindow) {
+        try { passWindow.setHidden_(true); } catch (e) {}
+        passWindow = null;
+    }
+    lastLevel = -1;
+    releaseBattery();
+}
+function homeWindow() {
+    const names = ["SBHomeScreenWindow", "SBCoverSheetWindow"];
+    for (let i = 0; i < names.length; i++) {
+        try {
+            const list = views(names[i]) || [];
+            if (list.length) return list[0];
+        } catch (e) { logOnce("win-" + names[i], String(e)); }
+    }
+    return null;
+}
+function attachHost() {
+    const s = screen();
+    const home = homeWindow();
+    hostView = cls("UIView").alloc().initWithFrame_([0, 0, s.w, HOST_H]);
+    hostView.setUserInteractionEnabled_(false);
+    hostView.setBackgroundColor_(clearColor());
+    try { hostView.layer().setContentsScale_(screenScale()); } catch (e) {}
+    if (home) {
+        home.addSubview_(hostView);
+        whenGone(hostView, "setHidden:", 1);
+        return;
+    }
+    const Window = cls("SBFTouchPassThroughWindow") || cls("UIWindow");
+    passWindow = Window.alloc().initWithFrame_([0, 0, s.w, s.h]);
+    passWindow.call("setWindowLevel:", 10);
+    passWindow.setBackgroundColor_(clearColor());
+    passWindow.setHidden_(false);
+    passWindow.addSubview_(hostView);
+    whenGone(passWindow, "setHidden:", 1);
+    whenGone(hostView, "setHidden:", 1);
+}
+function paintLayer(layer) {
+    try { layer.setContentsScale_(screenScale()); } catch (e) {}
+    try { layer.setAllowsEdgeAntialiasing_(true); } catch (e) {}
+}
+function stadiumLength(frame) {
+    const w = frame[2];
+    const h = frame[3];
+    return 2 * Math.max(0, w - h) + Math.PI * h;
+}
+function makeStroke(path, width, color) {
+    const layer = cls("CAShapeLayer").alloc().init();
+    paintLayer(layer);
+    try { layer.setFrame_([0, 0, screen().w, HOST_H]); } catch (e) {}
+    layer.setPath_(path.CGPath());
+    layer.setFillColor_(clearColor().CGColor());
+    layer.setStrokeColor_(color.CGColor());
+    layer.setLineWidth_(width);
+    layer.setLineCap_("round");
+    try { layer.setLineJoin_("round"); } catch (e) {}
+    return layer;
+}
+function colorStops(pal) {
+    const out = [];
+    for (let i = 0; i < pal.stops.length; i++) out.push(pal.stops[i].CGColor());
+    return out;
+}
+function makeGradient(frame, pal, island) {
+    const layer = cls("CAGradientLayer").alloc().init();
+    paintLayer(layer);
+    layer.setFrame_(frame);
+    const cx = (island[0] + island[2] / 2) / frame[2];
+    const cy = (island[1] + island[3] / 2) / frame[3];
+    let conic = false;
+    try {
+        layer.setType_("conic");
+        conic = true;
+    } catch (e) { logOnce("conic", String(e)); }
+    layer.setColors_(colorStops(pal));
+    if (pal.stops.length === 5) layer.setLocations_([0, 0.22, 0.5, 0.78, 1]);
+    else layer.setLocations_([0, 0.18, 0.38, 0.58, 0.8, 1]);
+    if (conic) {
+        layer.setStartPoint_([cx, cy]);
+        layer.setEndPoint_([Math.min(0.98, cx + 0.28), cy]);
+    } else {
+        layer.setStartPoint_([0, 0.5]);
+        layer.setEndPoint_([1, 0.5]);
+    }
+    return layer;
+}
+function addAnim(layer, keyPath, from, to, duration, key, reverse) {
+    const anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
+    anim.setFromValue_(from);
+    anim.setToValue_(to);
+    anim.setDuration_(duration);
+    anim.setRepeatCount_(1e20);
+    anim.setRemovedOnCompletion_(false);
+    if (reverse) {
+        try { anim.setAutoreverses_(true); } catch (e) {}
+    }
+    try {
+        const name = reverse ? "easeInEaseOut" : "linear";
+        anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_(name));
+    } catch (e) {}
+    layer.addAnimation_forKey_(anim, key);
+}
+function orbitDuration() {
+    return Math.max(0.8, 3.6 / Math.max(0.4, numPref("speed", 1)));
+}
+function applyGlow(layer, pal, path, strong) {
+    const on = boolPref("glow") || strong;
+    try { layer.setShadowColor_(pal.glow.CGColor()); } catch (e) {}
+    try { layer.setShadowPath_(path.CGPath()); } catch (e) {}
+    layer.setShadowOffset_([0, 0]);
+    if (on) {
+        layer.setShadowOpacity_(strong ? 0.95 : 0.72);
+        layer.setShadowRadius_(strong ? 9 : 6);
+    } else {
+        layer.setShadowOpacity_(0.28);
+        layer.setShadowRadius_(3);
+    }
+}
+function setPercent(level) {
+    if (!percentLabel) return;
+    const pct = Math.round(level * 100);
+    try { percentLabel.setText_(String(pct) + "%"); } catch (e) {}
+}
+function buildRing() {
+    const rect = islandRect();
+    const pad = 3.2;
+    const frame = [rect[0] - pad, rect[1] - pad, rect[2] + pad * 2, rect[3] + pad * 2];
+    const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, frame[3] / 2);
+    const thick = Math.max(1.5, Math.min(6, numPref("thickness", 2.5)));
+    const style = strPref("style", "ثعبان");
+    const pal = style === "شحن" ? chargePalette() : palette(strPref("color", "أبيض"));
+    const peri = stadiumLength(frame);
+    const snake = Math.max(18, Math.min(peri * 0.42, numPref("snake", 36)));
+    const hostFrame = [0, 0, screen().w, HOST_H];
+    const duration = orbitDuration();
+
+    glow = makeStroke(path, thick + 3.4, pal.glow);
+    glow.setStrokeColor_(pal.glow.CGColor());
+    try { glow.setOpacity_(0.55); } catch (e) {}
+    applyGlow(glow, pal, path, false);
+    hostView.layer().addSublayer_(glow);
+
+    if (style === "شحن") {
+        track = makeStroke(path, thick, rgba(1, 1, 1, 0.16));
+        hostView.layer().addSublayer_(track);
+    }
+
+    shape = makeStroke(path, thick, rgba(1, 1, 1, 1));
+    if (style === "نقاط") shape.setLineDashPattern_([0.1, 9]);
+    else if (style === "نبض" || style === "شحن") shape.setLineDashPattern_(null);
+    else shape.setLineDashPattern_([snake, Math.max(24, peri - snake)]);
+    if (style === "شحن") {
+        lastLevel = batteryLevel();
+        shape.setStrokeEnd_(lastLevel);
+        shape.setLineDashPattern_(null);
+    }
+
+    try {
+        gradient = makeGradient(hostFrame, pal, rect);
+        gradient.setMask_(shape);
+        hostView.layer().addSublayer_(gradient);
+    } catch (e) {
+        logOnce("gradient", String(e));
+        shape.setStrokeColor_(pal.core.CGColor());
+        hostView.layer().addSublayer_(shape);
+        gradient = null;
+    }
+
+    highlight = makeStroke(path, Math.max(0.8, thick * 0.38), pal.highlight);
+    try { highlight.setOpacity_(0.7); } catch (e) {}
+    if (style === "نقاط") highlight.setLineDashPattern_([0.1, 9]);
+    else if (style === "نبض" || style === "شحن") highlight.setLineDashPattern_(null);
+    else highlight.setLineDashPattern_([snake * 0.62, Math.max(24, peri - snake * 0.62)]);
+    if (style === "شحن") highlight.setStrokeEnd_(lastLevel < 0 ? batteryLevel() : lastLevel);
+    hostView.layer().addSublayer_(highlight);
+
+    if (style === "ثعبان") {
+        const fades = [
+            { len: snake * 0.7, opacity: 0.42, width: thick * 0.92 },
+            { len: snake * 0.42, opacity: 0.22, width: thick * 0.78 },
+            { len: snake * 0.22, opacity: 0.1, width: thick * 0.58 }
+        ];
+        for (let i = 0; i < fades.length; i++) {
+            const fade = makeStroke(path, fades[i].width, pal.core);
+            fade.setLineDashPattern_([fades[i].len, Math.max(24, peri - fades[i].len)]);
+            try { fade.setOpacity_(fades[i].opacity); } catch (e) {}
+            try { fade.setLineDashPhase_(snake - fades[i].len); } catch (e) {}
+            hostView.layer().addSublayer_(fade);
+            fadeLayers.push(fade);
+            addAnim(fade, "lineDashPhase", snake - fades[i].len, snake - fades[i].len + peri, duration, "tail" + i, false);
+        }
+        addAnim(shape, "lineDashPhase", 0, peri, duration, "orbit", false);
+        addAnim(highlight, "lineDashPhase", 0, peri, duration, "orbitHi", false);
+        addAnim(glow, "lineDashPhase", 0, peri, duration, "orbitGlow", false);
+        glow.setLineDashPattern_([snake, Math.max(24, peri - snake)]);
+        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, duration * 2.4, "spin", false);
+    } else if (style === "نقاط") {
+        glow.setLineDashPattern_([0.1, 9]);
+        addAnim(shape, "lineDashPhase", 0, 18, duration, "orbit", false);
+        addAnim(highlight, "lineDashPhase", 0, 18, duration, "orbitHi", false);
+        addAnim(glow, "lineDashPhase", 0, 18, duration, "orbitGlow", false);
+        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, duration * 2.2, "spin", false);
+    } else if (style === "نبض") {
+        addAnim(shape, "opacity", 0.42, 1, Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1))), "pulse", true);
+        addAnim(highlight, "opacity", 0.25, 0.85, Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1))), "pulseHi", true);
+        addAnim(glow, "opacity", 0.28, 0.7, Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1))), "pulseGlow", true);
+        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, duration * 3, "spin", false);
+    } else {
+        addAnim(highlight, "opacity", 0.35, 0.8, 1.6, "chargeHi", true);
+        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, 8, "spin", false);
+        try {
+            percentLabel = cls("UILabel").alloc().initWithFrame_([rect[0] - 8, rect[1] + rect[3] + 8, rect[2] + 16, 16]);
+            percentLabel.setTextAlignment_(1);
+            percentLabel.setTextColor_(rgba(1, 1, 1, 0.92));
+            try { percentLabel.setFont_(cls("UIFont").systemFontOfSize_(11)); } catch (e) {}
+            setPercent(lastLevel < 0 ? batteryLevel() : lastLevel);
+            hostView.addSubview_(percentLabel);
+        } catch (e) { logOnce("percent", String(e)); }
+    }
+}
+function sync() {
+    removeRing();
+    if (!shouldShow()) return;
+    try {
+        attachHost();
+        buildRing();
+    } catch (e) {
+        logOnce("build", String(e));
+        removeRing();
+    }
+}
+function armPoll() {
+    if (stopPoll) return;
+    stopPoll = every(POLL, function () {
+        if (!userOn()) { stopWatch(); removeRing(); return; }
+        const want = shouldShow();
+        if (want && !shape) sync();
+        if (!want && shape) removeRing();
+        if (shape && strPref("style", "ثعبان") === "شحن") {
+            const level = batteryLevel();
+            try { shape.setStrokeEnd_(level); } catch (e) {}
+            try { if (highlight) highlight.setStrokeEnd_(level); } catch (e) {}
+            setPercent(level);
+            lastLevel = level;
+        }
+        if (shape && notifyUntil && Date.now() > notifyUntil) {
+            notifyUntil = 0;
+            try {
+                if (glow) {
+                    glow.setShadowOpacity_(boolPref("glow") ? 0.72 : 0.28);
+                    glow.setShadowRadius_(boolPref("glow") ? 6 : 3);
+                }
+            } catch (e) {}
+        }
+    });
+}
+
+try {
+    hook("SBNotificationBannerDestination", "postNotificationRequest:forCoalescedNotification:", function (self, orig, request, coalesced) {
+        if (shape && boolPref("notifyGlow") && live()) {
+            notifyUntil = Date.now() + 1600;
+            try {
+                if (glow) {
+                    glow.setShadowOpacity_(1);
+                    glow.setShadowRadius_(11);
+                }
+            } catch (e) { logOnce("notify", String(e)); }
+        }
+        return orig(request, coalesced);
+    });
+} catch (e) { logOnce("banner", String(e)); }
+
+onPrefs(function () {
+    const en = boolPref("enabled");
+    if (en && !panicOn()) sessionArmed = true;
+    if (!en || panicOn()) sessionArmed = false;
+    sync();
+    if (live()) armPoll();
+    else { stopWatch(); removeRing(); }
+});
+onSwitch(function (on) {
+    switchOn = !!on;
+    if (!switchOn) { sessionArmed = false; stopWatch(); removeRing(); }
+    else sync();
+});
+if (boolPref("resumeAfterInject") && boolPref("enabled") && !panicOn()) sessionArmed = true;
+sync();
+if (live()) armPoll();
+else stopWatch();
+log("[" + NAME + "] جاهز");
