@@ -16,6 +16,11 @@ let rooted = false;
 let sceneFound = false;
 let batteryMiss = false;
 let windowMiss = false;
+let missingWindow = false;
+let rootMiss = false;
+let rebuildMiss = false;
+let levelMiss = false;
+let stateMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -48,8 +53,18 @@ function reading() {
     holdBattery();
     let level = 0;
     let state = 0;
-    try { level = Number(cls("UIDevice").currentDevice().batteryLevel()); } catch (e) {}
-    try { state = Number(cls("UIDevice").currentDevice().batteryState()); } catch (e) {}
+    try { level = Number(cls("UIDevice").currentDevice().batteryLevel()); } catch (e) {
+        if (!levelMiss) {
+            levelMiss = true;
+            log("[" + NAME + "] قراءة النسبة " + String(e));
+        }
+    }
+    try { state = Number(cls("UIDevice").currentDevice().batteryState()); } catch (e) {
+        if (!stateMiss) {
+            stateMiss = true;
+            log("[" + NAME + "] قراءة الشحن " + String(e));
+        }
+    }
     if (level < 0) level = 0;
     return { pct: Math.round(Math.min(1, level) * 100), charging: state === 2 || state === 3 };
 }
@@ -101,7 +116,13 @@ function show() {
     const host = scene();
     sceneFound = !!host;
     const Window = cls("UIWindow");
-    if (!Window) { log("[" + NAME + "] ما لقيت UIWindow"); return; }
+    if (!Window) {
+        if (!missingWindow) {
+            missingWindow = true;
+            log("[" + NAME + "] ما لقيت UIWindow سبب=النافذة ما انبنت");
+        }
+        return;
+    }
     win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 40]);
     win.setFrame_([w - 78, 16, 70, 18]);
     win.call("setWindowLevel:", 100000000);
@@ -122,7 +143,10 @@ function show() {
         rooted = true;
     } catch (e) {
         rooted = false;
-        log("[" + NAME + "] جذر النافذة " + String(e));
+        if (!rootMiss) {
+            rootMiss = true;
+            log("[" + NAME + "] جذر النافذة " + String(e));
+        }
         win.addSubview_(label);
     }
     win.setHidden_(false);
@@ -148,7 +172,12 @@ function tick() {
             label = null;
             show();
         }
-    } catch (e) {}
+    } catch (e) {
+        if (!rebuildMiss) {
+            rebuildMiss = true;
+            log("[" + NAME + "] إعادة النافذة " + String(e));
+        }
+    }
     if (!win || !label) return;
     const info = reading();
     const text = info.pct + "%" + (info.charging ? " +" : "");

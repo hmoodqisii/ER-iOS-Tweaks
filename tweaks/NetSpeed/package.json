@@ -1,7 +1,7 @@
 {
   "id": "er-net-speed",
   "name": "سرعة الشبكة",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "author": "ER iOS Tweaks",
   "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
   "section": "الحالة",

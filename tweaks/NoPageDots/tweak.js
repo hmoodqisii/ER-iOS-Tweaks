@@ -9,6 +9,7 @@ let stopPoll = null;
 let switchOn = true;
 let logged = false;
 let viewsMiss = false;
+let hideMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -32,7 +33,12 @@ function apply() {
         try {
             if (!!list[i].isHidden() !== hide) list[i].setHidden_(hide);
             n++;
-        } catch (e) {}
+        } catch (e) {
+            if (!hideMiss) {
+                hideMiss = true;
+                log("[" + NAME + "] إخفاء النقاط " + String(e));
+            }
+        }
     }
     if (!logged) {
         logged = true;

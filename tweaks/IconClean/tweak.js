@@ -12,6 +12,7 @@ let applying = false;
 let logged = false;
 let badgeMiss = false;
 let viewsMiss = false;
+let labelMiss = false;
 const savedBadges = [];
 
 function boolPref(key) {
@@ -59,7 +60,12 @@ function rememberBadge(badge) {
 }
 function setLabel(icon, value) {
     applying = true;
-    try { icon.setIconLabelAlpha_(value); } catch (e) {}
+    try { icon.setIconLabelAlpha_(value); } catch (e) {
+        if (!labelMiss) {
+            labelMiss = true;
+            log("[" + NAME + "] setIconLabelAlpha غير موجود " + String(e));
+        }
+    }
     applying = false;
 }
 function apply() {

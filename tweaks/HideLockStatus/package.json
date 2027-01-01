@@ -1,7 +1,7 @@
 {
   "id": "er-hide-lock-status",
   "name": "إخفاء شريط حالة القفل",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "ER iOS Tweaks",
   "description": "يخفي شريط الحالة في شاشة القفل فقط. بعد الفتح يرجع الشريط كما هو.",
   "section": "شاشة القفل",

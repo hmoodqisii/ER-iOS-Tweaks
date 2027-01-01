@@ -1,7 +1,7 @@
 {
   "id": "er-hide-lock-buttons",
   "name": "إخفاء أزرار القفل",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "ER iOS Tweaks",
   "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
   "section": "شاشة القفل",

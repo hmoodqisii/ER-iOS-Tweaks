@@ -13,6 +13,7 @@ let held = false;
 let managerMiss = false;
 let barMiss = false;
 let hideMiss = false;
+let hookMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -106,20 +107,35 @@ try {
 } catch (e) { log("[" + NAME + "] hook setStatusBarAlpha غير موجود " + String(e)); }
 try {
     hook("CSCoverSheetViewController", "updateStatusBarForLockScreenComeback", function (self, orig) {
-        try { if (live() && lockedNow()) hold(self, true); } catch (e) {}
+        try { if (live() && lockedNow()) hold(self, true); } catch (e) {
+            if (!hookMiss) {
+                hookMiss = true;
+                log("[" + NAME + "] comeback " + String(e));
+            }
+        }
         orig();
     });
 } catch (e) { log("[" + NAME + "] hook comeback غير موجود " + String(e)); }
 try {
     hook("CSCoverSheetViewController", "updateStatusBarForLockScreenTeardown", function (self, orig) {
-        try { hold(self, false); } catch (e) {}
+        try { hold(self, false); } catch (e) {
+            if (!hookMiss) {
+                hookMiss = true;
+                log("[" + NAME + "] teardown " + String(e));
+            }
+        }
         orig();
     });
 } catch (e) { log("[" + NAME + "] hook teardown غير موجود " + String(e)); }
 try {
     hook("CSCoverSheetViewController", "_setFakeStatusBarEnabled:", function (self, orig, on) {
         orig(on);
-        try { standIn(self, live() && lockedNow()); } catch (e) {}
+        try { standIn(self, live() && lockedNow()); } catch (e) {
+            if (!hookMiss) {
+                hookMiss = true;
+                log("[" + NAME + "] fakeStatusBar " + String(e));
+            }
+        }
     });
 } catch (e) { log("[" + NAME + "] hook fakeStatusBar غير موجود " + String(e)); }
 try {
@@ -130,7 +146,12 @@ try {
             const sheet = lock && sheetOf(lock);
             const state = Number(self.lockState());
             hold(sheet, live() && state !== 0);
-        } catch (e) {}
+        } catch (e) {
+            if (!hookMiss) {
+                hookMiss = true;
+                log("[" + NAME + "] lockState " + String(e));
+            }
+        }
     });
 } catch (e) { log("[" + NAME + "] hook lockState غير موجود " + String(e)); }
 

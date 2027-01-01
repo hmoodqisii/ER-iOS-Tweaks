@@ -15,6 +15,10 @@ let logged = false;
 let rooted = false;
 let sceneFound = false;
 let windowMiss = false;
+let missingWindow = false;
+let rootMiss = false;
+let rebuildMiss = false;
+let pairMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -69,7 +73,13 @@ function show() {
     const host = scene();
     sceneFound = !!host;
     const Window = cls("UIWindow");
-    if (!Window) { log("[" + NAME + "] ما لقيت UIWindow"); return; }
+    if (!Window) {
+        if (!missingWindow) {
+            missingWindow = true;
+            log("[" + NAME + "] ما لقيت UIWindow سبب=النافذة ما انبنت");
+        }
+        return;
+    }
     win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 80]);
     win.setFrame_([0, 0, w, 78]);
     win.call("setWindowLevel:", 100000000);
@@ -89,7 +99,10 @@ function show() {
         rooted = true;
     } catch (e) {
         rooted = false;
-        log("[" + NAME + "] جذر النافذة " + String(e));
+        if (!rootMiss) {
+            rootMiss = true;
+            log("[" + NAME + "] جذر النافذة " + String(e));
+        }
         win.addSubview_(label);
     }
     win.setHidden_(false);
@@ -115,7 +128,12 @@ function tick() {
             label = null;
             show();
         }
-    } catch (e) {}
+    } catch (e) {
+        if (!rebuildMiss) {
+            rebuildMiss = true;
+            log("[" + NAME + "] إعادة النافذة " + String(e));
+        }
+    }
     if (!win || !label) return;
     let pair = null;
     try { pair = traffic(); } catch (e) {
@@ -126,7 +144,13 @@ function tick() {
         try { label.setText_("traffic غير متاحة"); } catch (e2) {}
         return;
     }
-    if (!pair || pair.length < 2) return;
+    if (!pair || pair.length < 2) {
+        if (!pairMiss) {
+            pairMiss = true;
+            log("[" + NAME + "] traffic رجع قيمة ناقصة سبب=ما قدرت أحسب السرعة");
+        }
+        return;
+    }
     const now = Date.now();
     const got = Number(pair[0]) || 0;
     const sent = Number(pair[1]) || 0;

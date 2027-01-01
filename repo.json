@@ -27,12 +27,12 @@
   {
    "id": "er-net-speed",
    "name": "سرعة الشبكة",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "ER iOS Tweaks",
    "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
    "section": "الحالة",
-   "file": "packages/er-net-speed-1.0.3.json",
-   "sha256": "81366506911ca75c59406b7e83753171e91085652e7ba63a181123a0851626a6"
+   "file": "packages/er-net-speed-1.0.4.json",
+   "sha256": "aa68b98e6f724a8f24d8f490735c5b8a3225395fb3260d8f6360fe4d2633b2b3"
   },
   {
    "id": "er-status-date",
@@ -47,22 +47,22 @@
   {
    "id": "er-battery-hint",
    "name": "نسبة البطارية",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "author": "ER iOS Tweaks",
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
-   "file": "packages/er-battery-hint-1.0.5.json",
-   "sha256": "8d86a25bf7fd3651e3fce48b889eaed740643115bc9c42ad0c058c9ef17cbc5e"
+   "file": "packages/er-battery-hint-1.0.6.json",
+   "sha256": "873ae85be0693c0839888966c866dc360ed1ea2cd862cc558ce78cb014ac64d1"
   },
   {
    "id": "er-icon-clean",
    "name": "تنظيف الأيقونات",
-   "version": "1.0.4",
+   "version": "1.0.5",
    "author": "ER iOS Tweaks",
    "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-icon-clean-1.0.4.json",
-   "sha256": "ce855f8186d5918f29e50891a29024359c1b4f9024e101077ce25560004fc0f0"
+   "file": "packages/er-icon-clean-1.0.5.json",
+   "sha256": "adc7db2b37506d0bd662c3d01ebb67def06923048915d00d8a75d1c69d7bd263"
   },
   {
    "id": "er-no-home-bar",
@@ -77,12 +77,12 @@
   {
    "id": "er-no-page-dots",
    "name": "إخفاء نقاط الصفحات",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "يخفي نقاط صفحات الشاشة الرئيسية. زر البحث يبقى كما هو.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-no-page-dots-1.0.2.json",
-   "sha256": "b9f9905804c7ef7f08a2fa8833eb7b658d07191f8c95744b97c854214f406494"
+   "file": "packages/er-no-page-dots-1.0.3.json",
+   "sha256": "83f7c8c794f364341a0b74b56cd75027373da86803ec38b5136a5c0d769c5e75"
   },
   {
    "id": "er-no-camera-swipe",
@@ -97,12 +97,12 @@
   {
    "id": "er-hide-lock-buttons",
    "name": "إخفاء أزرار القفل",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
    "section": "شاشة القفل",
-   "file": "packages/er-hide-lock-buttons-1.0.2.json",
-   "sha256": "32a2949cdab64cbe5944fca4aa0f7500330bf184ce76334a2c5d082a057d16e1"
+   "file": "packages/er-hide-lock-buttons-1.0.3.json",
+   "sha256": "278b7a8eb248c09c05581701046b7a479b866ad6e5536688609761466c932684"
   },
   {
    "id": "er-no-app-library",
@@ -117,22 +117,22 @@
   {
    "id": "er-face-skip",
    "name": "فتح الوجه بدون سحب",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "بعد نجاح Face ID يفتح الجهاز بدون السحب للأعلى. شاشة القفل تبقى إذا فيه إشعارات.",
    "section": "شاشة القفل",
-   "file": "packages/er-face-skip-1.0.1.json",
-   "sha256": "af58ff0a329c34268e5ebc3536cea263e681090536bda5ef3956fbad2fd21169"
+   "file": "packages/er-face-skip-1.0.2.json",
+   "sha256": "b68d82777f2a2f928a898e42d7760ee2e096a051a199b5017a47b7b497b3fa60"
   },
   {
    "id": "er-tap-to-lock",
    "name": "قفل بنقرتين",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "نقرتان على مكان فاضي في الشاشة الرئيسية تقفل الجهاز. اللمس على الأيقونات يبقى كما هو.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-tap-to-lock-1.0.2.json",
-   "sha256": "98e1bc97346d6ca41674f001bb017e43524678c854f048c55fdbdf48c6d07400"
+   "file": "packages/er-tap-to-lock-1.0.3.json",
+   "sha256": "fa7d7a15e8a2237b9caaeb2f8180ac93305688ff0bb8418b428af9d42dacb0f9"
   },
   {
    "id": "er-hide-lock-clock",
@@ -147,12 +147,12 @@
   {
    "id": "er-hide-lock-status",
    "name": "إخفاء شريط حالة القفل",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يخفي شريط الحالة في شاشة القفل فقط. بعد الفتح يرجع الشريط كما هو.",
    "section": "شاشة القفل",
-   "file": "packages/er-hide-lock-status-1.0.1.json",
-   "sha256": "992cc0df7ca00a33d8994d489dab110c79aae737ec07a7f0984ae681ea8f025f"
+   "file": "packages/er-hide-lock-status-1.0.2.json",
+   "sha256": "5facbf581e4d8eadd0f1d74e6dad92754e6ece7b55bd0a43317108fa53e08e50"
   }
  ]
 }

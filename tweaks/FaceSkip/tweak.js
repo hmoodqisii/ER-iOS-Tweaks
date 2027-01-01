@@ -9,6 +9,7 @@ const DISMISS = 3;
 
 let switchOn = true;
 let logged = false;
+let stayMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -26,7 +27,10 @@ function stayReason(manager) {
             if (list && list.hasVisibleContent()) return "إشعارات";
         }
     } catch (e) {
-        log("[" + NAME + "] فحص البقاء " + String(e));
+        if (!stayMiss) {
+            stayMiss = true;
+            log("[" + NAME + "] فحص البقاء " + String(e));
+        }
         return "فحص فشل";
     }
     return "";

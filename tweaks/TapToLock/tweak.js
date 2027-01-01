@@ -17,6 +17,7 @@ let tap = null;
 let managerMiss = false;
 let rootMiss = false;
 let addMiss = false;
+let lockMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -109,7 +110,12 @@ try {
             if (!empty(view, recognizer.locationInView_(view))) return;
             cls("UIApplication").sharedApplication().call("_simulateLockButtonPress");
             log("[" + NAME + "] قفل");
-        } catch (e) { log("[" + NAME + "] " + String(e)); }
+        } catch (e) {
+            if (!lockMiss) {
+                lockMiss = true;
+                log("[" + NAME + "] قفل فشل " + String(e));
+            }
+        }
     });
 } catch (e) { log("[" + NAME + "] hook غير موجود " + String(e)); }
 

@@ -13,6 +13,7 @@ let turn = null;
 let refreshMiss = false;
 let viewsMiss = false;
 let alwaysMiss = false;
+let appearMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -89,7 +90,12 @@ try {
         try {
             const view = self.quickActionsViewIfLoaded();
             if (view) view.refreshSupportedButtons();
-        } catch (e) {}
+        } catch (e) {
+            if (!appearMiss) {
+                appearMiss = true;
+                log("[" + NAME + "] viewWillAppear " + String(e));
+            }
+        }
     });
 } catch (e) { log("[" + NAME + "] hook viewWillAppear غير موجود " + String(e)); }
 
