@@ -67,6 +67,15 @@ for (const entry of REPO.packages) {
     `ring=${ring.liveTimers().length} saver=${saver.liveTimers().length}`);
 }
 
+{
+  const live = REPO.packages.map((entry) => boot(path.join(ROOT, entry.file), { enabled: true }));
+  for (const item of live) item.advance(100);
+  const timers = live.map((item) => item.liveTimers().length);
+  live[0].setPref("panic", true);
+  record("isolation all five", live[0].liveTimers().length === 0 && live.slice(1).every((item) => item.liveTimers().length > 0),
+    "timers=" + timers.join(","));
+}
+
 const failed = results.filter((r) => !r.ok);
 console.log(`\n${results.length - failed.length} passed, ${results.length} total, ${failed.length} failed`);
 process.exit(failed.length ? 1 : 0);

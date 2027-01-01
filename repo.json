@@ -17,12 +17,12 @@
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.2.json",
-   "sha256": "b0d25e45fb9d99aa4f18d9345aae32c0e0f8ebf921d9778b8669cc66aab14b8f"
+   "file": "packages/er-island-ring-1.0.3.json",
+   "sha256": "00ca3bf1ae70414874c43b526600a84a391e365ed7e727423445f0c32cae192a"
   },
   {
    "id": "er-net-speed",
@@ -37,12 +37,12 @@
   {
    "id": "er-status-date",
    "name": "تاريخ الساعة",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
    "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
    "section": "الحالة",
-   "file": "packages/er-status-date-1.0.0.json",
-   "sha256": "2ceed9e816bb77bf8fe49736bd562b3691422b912a1eb890a5acaee49acf22ef"
+   "file": "packages/er-status-date-1.0.1.json",
+   "sha256": "b0dafb81b714ba6891781cedf666e9418cda54335fb939cd8b0a5038f3b5ebce"
   },
   {
    "id": "er-battery-hint",

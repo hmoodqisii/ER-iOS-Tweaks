@@ -113,8 +113,14 @@ function batteryLevel() {
     } catch (e) { return 0; }
 }
 function musicOn() {
-    try { return !!cls("SBMediaController").sharedInstance().isPlaying(); }
-    catch (e) { logOnce("media", String(e)); return false; }
+    try {
+        const media = cls("SBMediaController");
+        if (!media) {
+            logOnce("media-missing", "ما لقيت SBMediaController");
+            return false;
+        }
+        return !!media.sharedInstance().isPlaying();
+    } catch (e) { logOnce("media", String(e)); return false; }
 }
 function screen() {
     return { w: Number(device.width) || 390, h: Number(device.height) || 844 };
@@ -136,10 +142,14 @@ function islandRect() {
         for (let i = 0; i < list.length; i++) {
             try {
                 const f = list[i].frame();
-                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) return f;
+                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) {
+                    logOnce("island-found", "لقيت الجزيرة من " + names[n]);
+                    return f;
+                }
             } catch (e) {}
         }
     }
+    logOnce("island-fallback", "ما لقيت عرض الجزيرة، استخدمت مقاس الشاشة");
     const s = screen();
     if (s.w === 420 && s.h === 912) return [147.33, 20, 125.33, 36.67];
     if (s.w >= 428) return [(s.w - 126) / 2, 11, 126, 37];
@@ -509,6 +519,15 @@ function armPoll() {
         const want = shouldShow();
         if (want && !shape) sync();
         if (!want && shape) removeRing();
+        if (shape && boolPref("fullGlow") && batteryLevel() >= 0.995) {
+            try {
+                if (glow) {
+                    glow.setShadowOpacity_(1);
+                    glow.setShadowRadius_(12);
+                }
+            } catch (e) {}
+            logOnce("full", "الشحن مكتمل، التوهج اشتغل");
+        }
         if (shape && strPref("style", "ثعبان") === "شحن") {
             const level = batteryLevel();
             try { shape.setStrokeEnd_(level); } catch (e) {}

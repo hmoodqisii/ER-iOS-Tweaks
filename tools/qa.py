@@ -85,6 +85,8 @@ def main():
             check("SBNotificationBannerDestination" not in script, "island ring does not hook the missing banner method")
             check("CSCoverSheetView" not in script and "شاشة القفل" not in script, "island ring does not gate on the cover sheet")
             check("diag" in script and "تشخيص" in script, "island ring has a one-time hierarchy dump")
+            check("fullGlow" in script and "الشحن مكتمل" in script, "island ring can glow when charging is complete")
+            check("ما لقيت عرض الجزيرة" in script, "island ring logs the geometry fallback")
             check("every(0." not in script, "island ring has no sub-second timer")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
