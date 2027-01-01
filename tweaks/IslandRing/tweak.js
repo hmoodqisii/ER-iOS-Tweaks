@@ -184,33 +184,72 @@ function usableIsland(frame) {
     const h = Number(frame[3]);
     const y = Number(frame[1]);
     const x = Number(frame[0]);
-    if (!(w >= 24 && w <= s.w - 8 && h >= 20 && h <= 220 && y >= -4 && y < 90)) return false;
+    if (!(w >= 24 && w <= s.w - 8 && h >= 20 && h <= 280 && y >= -4 && y < 140)) return false;
     const mid = x + w / 2;
     return Math.abs(mid - s.w / 2) < s.w * 0.42;
 }
+function viewHidden(view) {
+    try { return !!view.isHidden(); } catch (e) { return false; }
+}
+function considerCapsule(view, name, best) {
+    if (!view || viewHidden(view)) return best;
+    try {
+        const f = hostView ? rectInHost(view) : view.frame();
+        if (!usableIsland(f)) return best;
+        const area = Number(f[2]) * Number(f[3]);
+        const gain = name === "_SBGainMapView" || name.indexOf("GainMap") !== -1;
+        const bestGain = best && (best.name === "_SBGainMapView" || String(best.name).indexOf("GainMap") !== -1);
+        if (bestGain && !gain) return best;
+        if (!best || (gain && !bestGain) || area > best.area) return { view: view, name: name, area: area, frame: f };
+    } catch (e) {}
+    return best;
+}
+function walkAperture(view, depth, best) {
+    if (!view || depth > 6) return best;
+    const name = className(view);
+    best = considerCapsule(view, name, best);
+    let kids = [];
+    try { kids = listOf(view.subviews()); } catch (e) { kids = []; }
+    for (let i = 0; i < kids.length; i++) best = walkAperture(kids[i], depth + 1, best);
+    return best;
+}
 function findIslandView() {
-    // الحاوية هي اللي أثبتها سجل الجهاز. الستارة احتياط فقط إذا الحاوية ما انلقت.
-    const names = lockedIsland ? [lockedIsland] : ["SBSystemApertureContainerView", "_SBSystemApertureMagiciansCurtainView", "_SBGainMapView"];
+    // الفيديو: الحاوية بقيت على الحبة الصغيرة والشكل الأسود كبر. نأخذ أكبر كبسولة ظاهرة.
+    let best = null;
+    let wins = [];
+    try { wins = views("SBSystemApertureWindow") || []; } catch (e) { logOnce("aperture-win", String(e)); }
+    for (let i = 0; i < wins.length; i++) best = walkAperture(wins[i], 0, best);
+    const names = ["_SBGainMapView", "_SBSystemApertureMagiciansCurtainView", "SBSystemApertureContainerView"];
     for (let n = 0; n < names.length; n++) {
         let list = [];
         try { list = views(names[n]) || []; } catch (e) { logOnce("island-" + names[n], String(e)); }
-        let best = null;
-        let bestArea = 0;
-        for (let i = 0; i < list.length; i++) {
-            try {
-                const f = list[i].frame();
-                if (!usableIsland(f)) continue;
-                const area = Number(f[2]) * Number(f[3]);
-                if (area > bestArea) { bestArea = area; best = list[i]; islandFrom = names[n]; }
-            } catch (e) {}
-        }
-        if (best) {
-            lockedIsland = names[n];
-            logOnce("island-found", "لقيت الجزيرة من " + names[n]);
-            return best;
-        }
+        for (let i = 0; i < list.length; i++) best = considerCapsule(list[i], names[n], best);
+    }
+    if (best) {
+        islandFrom = best.name || "كبسولة";
+        logOnce("island-found", "لقيت الجزيرة من " + islandFrom);
+        return best.view;
     }
     return null;
+}
+function logApertureChange() {
+    let wins = [];
+    try { wins = views("SBSystemApertureWindow") || []; } catch (e) { return; }
+    const parts = [];
+    function walk(view, depth) {
+        if (!view || depth > 5 || parts.length >= 12) return;
+        try {
+            const f = view.frame();
+            if (f && f[2] >= 20 && f[3] >= 16 && f[1] < 180) {
+                parts.push(className(view) + "=" + JSON.stringify(f));
+            }
+        } catch (e) {}
+        let kids = [];
+        try { kids = listOf(view.subviews()); } catch (e) { kids = []; }
+        for (let i = 0; i < kids.length; i++) walk(kids[i], depth + 1);
+    }
+    for (let i = 0; i < wins.length; i++) walk(wins[i], 0);
+    if (parts.length) log("[" + NAME + "] جزيرة تغيرت " + parts.join(" | "));
 }
 function rectInHost(view) {
     const bounds = view.bounds ? view.bounds() : [0, 0, view.frame()[2], view.frame()[3]];
@@ -432,6 +471,19 @@ function dropLayer(layer) {
     try { layer.removeAllAnimations(); } catch (e) {}
     try { layer.removeFromSuperlayer(); } catch (e) {}
 }
+function fadeHost(to) {
+    if (!hostView) return;
+    try {
+        const anim = cls("CABasicAnimation").animationWithKeyPath_("opacity");
+        anim.setFromValue_(to > 0.5 ? 0 : 1);
+        anim.setToValue_(to);
+        anim.setDuration_(0.28);
+        anim.setRepeatCount_(1);
+        anim.setRemovedOnCompletion_(false);
+        hostView.layer().addAnimation_forKey_(anim, "fade");
+    } catch (e) {}
+    try { hostView.setAlpha_(to); } catch (e) {}
+}
 function removeRing() {
     dropLayer(shape);
     dropLayer(glow);
@@ -633,7 +685,11 @@ function applyGlow(layer, pal, path, strong) {
     }
     const boost = strong ? 0.15 : 0;
     layer.setShadowOpacity_(Math.min(1, 0.25 + power * 0.7 + boost));
-    layer.setShadowRadius_(3 + thick * 0.45 + power * 10 + (strong ? 3 : 0));
+    let radius = 3 + thick * 0.45 + power * 10 + (strong ? 3 : 0);
+    const top = lastIslandRect ? Number(lastIslandRect[1]) : 20;
+    const room = Math.max(2, top - 2);
+    if (radius > room) radius = room;
+    layer.setShadowRadius_(radius);
 }
 function setPercent(level) {
     if (!percentLabel) return;
@@ -897,17 +953,12 @@ function burstGlow(reason) {
 }
 function followIsland() {
     if (followBusy || !shape || !hostView) return;
-    if (islandView && lastRawFrame) {
-        try {
-            const raw = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
-            if (raw === lastRawFrame) return;
-        } catch (e) {}
-    }
     followBusy = true;
     try {
         const rect = islandRect();
         const key = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
-        if (key === lastIslandKey) return;
+        if (key === lastIslandKey) { followBusy = false; return; }
+        logApertureChange();
         const thick = strokeWidth();
         fitHost(rect, thick);
         const frame = ringPathRect(rect, thick);
@@ -968,15 +1019,20 @@ function followIsland() {
 function installIslandHooks() {
     if (islandHooks) return;
     islandHooks = true;
-    const names = ["SBSystemApertureContainerView", "_SBSystemApertureMagiciansCurtainView"];
+    const names = ["SBSystemApertureContainerView", "_SBSystemApertureMagiciansCurtainView", "_SBGainMapView", "SBSystemApertureWindow"];
+    const sels = ["setFrame:", "setBounds:", "layoutSubviews"];
     for (let i = 0; i < names.length; i++) {
         const name = names[i];
-        try {
-            hook(name, "setFrame:", function (self, orig, frame) {
-                orig(frame);
-                try { if (userOn() && shape) followIsland(); } catch (e) {}
-            });
-        } catch (e) { logOnce("hook-frame-" + name, "setFrame " + name + " " + String(e)); }
+        for (let s = 0; s < sels.length; s++) {
+            const sel = sels[s];
+            try {
+                hook(name, sel, function (self, orig, arg) {
+                    if (arg === undefined) orig();
+                    else orig(arg);
+                    try { if (userOn() && shape) followIsland(); } catch (e) {}
+                });
+            } catch (e) { logOnce("hook-" + sel + name, sel + " " + name + " " + String(e)); }
+        }
     }
 }
 function sync() {
@@ -990,6 +1046,7 @@ function sync() {
     try {
         attachHost();
         buildRing();
+        fadeHost(1);
         reportVisible("");
     } catch (e) {
         logOnce("build", "فشل البناء " + String(e));
@@ -1006,7 +1063,7 @@ function armPoll() {
         const lost = overlayLost(passWindow);
         // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
         if (want && (!shape || lost)) sync();
-        if (!want && shape) removeRing();
+        if (!want && shape) { fadeHost(0); removeRing(); }
         if (want && shape && stateKey() !== lastState) { sync(); return; }
         if (want && shape && prefsSnapshot() !== lastPrefs) applyLivePrefs();
         if (want && shape) followIsland();
