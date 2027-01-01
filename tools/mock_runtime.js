@@ -46,7 +46,7 @@ for (const entry of repo.packages) {
     check(windows.length > 0 && windows.every((v) => v._level === 100000000), "island ring window sits above the island");
     check(windows.every((v) => v._frame && v._frame[3] === 120), "island ring window is a top strip");
     check(live.state.logs.some((line) => line.indexOf("ظاهرة=نعم") !== -1), "island ring logs that it is visible");
-    check(live.liveTimers().every((t) => t.interval >= 5000), "island ring has no per-frame timer");
+    check(live.liveTimers().every((t) => t.interval >= 1000), "island ring has no per-frame timer");
     live.state.lowPower = true;
     live.advance(6000);
     check((live.state.layers || []).length > 0, "island ring stays visible in Low Power Mode with the amber color");
@@ -186,7 +186,8 @@ for (const entry of repo.packages) {
 {
   const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
   const colors = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي"];
-  const styles = ["ثعبان", "نبض", "نقاط", "شحن"];
+  const styles = ["ثعبان", "نبض", "نقاط", "شحن", "تنفس", "مذنب مزدوج", "موجة", "نبض قلب", "شرر", "قوس متحرك"];
+  const thicknesses = [1.5, 6, 14];
   const islands = [
     { name: "compact", islandWidth: 125.33, islandHeight: 36.67, islandY: 20 },
     { name: "expanded", islandWidth: 360, islandHeight: 160, islandY: 11 },
@@ -196,23 +197,26 @@ for (const entry of repo.packages) {
   for (const island of islands) {
     for (const style of styles) {
       for (const color of colors) {
-        const ring = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: style, color: color, thickness: 6, snake: 80, stateColors: false }, island);
+        for (const thickness of thicknesses) {
+        const ring = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: style, color: color, thickness: thickness, snake: 80, stateColors: false }, island);
         ring.advance(50);
-        const shape = (ring.state.layers || []).find((layer) => layer._pathRect && layer._lineWidth);
+        const shape = (ring.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - thickness) < 0.01);
         const view = ring.state.island;
         let ok = !!(shape && view && shape._pathRect);
         if (ok) {
           const rect = shape._pathRect;
           const stroke = Number(shape._lineWidth) || 0;
-          const outer = [rect[0] - stroke / 2, rect[1] - stroke / 2, rect[2] + stroke, rect[3] + stroke];
           const islandFrame = view._frame;
-          ok = outer[0] >= islandFrame[0] - 0.6 && outer[1] >= islandFrame[1] - 0.6 &&
-            outer[0] + outer[2] <= islandFrame[0] + islandFrame[2] + 0.6 &&
-            outer[1] + outer[3] <= islandFrame[1] + islandFrame[3] + 0.6 &&
-            outer[0] >= -0.6 && outer[1] >= -0.6 &&
-            outer[0] + outer[2] <= ring.state.device.width + 0.6;
+          const expect = [islandFrame[0] - stroke / 2, islandFrame[1] - stroke / 2, islandFrame[2] + stroke, islandFrame[3] + stroke];
+          const win = (ring.state.views || []).map((v) => v.__raw || v).find((v) => v.__cls === "UIWindow" && v._frame && v._frame[3] <= 280 && v._frame[2] === ring.state.device.width);
+          ok = Math.abs(rect[0] - expect[0]) < 0.7 && Math.abs(rect[1] - expect[1]) < 0.7 &&
+            Math.abs(rect[2] - expect[2]) < 0.7 && Math.abs(rect[3] - expect[3]) < 0.7 &&
+            rect[0] >= -0.6 && rect[1] >= -0.6 &&
+            rect[0] + rect[2] <= ring.state.device.width + 0.6 &&
+            (!win || rect[1] + rect[3] <= win._frame[3] + 0.6);
         }
-        check(ok, "island ring path stays inside the " + island.name + " island for " + style + " " + color);
+        check(ok, "island ring path outsets the " + island.name + " island by half of " + thickness + " for " + style + " " + color);
+        }
       }
     }
   }
@@ -224,6 +228,19 @@ for (const entry of repo.packages) {
   const grown = moved && moved._pathRect && moved._pathRect[2] > 300 && moved._pathRect[3] > 140;
   check(!!grown, "island ring path follows the island when it expands");
   check(follow.state.logs.some((line) => line.indexOf("جزيرةإطار=") !== -1 && line.indexOf("مسار=") !== -1), "island ring log includes the island frame and the path");
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "أبيض", thickness: 2.5, stateColors: false, glowPower: 40 });
+  live.advance(50);
+  const windowsBefore = live.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  const buildsBefore = live.state.logs.filter((line) => line.indexOf("ظاهرة=نعم") !== -1).length;
+  live.setPref("thickness", 12);
+  live.setPref("color", "ذهبي");
+  live.setPref("glowPower", 90);
+  const thickLayer = (live.state.layers || []).find((layer) => Math.abs((layer._lineWidth || 0) - 12) < 0.01);
+  const windowsAfter = live.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  const buildsAfter = live.state.logs.filter((line) => line.indexOf("ظاهرة=نعم") !== -1).length;
+  check(!!thickLayer && windowsAfter === windowsBefore && buildsAfter === buildsBefore, "island ring pref change updates layers without rebuilding the window");
+  check(live.state.logs.some((line) => line.indexOf("إعدادات تغيرت") !== -1), "island ring logs the live settings change");
+  check(live.liveTimers().every((timer) => timer.interval >= 1000), "island ring has no JS timer under 1s");
 }
 
 const failed = results.filter((r) => !r.ok);

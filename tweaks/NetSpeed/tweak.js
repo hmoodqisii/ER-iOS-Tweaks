@@ -26,9 +26,9 @@ function boolPref(key) {
 }
 function live() { return boolPref("enabled") && !boolPref("panic") && switchOn; }
 function fmt(bps) {
-    if (bps < 1024) return Math.round(bps) + " B/s";
-    if (bps < 1048576) return (bps / 1024).toFixed(1) + " KB/s";
-    return (bps / 1048576).toFixed(2) + " MB/s";
+    if (bps < 1024) return Math.round(bps) + " بايت/ث";
+    if (bps < 1048576) return (bps / 1024).toFixed(1) + " ك.ب/ث";
+    return (bps / 1048576).toFixed(2) + " م.ب/ث";
 }
 function scene() {
     try {
