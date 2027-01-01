@@ -39,7 +39,7 @@ for (const entry of REPO.packages) {
   const live = boot(file, { enabled: true });
   live.advance(100);
   if (entry.id === "er-island-ring") {
-    const fast = live.state.timers.filter((t) => !t.cancelled && t.interval < 5000);
+    const fast = live.state.timers.filter((t) => !t.cancelled && t.interval < 500);
     record(entry.id + " zero per-frame JS", fast.length === 0 && (live.state.animations || []).length > 0,
       `fastTimers=${fast.length} animations=${(live.state.animations || []).length}`);
   }

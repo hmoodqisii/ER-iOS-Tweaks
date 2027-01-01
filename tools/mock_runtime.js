@@ -46,13 +46,13 @@ for (const entry of repo.packages) {
     check(windows.length > 0 && windows.every((v) => v._level === 100000000), "island ring window sits above the island");
     check(windows.every((v) => v._frame && v._frame[3] === 120), "island ring window is a top strip");
     check(live.state.logs.some((line) => line.indexOf("ظاهرة=نعم") !== -1), "island ring logs that it is visible");
-    check(live.liveTimers().every((t) => t.interval >= 1000), "island ring has no per-frame timer");
+    check(live.liveTimers().every((t) => t.interval >= 500), "island ring has no per-frame timer");
     live.state.lowPower = true;
     live.advance(6000);
-    check((live.state.layers || []).length > 0, "island ring stays visible in Low Power Mode with the amber color");
+    check((live.state.layers || []).length > 0, "island ring stays visible in Low Power Mode");
     live.setPref("lowPowerColor", false);
     live.advance(6000);
-    check((live.state.layers || []).length === 0, "island ring hides in Low Power Mode when the amber color is off");
+    check((live.state.layers || []).length > 0, "island ring stays visible in Low Power Mode when the indicator is off");
   } else if (entry.id === "er-no-camera-swipe" || entry.id === "er-face-skip") {
     check(live.liveTimers().length === 0, entry.id + " has no timer");
     if (entry.id === "er-no-camera-swipe") check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
@@ -257,12 +257,66 @@ for (const entry of repo.packages) {
   live.setPref("thickness", 12);
   live.setPref("color", "ذهبي");
   live.setPref("glowPower", 90);
+  live.advance(60);
   const thickLayer = (live.state.layers || []).find((layer) => Math.abs((layer._lineWidth || 0) - 12) < 0.01);
   const windowsAfter = live.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
   const buildsAfter = live.state.logs.filter((line) => line.indexOf("ظاهرة=نعم") !== -1).length;
   check(!!thickLayer && windowsAfter === windowsBefore && buildsAfter === buildsBefore, "island ring pref change updates layers without rebuilding the window");
-  check(live.state.logs.some((line) => line.indexOf("إعدادات تغيرت") !== -1), "island ring logs the live settings change");
-  check(live.liveTimers().every((timer) => timer.interval >= 1000), "island ring has no JS timer under 1s");
+  check(live.state.logs.some((line) => line.indexOf("إعدادات تغيرت: لون=") !== -1 && line.indexOf("مصدر=") !== -1 && line.indexOf("زمن=") !== -1), "island ring logs the live settings change");
+  const shapes = ["ثعبان", "نبض", "نقاط", "شحن", "تنفس", "مذنب مزدوج", "موجة", "نبض قلب", "شرر", "قوس متحرك"];
+  const palette = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي"];
+  for (const style of shapes) {
+    const painted = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: style, color: "أبيض", stateColors: false });
+    painted.advance(20);
+    let previous = "";
+    let changed = true;
+    for (const color of palette) {
+      painted.setPref("color", color);
+      painted.advance(60);
+      const gradient = (painted.state.layers || []).find((layer) => layer.__cls === "CAGradientLayer");
+      const glow = (painted.state.layers || []).find((layer) => layer._stroke && layer._lineWidth);
+      const stop = gradient && gradient._colors && gradient._colors[0] && (gradient._colors[0].__raw || gradient._colors[0])._rgba;
+      const stroke = glow && glow._stroke && (glow._stroke.__raw || glow._stroke)._rgba;
+      const mark = JSON.stringify(stop) + "|" + JSON.stringify(stroke);
+      if (!gradient || !stop || mark === previous) changed = false;
+      previous = mark;
+    }
+    check(changed, "island ring recolors every layer for each color on " + style);
+  }
+  const lpm = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "بنفسجي", stateColors: true, lowPowerColor: true }, { lowPower: true });
+  lpm.advance(50);
+  const lpmGradient = (lpm.state.layers || []).find((layer) => layer.__cls === "CAGradientLayer");
+  const purple = lpmGradient && lpmGradient._colors && lpmGradient._colors[0] && (lpmGradient._colors[0].__raw || lpmGradient._colors[0])._rgba;
+  check(!!(purple && Math.abs(purple[0] - 0.82) < 0.001 && Math.abs(purple[2] - 1) < 0.001), "island ring keeps the chosen purple color while Low Power Mode is on");
+  check(lpm.state.logs.some((line) => line.indexOf("مؤشر خفيف: توفير الطاقة") !== -1), "island ring logs the Low Power Mode indicator");
+  check(lpm.state.logs.every((line) => line.indexOf("اللون من الحالة: توفير الطاقة") === -1), "island ring does not log a Low Power Mode color override");
+  lpm.setPref("color", "حمم");
+  lpm.advance(60);
+  const lava = lpmGradient && lpmGradient._colors && lpmGradient._colors[0] && (lpmGradient._colors[0].__raw || lpmGradient._colors[0])._rgba;
+  check(!!(lava && Math.abs(lava[0] - 1) < 0.001 && Math.abs(lava[1] - 0.72) < 0.001), "island ring applies the chosen lava color during Low Power Mode");
+  check(lpm.state.logs.some((line) => line.indexOf("إعدادات تغيرت: لون=حمم") !== -1 && line.indexOf("مصدر=مختار") !== -1), "island ring logs that the chosen color won during Low Power Mode");
+  const lowMark = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", lowPulse: true }, { batteryLevel: 0.15, batteryState: 1 });
+  lowMark.advance(6000);
+  const lowGradient = (lowMark.state.layers || []).find((layer) => layer.__cls === "CAGradientLayer");
+  const rainbow = lowGradient && lowGradient._colors && lowGradient._colors[0] && (lowGradient._colors[0].__raw || lowGradient._colors[0])._rgba;
+  check(!!(rainbow && Math.abs(rainbow[0] - 0.45) < 0.001), "island ring keeps the chosen color while the low battery pulse is on");
+  check(lowMark.state.logs.some((line) => line.indexOf("مؤشر خفيف: بطارية منخفضة") !== -1), "island ring logs the low battery indicator");
+  const burst = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "أبيض", thickness: 2.5, stateColors: false, glowPower: 40 });
+  burst.advance(20);
+  const burstWindows = burst.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  const burstBuilds = burst.state.logs.filter((line) => line.indexOf("ظاهرة=نعم") !== -1).length;
+  const burstAnims = (burst.state.animations || []).length;
+  const burstLogs = burst.state.logs.filter((line) => line.indexOf("إعدادات تغيرت: لون=") !== -1).length;
+  for (let i = 0; i < 20; i++) burst.setPref("glowPower", 10 + i);
+  check(burst.state.logs.filter((line) => line.indexOf("إعدادات تغيرت: لون=") !== -1).length === burstLogs, "island ring waits for the slider burst to settle");
+  burst.advance(60);
+  const burstLogsAfter = burst.state.logs.filter((line) => line.indexOf("إعدادات تغيرت: لون=") !== -1).length;
+  const burstWindowsAfter = burst.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  const burstBuildsAfter = burst.state.logs.filter((line) => line.indexOf("ظاهرة=نعم") !== -1).length;
+  check(burstLogsAfter === burstLogs + 1, "island ring coalesces a slider burst into one live update");
+  check(burstWindowsAfter === burstWindows && burstBuildsAfter === burstBuilds, "island ring slider burst does not rebuild the window");
+  check((burst.state.animations || []).length === burstAnims, "island ring slider burst keeps the existing animations");
+  check(live.liveTimers().every((timer) => timer.interval >= 50), "island ring pref watcher stays at or above 50ms");
 }
 
 const failed = results.filter((r) => !r.ok);

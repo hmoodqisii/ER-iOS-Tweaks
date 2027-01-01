@@ -1,7 +1,7 @@
 {
   "id": "er-island-ring",
   "name": "حلقة الجزيرة",
-  "version": "1.3.1",
+  "version": "1.3.2",
   "author": "ER iOS Tweaks",
   "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
   "section": "الجزيرة",
@@ -20,13 +20,13 @@
     {"key": "snake", "title": "طول الثعبان", "kind": "slider", "default": 36, "min": 12, "max": 80, "step": 2},
     {"key": "glow", "title": "توهج ناعم حول الخط", "kind": "switch", "default": true},
     {"kind": "note", "title": "الحالة"},
-    {"key": "stateColors", "title": "غيّر اللون مع المكالمة والشحن والموسيقى", "kind": "switch", "default": true},
-    {"key": "lowPowerColor", "title": "لون كهرماني في توفير الطاقة بدل الإخفاء", "kind": "switch", "default": true},
+    {"key": "stateColors", "title": "غيّر اللون مع المكالمة والشحن والموسيقى", "kind": "switch", "default": false},
+    {"key": "lowPowerColor", "title": "نقطة كهرمانية خفيفة في توفير الطاقة", "kind": "switch", "default": true},
     {"key": "expandBurst", "title": "ومضة خفيفة إذا كبرت الجزيرة أو بدأ الشحن", "kind": "switch", "default": true},
     {"key": "fullGlow", "title": "توهج أقوى عند اكتمال الشحن", "kind": "switch", "default": false},
     {"key": "lowPulse", "title": "نبض إذا البطارية تحت 20%", "kind": "switch", "default": false},
     {"kind": "note", "title": "التشخيص"},
     {"key": "diag", "title": "سجّل أسماء العروض مرة واحدة", "kind": "switch", "default": false},
-    {"kind": "note", "title": "الحلقة تتبع أكبر كبسولة ظاهرة في نافذة الجزيرة. إذا تغير الحجم، السجل يكتب صنف وإطار العروض. التوهج ما يطلع فوق الشاشة. الظهور والإخفاء بتلاشي. الأرقام هنا غربية."}
+    {"kind": "note", "title": "اللون المختار يفوز من البداية. لون الحالة مطفي، وإذا انشغل يتبع المكالمة والشحن والموسيقى فقط. توفير الطاقة والبطارية المنخفضة يظهرون بنقطة صغيرة، وما يستبدلون اللون. الحلقة تتبع أكبر كبسولة ظاهرة في نافذة الجزيرة. إذا تغير الحجم، السجل يكتب صنف وإطار العروض. التوهج ما يطلع فوق الشاشة. الظهور والإخفاء بتلاشي. الأرقام هنا غربية."}
   ]
 }

@@ -43,6 +43,12 @@ let lastPrefs = "";
 let lastStyle = "";
 let glowLayer = null;
 let emitter = null;
+let emitterCell = null;
+let mark = null;
+let lastMark = "";
+let stopPrefs = null;
+let prefGen = 0;
+let lastThick = 0;
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -51,7 +57,7 @@ function logOnce(key, msg) {
 }
 function boolPref(key) {
     const v = pref(key);
-    if ((key === "stateColors" || key === "lowPowerColor" || key === "expandBurst") && (v === undefined || v === null)) return true;
+    if ((key === "lowPowerColor" || key === "expandBurst") && (v === undefined || v === null)) return true;
     return v === true || v === 1 || v === "1";
 }
 function numPref(key, fallback) {
@@ -427,25 +433,33 @@ function inCall() {
 function stateKey() {
     if (!boolPref("stateColors")) return "لون";
     if (inCall()) return "مكالمة";
-    if (lowPower() && boolPref("lowPowerColor")) return "توفير";
     if (charging()) return "شحن";
     if (musicOn()) return "موسيقى";
     return "لون";
 }
+function colorSource() {
+    if (!boolPref("stateColors")) return "مختار";
+    if (inCall() || charging() || musicOn()) return "حالة";
+    return "مختار";
+}
 function activePalette() {
+    // اللون المختار يفوز من البداية. لون الحالة، إذا انشغل، يتبع المكالمة والشحن والموسيقى فقط.
+    // توفير الطاقة والبطارية المنخفضة ما يستبدلون اللون.
     if (boolPref("stateColors")) {
-        if (inCall()) { logOnce("color-state", "اللون من الحالة: مكالمة"); return palette("مكالمة"); }
-        if (lowPower() && boolPref("lowPowerColor")) { logOnce("color-state", "اللون من الحالة: توفير الطاقة"); return palette("توفير"); }
-        if (charging()) { logOnce("color-state", "اللون من الحالة: شحن"); return chargePalette(); }
-        if (musicOn()) { logOnce("color-state", "اللون من الحالة: موسيقى"); return palette("موسيقى"); }
+        if (inCall()) return palette("مكالمة");
+        if (charging()) return chargePalette();
+        if (musicOn()) return palette("موسيقى");
     }
-    const style = strPref("style", "ثعبان");
-    if (style === "شحن") return chargePalette();
     return palette(strPref("color", "أبيض"));
+}
+function markKind() {
+    if (lowPower() && boolPref("lowPowerColor")) return "توفير";
+    const level = batteryLevel();
+    if (!charging() && level > 0 && level < 0.2) return "منخفض";
+    return "";
 }
 function hideReason() {
     if (!userOn()) return "التفعيل مطفي";
-    if (lowPower() && !boolPref("lowPowerColor")) return "توفير الطاقة";
     const when = strPref("when", "دائماً");
     if (when === "شحن" && !charging()) return "مو على الشاحن";
     if (when === "موسيقى" && !musicOn()) return "ما فيه موسيقى";
@@ -465,6 +479,29 @@ function overlayLost(win) {
 }
 function stopWatch() {
     if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
+}
+function stopPrefsWatch() {
+    if (stopPrefs) { try { stopPrefs(); } catch (e) {} stopPrefs = null; }
+}
+function armPrefsWatch() {
+    if (stopPrefs) return;
+    // jinsb يستدعي onPrefs فور التغيير. الفحص الخفيف احتياط إذا النداء ما وصل.
+    stopPrefs = every(0.5, function () {
+        if (!live() || !shape) return;
+        if (prefsSnapshot() !== lastPrefs) schedulePrefs();
+    });
+}
+function schedulePrefs() {
+    // سحبة الشريط تكتب الإعداد مرات كثيرة. ننتظر 50ms بعد آخر كتابة، ثم نطبّق مرة واحدة.
+    const gen = ++prefGen;
+    after(0.05, function () {
+        if (gen !== prefGen) return;
+        if (!live()) { stopWatch(); stopPrefsWatch(); removeRing(); reportVisible("التفعيل مطفي"); return; }
+        armPoll();
+        armPrefsWatch();
+        if (shape && passWindow && !overlayLost(passWindow) && shouldShow()) applyLivePrefs();
+        else sync();
+    });
 }
 function dropLayer(layer) {
     if (!layer) return;
@@ -489,6 +526,7 @@ function removeRing() {
     dropLayer(glow);
     dropLayer(glowLayer);
     dropLayer(emitter);
+    dropLayer(mark);
     dropLayer(gradient);
     dropLayer(holder);
     dropLayer(highlight);
@@ -499,6 +537,9 @@ function removeRing() {
     glow = null;
     glowLayer = null;
     emitter = null;
+    emitterCell = null;
+    mark = null;
+    lastMark = "";
     gradient = null;
     holder = null;
     highlight = null;
@@ -676,7 +717,9 @@ function applyGlow(layer, pal, path, strong) {
     const power = glowPower();
     const thick = strokeWidth();
     try { layer.setShadowColor_(pal.glow.CGColor()); } catch (e) {}
-    try { layer.setShadowPath_(path.CGPath()); } catch (e) {}
+    if (path) {
+        try { layer.setShadowPath_(path.CGPath()); } catch (e) {}
+    }
     layer.setShadowOffset_([0, 0]);
     if (power <= 0 && !strong) {
         layer.setShadowOpacity_(0);
@@ -721,6 +764,7 @@ function buildRing() {
     const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, radius);
     const style = strPref("style", "ثعبان");
     lastStyle = style;
+    lastThick = thick;
     lastPrefs = prefsSnapshot();
     const pal = activePalette();
     const peri = stadiumLength(frame);
@@ -854,6 +898,7 @@ function buildRing() {
             cell.setVelocity_(8);
             cell.setScale_(0.04);
             cell.setColor_(pal.glow.CGColor());
+            emitterCell = cell;
             emitter.setEmitterCells_([cell]);
             emitter.setEmitterPosition_([rect[0] + rect[2] / 2, rect[1] + rect[3] / 2]);
             emitter.setEmitterShape_("rectangle");
@@ -876,6 +921,58 @@ function buildRing() {
             hostView.addSubview_(percentLabel);
         } catch (e) { logOnce("percent", String(e)); }
     }
+    placeMark();
+}
+function dropMark() {
+    dropLayer(mark);
+    mark = null;
+}
+function briefTint() {
+    if (!glow) return;
+    try {
+        const anim = cls("CABasicAnimation").animationWithKeyPath_("opacity");
+        anim.setFromValue_(1);
+        anim.setToValue_(0.42);
+        anim.setDuration_(0.32);
+        anim.setRepeatCount_(1);
+        try { anim.setAutoreverses_(true); } catch (e) {}
+        anim.setRemovedOnCompletion_(true);
+        glow.addAnimation_forKey_(anim, "stateTint");
+    } catch (e) {}
+}
+function placeMark() {
+    const kind = markKind();
+    if (!kind || !hostView) {
+        dropMark();
+        lastMark = "";
+        return;
+    }
+    const rect = lastIslandRect || fallbackRect();
+    const size = 6;
+    const thick = strokeWidth();
+    let x = rect[0] + rect[2] + thick + 4;
+    if (x + size > screen().w - 2) x = Math.max(2, rect[0] - thick - size - 4);
+    const y = Math.max(2, rect[1] + rect[3] / 2 - size / 2);
+    if (!mark) {
+        try {
+            mark = cls("CALayer").alloc().init();
+            paintLayer(mark);
+            try { mark.setCornerRadius_(size / 2); } catch (e) {}
+            hostView.layer().addSublayer_(mark);
+        } catch (e) {
+            logOnce("mark", "المؤشر " + String(e));
+            mark = null;
+            return;
+        }
+    }
+    try { mark.setFrame_([x, y, size, size]); } catch (e) {}
+    const color = kind === "منخفض" ? rgba(1, 0.28, 0.22, 1) : rgba(1, 0.78, 0.2, 1);
+    try { mark.setBackgroundColor_(color.CGColor()); } catch (e) {}
+    if (kind !== lastMark) {
+        lastMark = kind;
+        briefTint();
+        log("[" + NAME + "] مؤشر خفيف: " + (kind === "منخفض" ? "بطارية منخفضة" : "توفير الطاقة"));
+    }
 }
 function prefsSnapshot() {
     return [
@@ -897,45 +994,65 @@ function bounceRing() {
         glow.addAnimation_forKey_(anim, "bounce");
     } catch (e) { logOnce("bounce", String(e)); }
 }
+function paintPalette(pal) {
+    try { if (gradient) gradient.setColors_(colorStops(pal)); } catch (e) {}
+    try { if (shape) shape.setStrokeColor_(pal.core.CGColor()); } catch (e) {}
+    try { if (highlight) highlight.setStrokeColor_(pal.highlight.CGColor()); } catch (e) {}
+    try { if (glow) glow.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
+    try { if (glow) glow.setShadowColor_(pal.glow.CGColor()); } catch (e) {}
+    try { if (glowLayer) glowLayer.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
+    for (let i = 0; i < fadeLayers.length; i++) {
+        try { fadeLayers[i].setStrokeColor_(pal.core.CGColor()); } catch (e) {}
+    }
+    try {
+        if (emitterCell) emitterCell.setColor_(pal.glow.CGColor());
+        if (emitter && emitterCell) emitter.setEmitterCells_([emitterCell]);
+    } catch (e) {}
+}
 function applyLivePrefs() {
+    const started = Date.now();
     if (!shape || !hostView) { sync(); return; }
     const style = strPref("style", "ثعبان");
+    // الشكل وحده يعيد بناء الحركة. اللون والسماكة والنور يتحدثون على الطبقات الحالية.
     if (style !== lastStyle) { sync(); return; }
+    const ca = cls("CATransaction");
+    try { if (ca && ca.begin) ca.begin(); } catch (e) {}
+    try { if (ca) ca.setDisableActions_(true); } catch (e) {}
     try {
-        const ca = cls("CATransaction");
-        if (ca && ca.begin) ca.begin();
-    } catch (e) {}
-    try {
-        const rect = lastIslandRect || islandRect();
         const thick = strokeWidth();
-        fitHost(rect, thick);
-        const frame = ringPathRect(rect, thick);
-        const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
-        const cg = path.CGPath();
         const pal = activePalette();
-        const layers = [shape, glow, highlight, track, glowLayer].concat(fadeLayers);
-        for (let i = 0; i < layers.length; i++) {
-            if (!layers[i]) continue;
-            try { layers[i].setPath_(cg); } catch (e) {}
+        let path = null;
+        if (thick !== lastThick) {
+            const rect = lastIslandRect || islandRect();
+            fitHost(rect, thick);
+            const frame = ringPathRect(rect, thick);
+            path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
+            const cg = path.CGPath();
+            const layers = [shape, glow, highlight, track, glowLayer].concat(fadeLayers);
+            for (let i = 0; i < layers.length; i++) {
+                if (!layers[i]) continue;
+                try { layers[i].setPath_(cg); } catch (e) {}
+            }
+            lastPathRect = frame;
+            lastThick = thick;
+            placeMark();
         }
         try { shape.setLineWidth_(thick); } catch (e) {}
         try { if (glow) glow.setLineWidth_(thick); } catch (e) {}
         try { if (highlight) highlight.setLineWidth_(Math.max(0.8, thick * 0.38)); } catch (e) {}
         try { if (glowLayer) glowLayer.setLineWidth_(thick + 2 + glowPower() * 6); } catch (e) {}
-        try { if (gradient) gradient.setColors_(colorStops(pal)); } catch (e) {}
+        paintPalette(pal);
         try { if (glow) applyGlow(glow, pal, path, false); } catch (e) {}
-        try { if (glowLayer) glowLayer.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
-        lastPathRect = frame;
         lastPrefs = prefsSnapshot();
-        log("[" + NAME + "] إعدادات تغيرت");
+        lastState = stateKey();
+        const ms = Math.max(0, Date.now() - started);
+        log("[" + NAME + "] إعدادات تغيرت: لون=" + strPref("color", "أبيض") + " مصدر=" + colorSource() + " زمن=" + ms);
     } catch (e) {
         logOnce("prefs-live", "تطبيق الإعدادات " + String(e));
         sync();
     }
-    try {
-        const ca = cls("CATransaction");
-        if (ca && ca.commit) ca.commit();
-    } catch (e) {}
+    try { if (ca) ca.setDisableActions_(false); } catch (e) {}
+    try { if (ca && ca.commit) ca.commit(); } catch (e) {}
 }
 function burstGlow(reason) {
     if (!glow || !boolPref("expandBurst")) return;
@@ -1002,6 +1119,7 @@ function followIsland() {
         if (percentLabel) {
             try { percentLabel.setFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]); } catch (e) {}
         }
+        placeMark();
         const area = Number(rect[2]) * Number(rect[3]);
         if (lastArea > 0 && area > lastArea * 1.18) {
             burstGlow("كبرت");
@@ -1058,15 +1176,16 @@ function armPoll() {
     if (stopPoll) return;
     stopPoll = every(POLL, function () {
         try {
-        if (!userOn()) { stopWatch(); removeRing(); return; }
+        if (!userOn()) { stopWatch(); stopPrefsWatch(); removeRing(); return; }
         const want = shouldShow();
         const lost = overlayLost(passWindow);
         // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
         if (want && (!shape || lost)) sync();
         if (!want && shape) { fadeHost(0); removeRing(); }
-        if (want && shape && stateKey() !== lastState) { sync(); return; }
-        if (want && shape && prefsSnapshot() !== lastPrefs) applyLivePrefs();
+        if (want && shape && stateKey() !== lastState) { schedulePrefs(); }
+        if (want && shape && prefsSnapshot() !== lastPrefs) schedulePrefs();
         if (want && shape) followIsland();
+        if (want && shape) placeMark();
         const levelNow = batteryLevel();
         const chargingNow = charging();
         if (shape && chargingNow && !wasCharging) burstGlow("شحن");
@@ -1122,19 +1241,17 @@ function armPoll() {
 log("[" + NAME + "] توهج الإشعار مطفي: طريقة البنر غير موجودة في iOS 27");
 
 onPrefs(function () {
-    if (!live()) { stopWatch(); removeRing(); reportVisible("التفعيل مطفي"); return; }
-    armPoll();
-    if (shape && passWindow && !overlayLost(passWindow) && shouldShow()) applyLivePrefs();
-    else sync();
+    if (!live()) { prefGen++; stopWatch(); stopPrefsWatch(); removeRing(); reportVisible("التفعيل مطفي"); return; }
+    schedulePrefs();
 });
 onSwitch(function (on) {
     switchOn = !!on;
-    if (!switchOn) { stopWatch(); removeRing(); reportVisible("مفتاح الحزمة مطفي"); }
-    else { sync(); if (live()) armPoll(); }
+    if (!switchOn) { prefGen++; stopWatch(); stopPrefsWatch(); removeRing(); reportVisible("مفتاح الحزمة مطفي"); }
+    else { sync(); if (live()) { armPoll(); armPrefsWatch(); } }
 });
 installIslandHooks();
 sync();
-if (live()) armPoll();
-else stopWatch();
+if (live()) { armPoll(); armPrefsWatch(); }
+else { stopWatch(); stopPrefsWatch(); }
 probeMedia();
 log("[" + NAME + "] جاهز");

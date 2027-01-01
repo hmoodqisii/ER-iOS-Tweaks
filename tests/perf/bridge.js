@@ -87,6 +87,7 @@ function createBridge(options = {}) {
         if (k === "__h") return t.__cls;
         if (k === "__raw") return t;
         if (k === "call") return (sel, ...a) => send(t, String(sel), a);
+        if (k === "toJSON") return undefined;
         if (typeof k !== "string") return undefined;
         return (...a) => send(t, k, a);
       },
@@ -145,7 +146,7 @@ function createBridge(options = {}) {
     "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
     "setShadowOpacity:", "setShadowRadius:", "setShadowOffset:", "setShadowColor:",
     "setShadowPath:", "setContentsScale:", "setAllowsEdgeAntialiasing:", "setOpacity:",
-    "setShouldRasterize:", "setRasterizationScale:", "begin", "commit",
+    "setShouldRasterize:", "setRasterizationScale:", "begin", "commit", "setDisableActions:",
     "emitterCell", "setBirthRate:", "setLifetime:", "setVelocity:", "setScale:", "setColor:",
     "setEmitterCells:", "setEmitterPosition:", "setEmitterShape:", "setEmitterSize:",
     "setMask:", "setColors:", "setLocations:", "setStartPoint:", "setEndPoint:", "setType:",
@@ -256,14 +257,14 @@ function createBridge(options = {}) {
     }
     if (
       s.startsWith("setNumberOfTapsRequired") || s.startsWith("setCancelsTouchesInView") ||
-      s.startsWith("setDelaysTouchesEnded") || s.startsWith("setBackgroundColor") ||
-      s.startsWith("setTextColor") ||
+      s.startsWith("setDelaysTouchesEnded") || s.startsWith("setTextColor") ||
       s.startsWith("setTextAlignment") || s.startsWith("setFont") ||
       s.startsWith("setImage") || s.startsWith("synchronize")
     ) {
       if (s.startsWith("setImage")) t._image = a[0];
       return;
     }
+    if (s.startsWith("setBackgroundColor")) { t._bg = a[0]; return; }
     if (s.startsWith("setEnabled")) { t._enabled = !!a[0]; return; }
     if (s === "layer") return makeObj("CALayer");
     if (s.startsWith("setBorderWidth") || s.startsWith("setCornerRadius") || s.startsWith("setMasksToBounds")) return;
@@ -363,7 +364,7 @@ function createBridge(options = {}) {
     if (s.startsWith("objectForKey")) return state.store[a[0]] ?? null;
     if (s.startsWith("setObject:forKey")) { state.store[a[1]] = a[0]; return; }
     if (s.startsWith("removeObjectForKey")) { delete state.store[a[0]]; return; }
-    if (s.startsWith("colorWithRed:green:blue:alpha")) return makeObj("UIColor");
+    if (s.startsWith("colorWithRed:green:blue:alpha")) return makeObj("UIColor", { _rgba: [Number(a[0]), Number(a[1]), Number(a[2]), Number(a[3])] });
     if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
     if (s === "bounds") return [0, 0, state.device.width, state.device.height];
     if (s === "isReduceMotionEnabled") return !!state.reduceMotion;
@@ -463,7 +464,11 @@ function createBridge(options = {}) {
       path._path = t._path ? t._path.slice() : null;
       return wrap(path);
     }
-    if (s === "CGColor") return makeObj(s);
+    if (s === "CGColor") {
+      const color = makeObj("CGColor").__raw;
+      color._rgba = t._rgba ? t._rgba.slice() : null;
+      return wrap(color);
+    }
     if (s === "functionWithName:") return makeObj("CAMediaTimingFunction");
     if (s === "animationWithKeyPath:") {
       t._keyPath = a[0];
@@ -488,6 +493,8 @@ function createBridge(options = {}) {
       if (s === "setContentsScale:") state.contentsScale = a[0];
       if (s === "setType:") state.gradientType = a[0];
       if (s === "setMask:") state.masked = true;
+      if (s === "setColors:") t._colors = a[0];
+      if (s === "setStrokeColor:") t._stroke = a[0];
       if (s === "setPath:") {
         const path = rawOf(a[0]);
         t._pathRect = path && path._path ? path._path.slice() : null;
@@ -509,6 +516,8 @@ function createBridge(options = {}) {
       state.animations.push({ key: a[1], repeat: state.repeatCount, layer: t.__id });
       return;
     }
+    if (s === "begin" || s === "commit") return;
+    if (s === "setDisableActions:" || s.startsWith("setDisableActions")) { state.disableActions = !!a[0]; return; }
     if (s === "removeFromSuperlayer" || s === "removeAllAnimations") {
       if (s === "removeFromSuperlayer") {
         t._removedLayer = true;
