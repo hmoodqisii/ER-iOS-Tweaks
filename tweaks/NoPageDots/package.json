@@ -1,0 +1,14 @@
+{
+  "id": "er-no-page-dots",
+  "name": "إخفاء نقاط الصفحات",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يخفي نقاط صفحات الشاشة الرئيسية. زر البحث يبقى كما هو.",
+  "section": "الشاشة الرئيسية",
+  "prefs": [
+    {"key": "enabled", "title": "أخفِ نقاط الصفحات", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع النقاط", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. تخفي SBIconListPageControl كما يفعل NoPageDots في مصدر jinsb. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

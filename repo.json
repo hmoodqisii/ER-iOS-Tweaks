@@ -17,12 +17,12 @@
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.6",
+   "version": "1.0.7",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.6.json",
-   "sha256": "435f2a254bb0236f538b513c787338b2ed52fafd3cc848d854ab977376561eb4"
+   "file": "packages/er-island-ring-1.0.7.json",
+   "sha256": "9ecc74b21fb95fa7ce133d0fb8634ee9d26acb0c0f4baeced56aa7584bfdf35c"
   },
   {
    "id": "er-net-speed",
@@ -47,12 +47,12 @@
   {
    "id": "er-battery-hint",
    "name": "نسبة البطارية",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
-   "file": "packages/er-battery-hint-1.0.1.json",
-   "sha256": "ec7ccd0fc193e090dd5c2d60ce9902600378c85c42f86458b9a81cea91a22d80"
+   "file": "packages/er-battery-hint-1.0.2.json",
+   "sha256": "c6d448e6712ba24126cf68f742a3e06b1dbc42c2f69f86db743da41bab055b6d"
   },
   {
    "id": "er-icon-clean",
@@ -73,6 +73,26 @@
    "section": "الشاشة الرئيسية",
    "file": "packages/er-no-home-bar-1.0.2.json",
    "sha256": "c2051d31f7e5f96452e963b8c288a4ab5654c63965a01223dc3e4ee90107d085"
+  },
+  {
+   "id": "er-no-page-dots",
+   "name": "إخفاء نقاط الصفحات",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يخفي نقاط صفحات الشاشة الرئيسية. زر البحث يبقى كما هو.",
+   "section": "الشاشة الرئيسية",
+   "file": "packages/er-no-page-dots-1.0.0.json",
+   "sha256": "d13107faed6d7c2910cdf788bf2860fa9f44ab3e97846dc96f7742a4d5e97fc1"
+  },
+  {
+   "id": "er-no-camera-swipe",
+   "name": "منع سحب الكاميرا",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يمنع فتح الكاميرا بالسحب من شاشة القفل. زر الكاميرا يبقى شغال.",
+   "section": "شاشة القفل",
+   "file": "packages/er-no-camera-swipe-1.0.0.json",
+   "sha256": "b7bf772e3056863b88a3882d80460eaaa48c1237b08a8002f6300dbd65ed9792"
   }
  ]
 }

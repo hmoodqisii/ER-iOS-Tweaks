@@ -48,7 +48,15 @@ function scene() {
     try {
         const scenes = cls("UIApplication").sharedApplication().connectedScenes();
         const list = scenes && scenes.allObjects ? scenes.allObjects() : [];
-        return list.length ? list[0] : null;
+        let best = null;
+        let score = -1;
+        for (let i = 0; i < list.length; i++) {
+            let n = 0;
+            try { if (Number(list[i].activationState()) === 0) n += 1; } catch (e) {}
+            try { if (String(list[i].session().role() || "").indexOf("Application") !== -1) n += 2; } catch (e) {}
+            if (n > score) { score = n; best = list[i]; }
+        }
+        return best;
     } catch (e) { return null; }
 }
 function hide() {
@@ -86,6 +94,13 @@ function tick() {
         hide();
         return;
     }
+    try {
+        if (win && win.isHidden()) {
+            win = null;
+            label = null;
+            show();
+        }
+    } catch (e) {}
     if (!win || !label) return;
     const info = reading();
     const text = info.pct + "%" + (info.charging ? " +" : "");

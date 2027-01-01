@@ -34,12 +34,12 @@ def main():
             failures.append(msg)
             print("FAIL", msg)
 
-    check(len(PACKAGES) == 7, f"catalog has 7 packages (got {len(PACKAGES)})")
+    check(len(PACKAGES) == 9, f"catalog has 9 packages (got {len(PACKAGES)})")
     repo = json.loads((ROOT / "repo.json").read_text(encoding="utf-8"))
     check(repo.get("name") == "ER iOS Tweaks", "repo name stays ASCII")
-    check(len(repo.get("packages", [])) == 7, "repo.json lists 7 packages")
+    check(len(repo.get("packages", [])) == 9, "repo.json lists 9 packages")
     ids = [p["id"] for p in repo.get("packages", [])]
-    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar"], "repo order keeps the first two then the new tweaks")
+    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar", "er-no-page-dots", "er-no-camera-swipe"], "repo order keeps the first two then the new tweaks")
     check(not any(i.startswith("er-charge") for i in ids), "overlay packages are gone from repo.json")
 
     for pkg, entry in zip(PACKAGES, repo.get("packages", [])):
@@ -108,6 +108,12 @@ def main():
             check("SBIconView" in script and "setIconLabelAlpha_" in script, "icon clean uses the proven icon label setter")
             check("accessoryView" in script and "hideBadges" in script, "icon clean hides badges through the proven accessory view")
             check("every(POLL" in script and "every(0." not in script, "icon clean polls slowly")
+        if pkg["id"] == "er-no-page-dots":
+            check("SBIconListPageControl" in script and "setHidden_" in script, "page dots hide uses the proven page control")
+            check("every(POLL" in script and "every(0." not in script, "page dots hide polls slowly")
+        if pkg["id"] == "er-no-camera-swipe":
+            check("CSCoverSheetView" in script and "cameraSwipeBlocked" in script, "camera swipe block uses the proven lock screen check")
+            check("every(" not in script, "camera swipe block has no timer")
         if pkg["id"] == "er-no-home-bar":
             check("SBHomeGrabberView" in script and "setHidden:forReason:withAnimationSettings:" in script, "home bar hide uses the proven grabber reason")
             check("CSHomeAffordanceView" in script, "home bar hide can hide the lock screen bar")
@@ -132,7 +138,7 @@ def main():
     incident = (ROOT / "docs" / "INCIDENT.md").read_text(encoding="utf-8")
     check(arabic(incident), "incident report is Arabic")
     sums = (ROOT / "dist" / "SHA256SUMS").read_text(encoding="utf-8").strip().splitlines()
-    check(len(sums) == 7, "SHA256SUMS has 7 lines")
+    check(len(sums) == 9, "SHA256SUMS has 9 lines")
     device_test = (ROOT / "docs" / "DEVICE_TEST.md").read_text(encoding="utf-8")
     check(arabic(device_test), "device test checklist is Arabic")
     check("er-icon-clean" in device_test and "er-no-home-bar" in device_test, "device test covers the new packages")

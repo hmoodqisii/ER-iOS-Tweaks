@@ -1,0 +1,33 @@
+{
+ "id": "er-no-page-dots",
+ "name": "إخفاء نقاط الصفحات",
+ "version": "1.0.0",
+ "author": "ER iOS Tweaks",
+ "description": "يخفي نقاط صفحات الشاشة الرئيسية. زر البحث يبقى كما هو.",
+ "section": "الشاشة الرئيسية",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "أخفِ نقاط الصفحات",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع النقاط",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. تخفي SBIconListPageControl كما يفعل NoPageDots في مصدر jinsb. التحديث كل 5 ثواني. الأرقام غربية."
+  }
+ ],
+ "script": "// إخفاء نقاط الصفحات\n// SBIconListPageControl موجود في رموز SpringBoardHome على iOS 27.0.\n// NoPageDots في مصدر jinsb يخفيه بـ setHidden. التحديث كل 5 ثواني.\n\nconst NAME = \"إخفاء نقاط الصفحات\";\nconst POLL = 5;\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction dots() {\n    try { return views(\"SBIconListPageControl\") || []; } catch (e) {\n        log(\"[\" + NAME + \"] views \" + String(e));\n        return [];\n    }\n}\nfunction apply() {\n    const hide = live();\n    const list = dots();\n    let n = 0;\n    for (let i = 0; i < list.length; i++) {\n        try {\n            if (!!list[i].isHidden() !== hide) list[i].setHidden_(hide);\n            n++;\n        } catch (e) {}\n    }\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] نقاط=\" + list.length + \" معدّلة=\" + n + (list.length ? \"\" : \" ما لقيت SBIconListPageControl\"));\n    }\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (!live()) return;\n    stopPoll = every(POLL, apply);\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        apply();\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    apply();\n    arm();\n}\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

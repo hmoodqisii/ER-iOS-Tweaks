@@ -1,0 +1,33 @@
+{
+ "id": "er-battery-hint",
+ "name": "نسبة البطارية",
+ "version": "1.0.2",
+ "author": "ER iOS Tweaks",
+ "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
+ "section": "الحالة",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "شغّل نسبة البطارية",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإخفاء النسبة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. النسبة من UIDevice. الواط ووقت الامتلاء غير مقروءين، والسجل يقول ذلك. التحديث كل 5 ثواني. اللمس يمر. الأرقام غربية."
+  }
+ ],
+ "script": "// نسبة البطارية\n// UIDevice.batteryLevel و batteryState مقروءان. الواط ووقت الامتلاء ليسا في جسر jinsb.\n\nconst NAME = \"نسبة البطارية\";\nconst POLL = 5;\n\nlet win = null;\nlet label = null;\nlet stopPoll = null;\nlet switchOn = true;\nlet batteryHeld = false;\nlet batteryWasOn = null;\nlet logged = false;\nlet lastText = \"\";\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction holdBattery() {\n    if (batteryHeld) return;\n    try {\n        const dev = cls(\"UIDevice\").currentDevice();\n        try { batteryWasOn = !!dev.isBatteryMonitoringEnabled(); } catch (e) { batteryWasOn = null; }\n        dev.setBatteryMonitoringEnabled_(true);\n        batteryHeld = true;\n    } catch (e) { log(\"[\" + NAME + \"] بطارية \" + String(e)); }\n}\nfunction releaseBattery() {\n    if (!batteryHeld) return;\n    try {\n        if (batteryWasOn === false) cls(\"UIDevice\").currentDevice().setBatteryMonitoringEnabled_(false);\n    } catch (e) {}\n    batteryHeld = false;\n    batteryWasOn = null;\n}\nfunction reading() {\n    holdBattery();\n    let level = 0;\n    let state = 0;\n    try { level = Number(cls(\"UIDevice\").currentDevice().batteryLevel()); } catch (e) {}\n    try { state = Number(cls(\"UIDevice\").currentDevice().batteryState()); } catch (e) {}\n    if (level < 0) level = 0;\n    return { pct: Math.round(Math.min(1, level) * 100), charging: state === 2 || state === 3 };\n}\nfunction scene() {\n    try {\n        const scenes = cls(\"UIApplication\").sharedApplication().connectedScenes();\n        const list = scenes && scenes.allObjects ? scenes.allObjects() : [];\n        let best = null;\n        let score = -1;\n        for (let i = 0; i < list.length; i++) {\n            let n = 0;\n            try { if (Number(list[i].activationState()) === 0) n += 1; } catch (e) {}\n            try { if (String(list[i].session().role() || \"\").indexOf(\"Application\") !== -1) n += 2; } catch (e) {}\n            if (n > score) { score = n; best = list[i]; }\n        }\n        return best;\n    } catch (e) { return null; }\n}\nfunction hide() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (win) { try { win.setHidden_(true); } catch (e) {} }\n    win = null;\n    label = null;\n    lastText = \"\";\n    releaseBattery();\n}\nfunction show() {\n    if (win) return;\n    const w = Number(device.width) || 420;\n    const host = scene();\n    const Window = cls(\"UIWindow\");\n    if (!Window) { log(\"[\" + NAME + \"] ما لقيت UIWindow\"); return; }\n    win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 40]);\n    win.setFrame_([w - 78, 16, 70, 18]);\n    win.call(\"setWindowLevel:\", 100000000);\n    win.setUserInteractionEnabled_(false);\n    win.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    label = cls(\"UILabel\").alloc().initWithFrame_([0, 0, 70, 18]);\n    label.setTextAlignment_(2);\n    label.setTextColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(1, 1, 1, 0.95));\n    try { label.setFont_(cls(\"UIFont\").systemFontOfSize_(12)); } catch (e) {}\n    label.setUserInteractionEnabled_(false);\n    win.addSubview_(label);\n    win.setHidden_(false);\n    whenGone(win, \"setHidden:\", 1);\n}\nfunction tick() {\n    if (!live()) { hide(); return; }\n    try { show(); } catch (e) {\n        log(\"[\" + NAME + \"] نافذة \" + String(e));\n        hide();\n        return;\n    }\n    try {\n        if (win && win.isHidden()) {\n            win = null;\n            label = null;\n            show();\n        }\n    } catch (e) {}\n    if (!win || !label) return;\n    const info = reading();\n    const text = info.pct + \"%\" + (info.charging ? \" +\" : \"\");\n    if (text !== lastText) {\n        lastText = text;\n        try { label.setText_(text); } catch (e) {}\n    }\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] نسبة=\" + info.pct + \" شحن=\" + (info.charging ? \"نعم\" : \"لا\") + \" واط=غير مقروء نافذة=UIWindow\");\n    }\n}\nfunction sync() {\n    hide();\n    logged = false;\n    if (!live()) {\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    tick();\n    stopPoll = every(POLL, tick);\n}\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

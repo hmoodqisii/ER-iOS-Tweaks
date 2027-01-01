@@ -464,6 +464,10 @@ function createBridge(options = {}) {
     home._frame = [0, 0, state.device.width, state.device.height];
     state.views.push(home);
     state.homeWindow = home.__raw || home;
+    const dots = makeObj("SBIconListPageControl");
+    dots._frame = [160, 780, 100, 20];
+    dots._hidden = false;
+    state.views.push(dots);
     const grabber = makeObj("SBHomeGrabberView");
     grabber._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
     state.views.push(grabber);

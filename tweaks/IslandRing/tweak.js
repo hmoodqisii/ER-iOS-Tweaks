@@ -535,7 +535,10 @@ function armPoll() {
         try {
         if (!userOn()) { stopWatch(); removeRing(); return; }
         const want = shouldShow();
-        if (want && !shape) sync();
+        let hidden = false;
+        try { hidden = !passWindow || !!passWindow.isHidden(); } catch (e) { hidden = true; }
+        // NetHUD يعيد إظهار نافذته لأن القفل يقدر يخليها مخفية والشكل ما زال موجود.
+        if (want && (!shape || hidden)) sync();
         if (!want && shape) removeRing();
         const levelNow = batteryLevel();
         const chargingNow = charging();

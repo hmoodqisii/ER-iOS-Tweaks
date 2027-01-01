@@ -50,7 +50,10 @@ for (const entry of repo.packages) {
     live.state.lowPower = true;
     live.advance(6000);
     check((live.state.layers || []).length === 0, "island ring pauses in Low Power Mode");
-  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar") {
+  } else if (entry.id === "er-no-camera-swipe") {
+    check(live.liveTimers().length === 0, "camera swipe block has no timer");
+    check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
+  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots") {
     check(live.liveTimers().length > 0, entry.id + " polls while enabled");
     check(live.liveTimers().every((t) => t.interval >= 1000), entry.id + " poll is at least 1 second");
   }
@@ -60,6 +63,11 @@ for (const entry of repo.packages) {
     const badges = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconBadgeView");
     check(badges.length > 0 && badges.every((v) => (v.__raw || v)._hidden === true), "icon clean hides live badges");
     check(live.state.logs.some((line) => line.indexOf("أيقونات=") !== -1), "icon clean logs how many icons it found");
+  }
+  if (entry.id === "er-no-page-dots") {
+    const dots = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconListPageControl");
+    check(dots.length > 0 && dots.every((v) => (v.__raw || v)._hidden === true), "page dots hide hides the page control");
+    check(live.state.logs.some((line) => line.indexOf("نقاط=") !== -1), "page dots hide logs how many controls it found");
   }
   if (entry.id === "er-no-home-bar") {
     const bars = live.state.views.filter((v) => (v.__raw || v).__cls === "SBHomeGrabberView");
