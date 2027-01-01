@@ -1,0 +1,107 @@
+{
+ "id": "er-island-ring",
+ "name": "حلقة الجزيرة",
+ "version": "1.0.0",
+ "author": "ER iOS Tweaks",
+ "description": "خط خفيف يدور حول الجزيرة. الحركة من النظام، واللمس يمر.",
+ "section": "الجزيرة",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "تفعيل حلقة الجزيرة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "الظهور بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإزالة الحلقة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "color",
+   "title": "اللون",
+   "kind": "choice",
+   "default": "أبيض",
+   "options": [
+    "أبيض",
+    "ذهبي",
+    "أخضر",
+    "قوس"
+   ]
+  },
+  {
+   "key": "style",
+   "title": "الشكل",
+   "kind": "choice",
+   "default": "ثعبان",
+   "options": [
+    "ثعبان",
+    "نبض",
+    "نقاط",
+    "شحن"
+   ]
+  },
+  {
+   "key": "when",
+   "title": "متى تظهر",
+   "kind": "choice",
+   "default": "دائماً",
+   "options": [
+    "دائماً",
+    "شحن",
+    "موسيقى"
+   ]
+  },
+  {
+   "key": "thickness",
+   "title": "السماكة",
+   "kind": "slider",
+   "default": 2.5,
+   "min": 1.5,
+   "max": 6,
+   "step": 0.5
+  },
+  {
+   "key": "speed",
+   "title": "السرعة",
+   "kind": "slider",
+   "default": 1,
+   "min": 0.4,
+   "max": 2.5,
+   "step": 0.1
+  },
+  {
+   "key": "snake",
+   "title": "طول الثعبان",
+   "kind": "slider",
+   "default": 28,
+   "min": 12,
+   "max": 80,
+   "step": 2
+  },
+  {
+   "key": "glow",
+   "title": "توهج خفيف",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "notifyGlow",
+   "title": "توهج عند وصول إشعار",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. ما تبدأ بعد إعادة التشغيل إلا إذا فعّلت الظهور بعد الحقن. توفير الطاقة أو شاشة القفل يوقفها. الأرقام هنا غربية."
+  }
+ ],
+ "script": "// حلقة الجزيرة\n// خط واحد يدور حول الجزيرة. الحركة من Core Animation، مو من نبضة جافاسكربت لكل إطار.\n// الطبقة ما تستقبل لمس. التفعيل مطفي من البداية.\n\nconst NAME = \"حلقة الجزيرة\";\nconst POLL = 5;\n\nlet hostView = null;\nlet shape = null;\nlet glow = null;\nlet passWindow = null;\nlet stopPoll = null;\nlet sessionArmed = false;\nlet switchOn = true;\nlet batteryHeld = false;\nlet batteryWasOn = null;\nlet notifyUntil = 0;\nlet logged = {};\n\nfunction logOnce(key, msg) {\n    if (logged[key]) return;\n    logged[key] = true;\n    log(\"[\" + NAME + \"] \" + msg);\n}\nfunction boolPref(key) { return pref(key) === true; }\nfunction numPref(key, fallback) {\n    const v = Number(pref(key));\n    return Number.isFinite(v) ? v : fallback;\n}\nfunction strPref(key, fallback) {\n    const v = pref(key);\n    return v === undefined || v === null || v === \"\" ? fallback : String(v);\n}\nfunction panicOn() { return boolPref(\"panic\"); }\nfunction userOn() { return boolPref(\"enabled\") && !panicOn() && switchOn; }\nfunction live() {\n    if (!userOn()) return false;\n    if (boolPref(\"resumeAfterInject\")) return true;\n    return sessionArmed;\n}\nfunction lowPower() {\n    try { return !!cls(\"NSProcessInfo\").processInfo().isLowPowerModeEnabled(); }\n    catch (e) { logOnce(\"power\", String(e)); return false; }\n}\nfunction locked() {\n    try {\n        const list = views(\"CSCoverSheetView\") || [];\n        for (let i = 0; i < list.length; i++) {\n            let hidden = false;\n            try { hidden = !!list[i].isHidden(); } catch (e) { hidden = false; }\n            if (!hidden) return true;\n        }\n        return false;\n    } catch (e) { return false; }\n}\nfunction holdBattery() {\n    if (batteryHeld) return;\n    try {\n        const dev = cls(\"UIDevice\").currentDevice();\n        try { batteryWasOn = !!dev.isBatteryMonitoringEnabled(); } catch (e) { batteryWasOn = null; }\n        dev.setBatteryMonitoringEnabled_(true);\n        batteryHeld = true;\n    } catch (e) { logOnce(\"battery\", String(e)); }\n}\nfunction releaseBattery() {\n    if (!batteryHeld) return;\n    try {\n        if (batteryWasOn === false) cls(\"UIDevice\").currentDevice().setBatteryMonitoringEnabled_(false);\n    } catch (e) {}\n    batteryHeld = false;\n    batteryWasOn = null;\n}\nfunction charging() {\n    holdBattery();\n    try {\n        const state = Number(cls(\"UIDevice\").currentDevice().batteryState());\n        return state === 2 || state === 3;\n    } catch (e) { return false; }\n}\nfunction batteryLevel() {\n    holdBattery();\n    try {\n        const level = Number(cls(\"UIDevice\").currentDevice().batteryLevel());\n        return level < 0 ? 0 : Math.min(1, level);\n    } catch (e) { return 0; }\n}\nfunction musicOn() {\n    try { return !!cls(\"SBMediaController\").sharedInstance().isPlaying(); }\n    catch (e) { logOnce(\"media\", String(e)); return false; }\n}\nfunction screen() {\n    return { w: Number(device.width) || 390, h: Number(device.height) || 844 };\n}\nfunction islandRect() {\n    const names = [\"_SBSystemApertureMagiciansCurtainView\", \"_SBGainMapView\"];\n    for (let n = 0; n < names.length; n++) {\n        let list = [];\n        try { list = views(names[n]) || []; } catch (e) { logOnce(\"island-\" + names[n], String(e)); }\n        for (let i = 0; i < list.length; i++) {\n            try {\n                const f = list[i].frame();\n                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) return f;\n            } catch (e) {}\n        }\n    }\n    const s = screen();\n    if (s.w === 420 && s.h === 912) return [147.33, 20, 125.33, 36.67];\n    if (s.w >= 428) return [(s.w - 126) / 2, 11, 126, 37];\n    if (s.h >= 812) return [(s.w - 126) / 2, 11, 126, 37];\n    return [(s.w - 126) / 2, 8, 126, 32];\n}\nfunction colorFor(name) {\n    if (name === \"ذهبي\") return cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.95, 0.78, 0.28, 1);\n    if (name === \"أخضر\") return cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.25, 0.82, 0.45, 1);\n    if (name === \"قوس\") return cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.45, 0.72, 1, 1);\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(1, 1, 1, 0.95);\n}\nfunction shouldShow() {\n    if (!live()) return false;\n    if (lowPower()) return false;\n    if (locked()) return false;\n    const when = strPref(\"when\", \"دائماً\");\n    if (when === \"شحن\") return charging();\n    if (when === \"موسيقى\") return musicOn();\n    return true;\n}\nfunction stopWatch() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n}\nfunction removeRing() {\n    if (shape) {\n        try { shape.removeAllAnimations(); } catch (e) {}\n        try { shape.removeFromSuperlayer(); } catch (e) {}\n        shape = null;\n    }\n    if (glow) {\n        try { glow.removeFromSuperlayer(); } catch (e) {}\n        glow = null;\n    }\n    if (hostView) {\n        try { hostView.setHidden_(true); hostView.removeFromSuperview(); } catch (e) {}\n        hostView = null;\n    }\n    if (passWindow) {\n        try { passWindow.setHidden_(true); } catch (e) {}\n        passWindow = null;\n    }\n    releaseBattery();\n}\nfunction homeWindow() {\n    const names = [\"SBHomeScreenWindow\", \"SBCoverSheetWindow\"];\n    for (let i = 0; i < names.length; i++) {\n        try {\n            const list = views(names[i]) || [];\n            if (list.length) return list[0];\n        } catch (e) { logOnce(\"win-\" + names[i], String(e)); }\n    }\n    return null;\n}\nfunction attachHost() {\n    const s = screen();\n    const home = homeWindow();\n    hostView = cls(\"UIView\").alloc().initWithFrame_([0, 0, s.w, 80]);\n    hostView.setUserInteractionEnabled_(false);\n    hostView.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    if (home) {\n        home.addSubview_(hostView);\n        whenGone(hostView, \"setHidden:\", 1);\n        return;\n    }\n    const Window = cls(\"SBFTouchPassThroughWindow\") || cls(\"UIWindow\");\n    passWindow = Window.alloc().initWithFrame_([0, 0, s.w, s.h]);\n    passWindow.call(\"setWindowLevel:\", 10);\n    passWindow.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    passWindow.setHidden_(false);\n    passWindow.addSubview_(hostView);\n    whenGone(passWindow, \"setHidden:\", 1);\n    whenGone(hostView, \"setHidden:\", 1);\n}\nfunction buildRing() {\n    const rect = islandRect();\n    const pad = 3;\n    const frame = [rect[0] - pad, rect[1] - pad, rect[2] + pad * 2, rect[3] + pad * 2];\n    const path = cls(\"UIBezierPath\").bezierPathWithRoundedRect_cornerRadius_(frame, frame[3] / 2);\n    shape = cls(\"CAShapeLayer\").alloc().init();\n    shape.setPath_(path.CGPath());\n    shape.setFillColor_(cls(\"UIColor\").clearColor().CGColor());\n    shape.setStrokeColor_(colorFor(strPref(\"color\", \"أبيض\")).CGColor());\n    const thick = Math.max(1.5, Math.min(6, numPref(\"thickness\", 2.5)));\n    shape.setLineWidth_(thick);\n    shape.setLineCap_(\"round\");\n    const style = strPref(\"style\", \"ثعبان\");\n    const snake = Math.max(12, Math.min(80, numPref(\"snake\", 28)));\n    if (style === \"نقاط\") shape.setLineDashPattern_([2, 8]);\n    else if (style === \"نبض\") shape.setLineDashPattern_(null);\n    else shape.setLineDashPattern_([snake, 46]);\n    if (style === \"شحن\") {\n        shape.setStrokeEnd_(batteryLevel());\n        shape.setLineDashPattern_(null);\n    }\n    if (boolPref(\"glow\")) {\n        shape.setShadowOpacity_(0.9);\n        shape.setShadowRadius_(4);\n        shape.setShadowOffset_([0, 0]);\n    }\n    hostView.layer().addSublayer_(shape);\n    if (style !== \"شحن\" && style !== \"نبض\") {\n        const anim = cls(\"CABasicAnimation\").animationWithKeyPath_(\"lineDashPhase\");\n        anim.setFromValue_(0);\n        anim.setToValue_(snake + 46);\n        anim.setDuration_(Math.max(0.6, 4 / Math.max(0.4, numPref(\"speed\", 1))));\n        anim.setRepeatCount_(1e20);\n        anim.setRemovedOnCompletion_(false);\n        shape.addAnimation_forKey_(anim, \"orbit\");\n    } else if (style === \"نبض\") {\n        const anim = cls(\"CABasicAnimation\").animationWithKeyPath_(\"opacity\");\n        anim.setFromValue_(0.35);\n        anim.setToValue_(1);\n        anim.setDuration_(Math.max(0.6, 2 / Math.max(0.4, numPref(\"speed\", 1))));\n        anim.setAutoreverses_(true);\n        anim.setRepeatCount_(1e20);\n        anim.setRemovedOnCompletion_(false);\n        shape.addAnimation_forKey_(anim, \"pulse\");\n    }\n}\nfunction sync() {\n    removeRing();\n    if (!shouldShow()) return;\n    try {\n        attachHost();\n        buildRing();\n    } catch (e) {\n        logOnce(\"build\", String(e));\n        removeRing();\n    }\n}\nfunction armPoll() {\n    if (stopPoll) return;\n    stopPoll = every(POLL, function () {\n        if (!userOn()) { stopWatch(); removeRing(); return; }\n        const want = shouldShow();\n        if (want && !shape) sync();\n        if (!want && shape) removeRing();\n        if (shape && strPref(\"style\", \"ثعبان\") === \"شحن\") {\n            try { shape.setStrokeEnd_(batteryLevel()); } catch (e) {}\n        }\n        if (shape && notifyUntil && Date.now() > notifyUntil) {\n            notifyUntil = 0;\n            try { shape.setShadowOpacity_(boolPref(\"glow\") ? 0.9 : 0); } catch (e) {}\n        }\n    });\n}\n\ntry {\n    hook(\"SBNotificationBannerDestination\", \"postNotificationRequest:forCoalescedNotification:\", function (self, orig, request, coalesced) {\n        if (shape && boolPref(\"notifyGlow\") && live()) {\n            notifyUntil = Date.now() + 1600;\n            try {\n                shape.setShadowOpacity_(1);\n                shape.setShadowRadius_(6);\n            } catch (e) { logOnce(\"notify\", String(e)); }\n        }\n        return orig(request, coalesced);\n    });\n} catch (e) { logOnce(\"banner\", String(e)); }\n\nonPrefs(function () {\n    const en = boolPref(\"enabled\");\n    if (en && !panicOn()) sessionArmed = true;\n    if (!en || panicOn()) sessionArmed = false;\n    sync();\n    if (live()) armPoll();\n    else { stopWatch(); removeRing(); }\n});\nonSwitch(function (on) {\n    switchOn = !!on;\n    if (!switchOn) { sessionArmed = false; stopWatch(); removeRing(); }\n    else sync();\n});\nif (boolPref(\"resumeAfterInject\") && boolPref(\"enabled\") && !panicOn()) sessionArmed = true;\nsync();\nif (live()) armPoll();\nelse stopWatch();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

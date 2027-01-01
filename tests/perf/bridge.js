@@ -117,6 +117,12 @@ function createBridge(options = {}) {
     "continuousColorSamplingEnabled", "setContinuousColorSamplingEnabled:",
     "setGeneratesBlurredImages:", "_stopGeneratingBlurredImages", "_startGeneratingBlurredImages",
     "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
+    "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
+    "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
+    "setLineDashPattern:", "setStrokeEnd:", "setShadowOpacity:", "setShadowRadius:",
+    "setShadowOffset:", "addSublayer:", "removeFromSuperlayer", "removeAllAnimations",
+    "animationWithKeyPath:", "setFromValue:", "setToValue:", "setDuration:",
+    "setRepeatCount:", "setRemovedOnCompletion:", "setAutoreverses:", "addAnimation:forKey:",
   ]);
 
   function send(t, sel, a) {
@@ -311,6 +317,43 @@ function createBridge(options = {}) {
     if (s === "sbh_hasGlass") return !!t._glass;
     if (s === "sbh_removeGlass") { t._glass = false; state.dockCleared = (state.dockCleared || 0) + 1; return; }
     if (s === "sbh_applyDockGlass") { t._glass = true; return; }
+    if (s === "bezierPathWithRoundedRect:cornerRadius:") {
+      t._path = a[0];
+      return wrap(t);
+    }
+    if (s === "CGPath" || s === "CGColor") return makeObj(s);
+    if (s === "animationWithKeyPath:") {
+      t._keyPath = a[0];
+      state.animations = state.animations || [];
+      return wrap(t);
+    }
+    if (
+      s === "setPath:" || s === "setFillColor:" || s === "setStrokeColor:" || s === "setLineWidth:" ||
+      s === "setLineCap:" || s === "setLineDashPattern:" || s === "setStrokeEnd:" ||
+      s === "setShadowOpacity:" || s === "setShadowRadius:" || s === "setShadowOffset:" ||
+      s === "setFromValue:" || s === "setToValue:" || s === "setDuration:" ||
+      s === "setRepeatCount:" || s === "setRemovedOnCompletion:" || s === "setAutoreverses:"
+    ) {
+      t._last = a[0];
+      if (s === "setRepeatCount:") state.repeatCount = a[0];
+      if (s === "setStrokeEnd:") state.strokeEnd = a[0];
+      return;
+    }
+    if (s === "addSublayer:") {
+      state.layers = state.layers || [];
+      state.layers.push(rawOf(a[0]));
+      return;
+    }
+    if (s === "addAnimation:forKey:") {
+      state.animations = state.animations || [];
+      state.animations.push({ key: a[1], repeat: state.repeatCount });
+      return;
+    }
+    if (s === "removeFromSuperlayer" || s === "removeAllAnimations") {
+      if (s === "removeFromSuperlayer") state.layers = [];
+      if (s === "removeAllAnimations") state.animations = [];
+      return;
+    }
     throw new Error("no method " + s);
   }
 
@@ -330,7 +373,15 @@ function createBridge(options = {}) {
     state.views.push(battery);
     const cover = makeObj("CSCoverSheetView");
     cover._frame = [0, 0, state.device.width, state.device.height];
+    cover._hidden = !options.locked;
     state.views.push(cover);
+    const home = makeObj("SBHomeScreenWindow");
+    home._frame = [0, 0, state.device.width, state.device.height];
+    state.views.push(home);
+    const island = makeObj("_SBGainMapView");
+    const islandW = 125.33;
+    island._frame = [(state.device.width - islandW) / 2, 20, islandW, 36.67];
+    state.views.push(island);
     if (options.powerSaver) seedPowerSaver();
   }
   function seedPowerSaver() {

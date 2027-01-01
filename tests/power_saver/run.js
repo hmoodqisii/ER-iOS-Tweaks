@@ -13,7 +13,7 @@ const { createBridge } = require("../perf/bridge");
 const ROOT = path.resolve(__dirname, "../..");
 const repo = JSON.parse(fs.readFileSync(path.join(ROOT, "repo.json"), "utf8"));
 const entry = repo.packages.find((p) => p.id === "er-power-saver");
-const other = repo.packages.find((p) => p.id === "er-charge-brew");
+const other = repo.packages.find((p) => p.id === "er-island-ring");
 
 const results = [];
 function check(cond, msg) {
@@ -175,19 +175,19 @@ for (const banned of [
   const brew = boot(brewFile, { enabled: true, resumeAfterInject: true, panic: false });
   brew.advance(400);
   const brewViews = brew.attachedOverlay().length;
-  check(brewViews > 0, "isolation: Charge Brew still draws with Power Saver absent from its process");
+  check(brewViews > 0, "isolation: Island Ring still draws with Power Saver absent from its process");
 
   const saver = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
   saver.advance(50);
   check(!saver.state.views.some((v) => {
     const raw = v.__raw || v;
     return raw.__cls === "SBFTouchPassThroughWindow" || raw.__cls === "UIWindow";
-  }), "isolation: Power Saver adds no overlay beside Charge Brew");
+  }), "isolation: Power Saver adds no overlay beside Island Ring");
   check(wallpaper(saver)._parallax === false, "isolation: Power Saver still applies in its own mock");
 
   const brewAgain = boot(brewFile, { enabled: true, resumeAfterInject: true, panic: false });
   brewAgain.advance(400);
-  check(brewAgain.attachedOverlay().length === brewViews, "isolation: Charge Brew overlay count is unchanged");
+  check(brewAgain.attachedOverlay().length === brewViews, "isolation: Island Ring overlay count is unchanged");
 }
 
 {
