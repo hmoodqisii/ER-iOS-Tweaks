@@ -92,6 +92,8 @@ def main():
             check("setFrame_([0, 0, s.w, hostH])" in script and "HOST_MAX" in script, "island ring window is a top strip, not the full screen")
             check("s.h]" not in script.split("passWindow.setFrame_")[1][:80], "island ring window frame is not full screen height")
             check("convertRect:toView:" in script and "SBSystemApertureContainerView" in script, "island ring converts the live island frame into the ring window")
+            check("holder.setMask_(shape)" in script and "gradient.setMask_" not in script, "island ring keeps the mask off the rotating gradient")
+            check("جزيرةإطار=" in script and "مسار=" in script, "island ring logs the converted island frame and the path")
             check("transform.rotation.z" not in script or "spinGradient" in script, "island ring spins the gradient around the island center")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")

@@ -91,7 +91,7 @@ def main():
         preview = OUT / f"{pkg}.png"
         shoot(page, preview, 1260, 420)
         img = Image.open(preview).convert("RGB")
-        side = min(img.size)
+        side = min(img.size[0], img.size[1])
         left = (img.size[0] - side) // 2
         icon = img.crop((left, 0, left + side, side)).resize((180, 180), Image.Resampling.LANCZOS)
         icon.save(ICONS / f"{pkg}.png", "PNG")
