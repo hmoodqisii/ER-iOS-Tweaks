@@ -23,6 +23,8 @@ Limneos فيه هيدر iOS 27، والصفحة طلبت تحقق Cloudflare ف�
 | `CSHomeAffordanceView` | مثبت | [CoverSheet.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/CoverSheet.framework/CoverSheet.tbd) |
 | `_SBGainMapView` | مثبت | [SpringBoard.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoard.framework/SpringBoard.tbd). وجود العرض على الشاشة وقت التشغيل مو مجرب. إذا ما انلقى، الحلقة تستخدم مقاس الشاشة وتكتب `ما لقيت عرض الجزيرة` |
 | `_SBSystemApertureMagiciansCurtainView` | مثبت | نفس ملف رموز SpringBoard في iOS 27.0 |
+| `SBSystemApertureContainerView` | مرجح | تعديل DynamicNotLand وTypeX يقرآن هذا الصنف كحاوية الجزيرة. إطارها يتغير مع التوسيع. الحزمة تحوّل الإطار بـ `convertRect:toView:` |
+| `SBTelephonyManager.inCall` | مرجح | تعديلات SpringBoard تقرأ `sharedTelephonyManager` و`inCall`. إذا فشل، السجل يكتب `SBTelephonyManager` |
 | `SBMediaController` | مثبت | نفس ملف رموز SpringBoard في iOS 27.0 فيه اسم الصنف |
 | `SBMediaController.sharedInstance` | غير معروف | ما قدرت أقرأ هيدر الصنف. عند التشغيل السجل يكتب `sharedInstance=نعم` أو الخطأ |
 | `SBMediaController.isPlaying` | غير معروف | ملف الرموز فيه `_isPlayingAudio` على `SBApplication`، مو `isPlaying` على `SBMediaController`. عند التشغيل السجل يكتب `isPlaying=نعم` أو `لا` أو `غير معروف` |

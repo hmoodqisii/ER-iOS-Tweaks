@@ -5,6 +5,7 @@
 const NAME = "حلقة الجزيرة";
 const POLL = 5;
 const HOST_H = 120;
+const HOST_MAX = 280;
 
 let hostView = null;
 let shape = null;
@@ -25,6 +26,11 @@ let lowPulseOn = false;
 let logged = {};
 let islandFrom = "";
 let lastReport = "";
+let islandView = null;
+let lastIslandKey = "";
+let hostH = HOST_H;
+let islandHooks = false;
+let followBusy = false;
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -33,6 +39,7 @@ function logOnce(key, msg) {
 }
 function boolPref(key) {
     const v = pref(key);
+    if ((key === "stateColors" || key === "lowPowerColor") && (v === undefined || v === null)) return true;
     return v === true || v === 1 || v === "1";
 }
 function numPref(key, fallback) {
@@ -151,29 +158,79 @@ function screenScale() {
     } catch (e) {}
     return 3;
 }
-function islandRect() {
-    const names = ["_SBSystemApertureMagiciansCurtainView", "_SBGainMapView"];
-    for (let n = 0; n < names.length; n++) {
-        let list = [];
-        try { list = views(names[n]) || []; } catch (e) { logOnce("island-" + names[n], String(e)); }
-        for (let i = 0; i < list.length; i++) {
-            try {
-                const f = list[i].frame();
-                if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) {
-                    islandFrom = names[n];
-                    logOnce("island-found", "لقيت الجزيرة من " + names[n]);
-                    return f;
-                }
-            } catch (e) {}
-        }
-    }
-    islandFrom = "مقاس الشاشة";
-    logOnce("island-fallback", "ما لقيت عرض الجزيرة، استخدمت مقاس الشاشة");
+function fallbackRect() {
     const s = screen();
     if (s.w === 420 && s.h === 912) return [147.33, 20, 125.33, 36.67];
     if (s.w >= 428) return [(s.w - 126) / 2, 11, 126, 37];
     if (s.h >= 812) return [(s.w - 126) / 2, 11, 126, 37];
     return [(s.w - 126) / 2, 8, 126, 32];
+}
+function usableIsland(frame) {
+    if (!frame || frame.length < 4) return false;
+    const s = screen();
+    const w = Number(frame[2]);
+    const h = Number(frame[3]);
+    const y = Number(frame[1]);
+    const x = Number(frame[0]);
+    if (!(w >= 24 && w <= s.w - 8 && h >= 20 && h <= 220 && y >= -4 && y < 90)) return false;
+    const mid = x + w / 2;
+    return Math.abs(mid - s.w / 2) < s.w * 0.42;
+}
+function findIslandView() {
+    // الحاوية تتغير مع التوسيع والتقسيم. الستارة وخريطة الكسب تبقيان على شكل الحبة.
+    const names = ["SBSystemApertureContainerView", "_SBSystemApertureMagiciansCurtainView", "_SBGainMapView"];
+    for (let n = 0; n < names.length; n++) {
+        let list = [];
+        try { list = views(names[n]) || []; } catch (e) { logOnce("island-" + names[n], String(e)); }
+        let best = null;
+        let bestArea = 0;
+        for (let i = 0; i < list.length; i++) {
+            try {
+                const f = list[i].frame();
+                if (!usableIsland(f)) continue;
+                const area = Number(f[2]) * Number(f[3]);
+                if (area > bestArea) { bestArea = area; best = list[i]; islandFrom = names[n]; }
+            } catch (e) {}
+        }
+        if (best) {
+            logOnce("island-found", "لقيت الجزيرة من " + names[n]);
+            return best;
+        }
+    }
+    return null;
+}
+function rectInHost(view) {
+    const bounds = view.bounds ? view.bounds() : [0, 0, view.frame()[2], view.frame()[3]];
+    if (hostView) {
+        try {
+            const converted = view.call("convertRect:toView:", bounds, hostView);
+            if (converted && converted.length >= 4 && converted[2] > 1 && converted[3] > 1) return converted;
+        } catch (e) { logOnce("convert", "convertRect " + String(e)); }
+    }
+    return view.frame();
+}
+function islandRect() {
+    islandView = findIslandView();
+    if (islandView) return rectInHost(islandView);
+    islandFrom = "مقاس الشاشة";
+    logOnce("island-fallback", "ما لقيت عرض الجزيرة، استخدمت مقاس الشاشة");
+    return fallbackRect();
+}
+function strokeWidth() {
+    return Math.max(1.5, Math.min(6, numPref("thickness", 2.5)));
+}
+function ringPathRect(island, thick) {
+    // الخط يتمركز على المسار. نصف السماكة للداخل يخلي الحافة الخارجية على حد الجزيرة.
+    const inset = thick / 2;
+    const x = Math.max(inset, island[0] + inset);
+    const y = Math.max(inset, island[1] + inset);
+    const right = Math.min(screen().w - inset, island[0] + island[2] - inset);
+    const bottom = island[1] + island[3] - inset;
+    return [x, y, Math.max(2, right - x), Math.max(2, bottom - y)];
+}
+function neededHost(island, thick) {
+    const bottom = island[1] + island[3] + thick + 8;
+    return Math.max(HOST_H, Math.min(HOST_MAX, Math.ceil(bottom)));
 }
 function rgba(r, g, b, a) {
     return cls("UIColor").colorWithRed_green_blue_alpha_(r, g, b, a);
@@ -204,6 +261,84 @@ function palette(name) {
             highlight: rgba(1, 1, 1, 0.7)
         };
     }
+    if (name === "محيط") {
+        return {
+            stops: [rgba(0.55, 0.86, 1, 1), rgba(0.12, 0.48, 0.92, 1), rgba(0.05, 0.28, 0.62, 1), rgba(0.22, 0.7, 0.95, 1), rgba(0.55, 0.86, 1, 1)],
+            glow: rgba(0.15, 0.55, 0.95, 1), core: rgba(0.35, 0.72, 1, 1), highlight: rgba(0.9, 0.97, 1, 0.75)
+        };
+    }
+    if (name === "غروب") {
+        return {
+            stops: [rgba(1, 0.78, 0.42, 1), rgba(1, 0.42, 0.28, 1), rgba(0.72, 0.18, 0.42, 1), rgba(1, 0.55, 0.32, 1), rgba(1, 0.78, 0.42, 1)],
+            glow: rgba(1, 0.4, 0.28, 1), core: rgba(1, 0.55, 0.32, 1), highlight: rgba(1, 0.92, 0.8, 0.72)
+        };
+    }
+    if (name === "نيون") {
+        return {
+            stops: [rgba(0.4, 1, 0.85, 1), rgba(0.2, 0.95, 1, 1), rgba(0.85, 0.25, 1, 1), rgba(1, 0.3, 0.7, 1), rgba(0.4, 1, 0.85, 1)],
+            glow: rgba(0.3, 0.95, 1, 1), core: rgba(0.55, 1, 0.9, 1), highlight: rgba(1, 1, 1, 0.78)
+        };
+    }
+    if (name === "نعناع") {
+        return {
+            stops: [rgba(0.78, 1, 0.9, 1), rgba(0.28, 0.86, 0.7, 1), rgba(0.1, 0.62, 0.55, 1), rgba(0.45, 0.95, 0.78, 1), rgba(0.78, 1, 0.9, 1)],
+            glow: rgba(0.25, 0.9, 0.72, 1), core: rgba(0.45, 0.95, 0.78, 1), highlight: rgba(0.92, 1, 0.96, 0.72)
+        };
+    }
+    if (name === "جليد") {
+        return {
+            stops: [rgba(0.92, 0.98, 1, 1), rgba(0.62, 0.84, 1, 1), rgba(0.4, 0.62, 0.95, 1), rgba(0.78, 0.92, 1, 1), rgba(0.92, 0.98, 1, 1)],
+            glow: rgba(0.55, 0.8, 1, 1), core: rgba(0.75, 0.9, 1, 1), highlight: rgba(1, 1, 1, 0.8)
+        };
+    }
+    if (name === "حمم") {
+        return {
+            stops: [rgba(1, 0.72, 0.28, 1), rgba(0.95, 0.28, 0.08, 1), rgba(0.55, 0.05, 0.05, 1), rgba(1, 0.45, 0.12, 1), rgba(1, 0.72, 0.28, 1)],
+            glow: rgba(1, 0.32, 0.08, 1), core: rgba(1, 0.48, 0.16, 1), highlight: rgba(1, 0.9, 0.7, 0.7)
+        };
+    }
+    if (name === "بنفسجي") {
+        return {
+            stops: [rgba(0.82, 0.7, 1, 1), rgba(0.48, 0.28, 0.92, 1), rgba(0.28, 0.12, 0.62, 1), rgba(0.62, 0.4, 1, 1), rgba(0.82, 0.7, 1, 1)],
+            glow: rgba(0.5, 0.3, 0.95, 1), core: rgba(0.68, 0.48, 1, 1), highlight: rgba(0.95, 0.9, 1, 0.72)
+        };
+    }
+    if (name === "وردي") {
+        return {
+            stops: [rgba(1, 0.82, 0.88, 1), rgba(0.95, 0.42, 0.62, 1), rgba(0.72, 0.18, 0.42, 1), rgba(1, 0.58, 0.72, 1), rgba(1, 0.82, 0.88, 1)],
+            glow: rgba(0.95, 0.4, 0.6, 1), core: rgba(1, 0.55, 0.7, 1), highlight: rgba(1, 0.94, 0.96, 0.72)
+        };
+    }
+    if (name === "شفق") {
+        return {
+            stops: [rgba(0.35, 1, 0.72, 1), rgba(0.2, 0.7, 1, 1), rgba(0.55, 0.35, 1, 1), rgba(0.95, 0.4, 0.75, 1), rgba(0.35, 1, 0.72, 1)],
+            glow: rgba(0.35, 0.85, 0.9, 1), core: rgba(0.55, 0.9, 0.85, 1), highlight: rgba(1, 1, 1, 0.72)
+        };
+    }
+    if (name === "نحاسي") {
+        return {
+            stops: [rgba(0.95, 0.72, 0.48, 1), rgba(0.72, 0.38, 0.22, 1), rgba(0.42, 0.2, 0.14, 1), rgba(0.86, 0.52, 0.32, 1), rgba(0.95, 0.72, 0.48, 1)],
+            glow: rgba(0.8, 0.42, 0.22, 1), core: rgba(0.9, 0.58, 0.36, 1), highlight: rgba(1, 0.92, 0.82, 0.7)
+        };
+    }
+    if (name === "مكالمة") {
+        return {
+            stops: [rgba(0.45, 0.95, 0.55, 1), rgba(0.12, 0.72, 0.38, 1), rgba(0.05, 0.45, 0.28, 1), rgba(0.3, 0.88, 0.5, 1), rgba(0.45, 0.95, 0.55, 1)],
+            glow: rgba(0.15, 0.8, 0.4, 1), core: rgba(0.3, 0.9, 0.5, 1), highlight: rgba(0.9, 1, 0.92, 0.72)
+        };
+    }
+    if (name === "موسيقى") {
+        return {
+            stops: [rgba(1, 0.45, 0.7, 1), rgba(0.55, 0.35, 1, 1), rgba(0.25, 0.55, 1, 1), rgba(0.95, 0.4, 0.85, 1), rgba(1, 0.45, 0.7, 1)],
+            glow: rgba(0.7, 0.35, 1, 1), core: rgba(0.85, 0.5, 1, 1), highlight: rgba(1, 0.95, 1, 0.72)
+        };
+    }
+    if (name === "توفير") {
+        return {
+            stops: [rgba(1, 0.86, 0.35, 1), rgba(0.95, 0.62, 0.12, 1), rgba(0.7, 0.4, 0.05, 1), rgba(1, 0.75, 0.25, 1), rgba(1, 0.86, 0.35, 1)],
+            glow: rgba(0.95, 0.65, 0.15, 1), core: rgba(1, 0.78, 0.3, 1), highlight: rgba(1, 0.96, 0.85, 0.7)
+        };
+    }
     return {
         stops: [rgba(1, 1, 1, 1), rgba(0.72, 0.9, 1, 1), rgba(0.55, 0.78, 1, 1), rgba(0.92, 0.96, 1, 1), rgba(1, 1, 1, 1)],
         glow: rgba(0.7, 0.88, 1, 1),
@@ -219,9 +354,31 @@ function chargePalette() {
         highlight: rgba(0.88, 1, 0.9, 0.7)
     };
 }
+function inCall() {
+    try {
+        const tel = cls("SBTelephonyManager");
+        if (tel) return !!tel.sharedTelephonyManager().inCall();
+    } catch (e) { logOnce("call", "SBTelephonyManager " + String(e)); }
+    try {
+        const center = cls("TUCallCenter");
+        if (center) return !!center.sharedInstance().inCall();
+    } catch (e) { logOnce("call-center", "TUCallCenter " + String(e)); }
+    return false;
+}
+function activePalette() {
+    if (boolPref("stateColors")) {
+        if (inCall()) return palette("مكالمة");
+        if (lowPower() && boolPref("lowPowerColor")) return palette("توفير");
+        if (charging()) return chargePalette();
+        if (musicOn()) return palette("موسيقى");
+    }
+    const style = strPref("style", "ثعبان");
+    if (style === "شحن") return chargePalette();
+    return palette(strPref("color", "أبيض"));
+}
 function hideReason() {
     if (!userOn()) return "التفعيل مطفي";
-    if (lowPower()) return "توفير الطاقة";
+    if (lowPower() && !boolPref("lowPowerColor")) return "توفير الطاقة";
     const when = strPref("when", "دائماً");
     if (when === "شحن" && !charging()) return "مو على الشاحن";
     if (when === "موسيقى" && !musicOn()) return "ما فيه موسيقى";
@@ -274,6 +431,8 @@ function removeRing() {
     }
     lastLevel = -1;
     lowPulseOn = false;
+    lastIslandKey = "";
+    hostH = HOST_H;
     releaseBattery();
 }
 function sceneList() {
@@ -306,7 +465,7 @@ function foregroundScene() {
 }
 function attachHost() {
     const s = screen();
-    hostView = cls("UIView").alloc().initWithFrame_([0, 0, s.w, HOST_H]);
+    hostView = cls("UIView").alloc().initWithFrame_([0, 0, s.w, hostH]);
     hostView.setUserInteractionEnabled_(false);
     hostView.setBackgroundColor_(clearColor());
     try { hostView.layer().setContentsScale_(screenScale()); } catch (e) {}
@@ -314,9 +473,9 @@ function attachHost() {
     // NetHUD يثبت نافذة على مشهد الواجهة بمستوى عال واللمس مطفي.
     const scene = foregroundScene();
     const Window = cls("UIWindow");
-    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, HOST_H]);
+    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, hostH]);
     // نافذة بعرض الشاشة وارتفاع الشريط فقط. النافذة الكاملة بمستوى عال كانت خطر حادثة الدلة.
-    passWindow.setFrame_([0, 0, s.w, HOST_H]);
+    passWindow.setFrame_([0, 0, s.w, hostH]);
     passWindow.call("setWindowLevel:", 100000000);
     passWindow.setUserInteractionEnabled_(false);
     passWindow.setBackgroundColor_(clearColor());
@@ -361,7 +520,7 @@ function stadiumLength(frame) {
 function makeStroke(path, width, color) {
     const layer = cls("CAShapeLayer").alloc().init();
     paintLayer(layer);
-    try { layer.setFrame_([0, 0, screen().w, HOST_H]); } catch (e) {}
+    try { layer.setFrame_([0, 0, screen().w, hostH]); } catch (e) {}
     layer.setPath_(path.CGPath());
     layer.setFillColor_(clearColor().CGColor());
     layer.setStrokeColor_(color.CGColor());
@@ -435,20 +594,38 @@ function setPercent(level) {
     const pct = Math.round(level * 100);
     try { percentLabel.setText_(String(pct) + "%"); } catch (e) {}
 }
+function spinGradient(layer, island, duration) {
+    // الدوران حول مركز الجزيرة، مو مركز الشريط. القناع ما يدور مع التدرج.
+    const cx = island[0] + island[2] / 2;
+    const cy = island[1] + island[3] / 2;
+    try { layer.setAnchorPoint_([cx / screen().w, cy / hostH]); } catch (e) {}
+    try { layer.setPosition_([cx, cy]); } catch (e) {}
+    addAnim(layer, "transform.rotation.z", 0, Math.PI * 2, duration, "spin", false);
+}
+function fitHost(island, thick) {
+    const next = neededHost(island, thick);
+    if (next === hostH || !hostView || !passWindow) { hostH = next; return; }
+    hostH = next;
+    const s = screen();
+    try { hostView.setFrame_([0, 0, s.w, hostH]); } catch (e) {}
+    try { passWindow.setFrame_([0, 0, s.w, hostH]); } catch (e) {}
+}
 function buildRing() {
     const rect = islandRect();
-    const pad = 3.2;
-    const frame = [rect[0] - pad, rect[1] - pad, rect[2] + pad * 2, rect[3] + pad * 2];
-    const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, frame[3] / 2);
-    const thick = Math.max(1.5, Math.min(6, numPref("thickness", 2.5)));
+    const thick = strokeWidth();
+    fitHost(rect, thick);
+    const frame = ringPathRect(rect, thick);
+    const radius = Math.max(1, frame[3] / 2);
+    const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, radius);
     const style = strPref("style", "ثعبان");
-    const pal = style === "شحن" ? chargePalette() : palette(strPref("color", "أبيض"));
+    const pal = activePalette();
     const peri = stadiumLength(frame);
-    const snake = Math.max(18, Math.min(peri * 0.42, numPref("snake", 36)));
-    const hostFrame = [0, 0, screen().w, HOST_H];
+    const snake = Math.max(12, Math.min(peri * 0.42, numPref("snake", 36)));
+    const hostFrame = [0, 0, screen().w, hostH];
     const duration = orbitDuration();
+    lastIslandKey = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
 
-    glow = makeStroke(path, thick + 3.4, pal.glow);
+    glow = makeStroke(path, thick, pal.glow);
     glow.setStrokeColor_(pal.glow.CGColor());
     try { glow.setOpacity_(0.55); } catch (e) {}
     applyGlow(glow, pal, path, false);
@@ -507,29 +684,86 @@ function buildRing() {
         addAnim(highlight, "lineDashPhase", 0, peri, duration, "orbitHi", false);
         addAnim(glow, "lineDashPhase", 0, peri, duration, "orbitGlow", false);
         glow.setLineDashPattern_([snake, Math.max(24, peri - snake)]);
-        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, duration * 2.4, "spin", false);
+        if (gradient) spinGradient(gradient, rect, duration * 2.4);
     } else if (style === "نقاط") {
         glow.setLineDashPattern_([0.1, 9]);
         addAnim(shape, "lineDashPhase", 0, 18, duration, "orbit", false);
         addAnim(highlight, "lineDashPhase", 0, 18, duration, "orbitHi", false);
         addAnim(glow, "lineDashPhase", 0, 18, duration, "orbitGlow", false);
-        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, duration * 2.2, "spin", false);
+        if (gradient) spinGradient(gradient, rect, duration * 2.2);
     } else if (style === "نبض") {
-        addAnim(shape, "opacity", 0.42, 1, Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1))), "pulse", true);
-        addAnim(highlight, "opacity", 0.25, 0.85, Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1))), "pulseHi", true);
-        addAnim(glow, "opacity", 0.28, 0.7, Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1))), "pulseGlow", true);
-        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, duration * 3, "spin", false);
+        const pulse = Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1)));
+        const cx = rect[0] + rect[2] / 2;
+        const cy = rect[1] + rect[3] / 2;
+        try { shape.setAnchorPoint_([cx / screen().w, cy / hostH]); shape.setPosition_([cx, cy]); } catch (e) {}
+        try { highlight.setAnchorPoint_([cx / screen().w, cy / hostH]); highlight.setPosition_([cx, cy]); } catch (e) {}
+        try { glow.setAnchorPoint_([cx / screen().w, cy / hostH]); glow.setPosition_([cx, cy]); } catch (e) {}
+        addAnim(shape, "opacity", 0.42, 1, pulse, "pulse", true);
+        addAnim(highlight, "opacity", 0.25, 0.85, pulse, "pulseHi", true);
+        addAnim(glow, "opacity", 0.28, 0.7, pulse, "pulseGlow", true);
+        // النبض يكبر حول مركز الجزيرة، وبحد لا يطلع الخط برا الحبة.
+        addAnim(shape, "transform.scale", 0.985, 1, pulse, "pulseScale", true);
+        if (gradient) spinGradient(gradient, rect, duration * 3);
     } else {
         addAnim(highlight, "opacity", 0.35, 0.8, 1.6, "chargeHi", true);
-        if (gradient) addAnim(gradient, "transform.rotation.z", 0, Math.PI * 2, 8, "spin", false);
+        if (gradient) spinGradient(gradient, rect, 8);
         try {
-            percentLabel = cls("UILabel").alloc().initWithFrame_([rect[0] - 8, rect[1] + rect[3] + 8, rect[2] + 16, 16]);
+            percentLabel = cls("UILabel").alloc().initWithFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]);
             percentLabel.setTextAlignment_(1);
             percentLabel.setTextColor_(rgba(1, 1, 1, 0.92));
             try { percentLabel.setFont_(cls("UIFont").systemFontOfSize_(11)); } catch (e) {}
             setPercent(lastLevel < 0 ? batteryLevel() : lastLevel);
             hostView.addSubview_(percentLabel);
         } catch (e) { logOnce("percent", String(e)); }
+    }
+}
+function followIsland() {
+    if (followBusy || !shape || !hostView) return;
+    followBusy = true;
+    try {
+        const rect = islandRect();
+        const key = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+        if (key === lastIslandKey) return;
+        const thick = strokeWidth();
+        fitHost(rect, thick);
+        const frame = ringPathRect(rect, thick);
+        const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
+        const cg = path.CGPath();
+        const layers = [shape, glow, highlight, track].concat(fadeLayers);
+        for (let i = 0; i < layers.length; i++) {
+            if (!layers[i]) continue;
+            try { layers[i].setFrame_([0, 0, screen().w, hostH]); } catch (e) {}
+            try {
+                const anim = cls("CABasicAnimation").animationWithKeyPath_("path");
+                anim.setDuration_(0.28);
+                anim.setToValue_(cg);
+                layers[i].addAnimation_forKey_(anim, "follow");
+            } catch (e) {}
+            try { layers[i].setPath_(cg); } catch (e) {}
+        }
+        lastIslandKey = key;
+        logOnce("follow", "الحلقة تبعت إطار الجزيرة");
+    } catch (e) { logOnce("follow-miss", "متابعة الجزيرة " + String(e)); }
+    followBusy = false;
+}
+function installIslandHooks() {
+    if (islandHooks) return;
+    islandHooks = true;
+    const names = ["SBSystemApertureContainerView", "_SBSystemApertureMagiciansCurtainView"];
+    for (let i = 0; i < names.length; i++) {
+        const name = names[i];
+        try {
+            hook(name, "setFrame:", function (self, orig, frame) {
+                orig(frame);
+                try { if (userOn() && shape) followIsland(); } catch (e) {}
+            });
+        } catch (e) { logOnce("hook-frame-" + name, "setFrame " + name + " " + String(e)); }
+        try {
+            hook(name, "layoutSubviews", function (self, orig) {
+                orig();
+                try { if (userOn() && shape) followIsland(); } catch (e) {}
+            });
+        } catch (e) { logOnce("hook-layout-" + name, "layoutSubviews " + name + " " + String(e)); }
     }
 }
 function sync() {
@@ -560,6 +794,7 @@ function armPoll() {
         // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
         if (want && (!shape || lost)) sync();
         if (!want && shape) removeRing();
+        if (want && shape) followIsland();
         const levelNow = batteryLevel();
         const chargingNow = charging();
         if (shape && boolPref("lowPulse") && !chargingNow && levelNow > 0 && levelNow < 0.2) {
@@ -622,6 +857,7 @@ onSwitch(function (on) {
     if (!switchOn) { stopWatch(); removeRing(); reportVisible("مفتاح الحزمة مطفي"); }
     else { sync(); if (live()) armPoll(); }
 });
+installIslandHooks();
 sync();
 if (live()) armPoll();
 else stopWatch();

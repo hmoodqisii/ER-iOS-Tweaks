@@ -141,7 +141,7 @@ function createBridge(options = {}) {
     "setHidden:forReason:withAnimationSettings:",
     "respondsToSelector:",
     "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
-    "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
+    "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:", "bounds", "setAnchorPoint:", "setPosition:",
     "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
     "setShadowOpacity:", "setShadowRadius:", "setShadowOffset:", "setShadowColor:",
     "setShadowPath:", "setContentsScale:", "setAllowsEdgeAntialiasing:", "setOpacity:",
@@ -296,7 +296,28 @@ function createBridge(options = {}) {
       return;
     }
     if (s.startsWith("locationInView")) return [state.device.width * 0.4, state.device.height * 0.6];
-    if (s.startsWith("convertRect:toView") || s.startsWith("convertRect")) return (a[0] || t._frame).slice();
+    if (s === "bounds") return [0, 0, t._frame[2], t._frame[3]];
+    if (s.startsWith("convertRect:toView") || s.startsWith("convertRect")) {
+      const rect = (a[0] || [0, 0, t._frame[2], t._frame[3]]).slice();
+      let x = rect[0];
+      let y = rect[1];
+      let node = t;
+      while (node) {
+        x += node._frame[0];
+        y += node._frame[1];
+        node = node._superview;
+      }
+      const dest = rawOf(a[1]);
+      let dx = 0;
+      let dy = 0;
+      node = dest;
+      while (node) {
+        dx += node._frame[0];
+        dy += node._frame[1];
+        node = node._superview;
+      }
+      return [x - dx, y - dy, rect[2], rect[3]];
+    }
     if (s.startsWith("snapshotViewAfterScreenUpdates")) {
       const snap = makeObj("UIView");
       snap._frame = t._frame.slice();
@@ -431,9 +452,15 @@ function createBridge(options = {}) {
     }
     if (s === "bezierPathWithRoundedRect:cornerRadius:") {
       t._path = a[0];
+      t._radius = a[1];
       return wrap(t);
     }
-    if (s === "CGPath" || s === "CGColor") return makeObj(s);
+    if (s === "CGPath") {
+      const path = makeObj("CGPath").__raw;
+      path._path = t._path ? t._path.slice() : null;
+      return wrap(path);
+    }
+    if (s === "CGColor") return makeObj(s);
     if (s === "functionWithName:") return makeObj("CAMediaTimingFunction");
     if (s === "animationWithKeyPath:") {
       t._keyPath = a[0];
@@ -458,6 +485,11 @@ function createBridge(options = {}) {
       if (s === "setContentsScale:") state.contentsScale = a[0];
       if (s === "setType:") state.gradientType = a[0];
       if (s === "setMask:") state.masked = true;
+      if (s === "setPath:") {
+        const path = rawOf(a[0]);
+        t._pathRect = path && path._path ? path._path.slice() : null;
+      }
+      if (s === "setLineWidth:") t._lineWidth = Number(a[0]);
       return;
     }
     if (s === "addSublayer:") {
@@ -553,10 +585,26 @@ function createBridge(options = {}) {
     const lockBar = makeObj("CSHomeAffordanceView");
     lockBar._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
     state.views.push(lockBar);
-    const island = makeObj("_SBGainMapView");
-    const islandW = 125.33;
-    island._frame = [(state.device.width - islandW) / 2, 20, islandW, 36.67];
+    const islandWin = makeObj("SBSystemApertureWindow").__raw;
+    islandWin._frame = [0, 0, state.device.width, state.device.height];
+    state.views.push(islandWin);
+    const island = makeObj("SBSystemApertureContainerView").__raw;
+    const islandW = options.islandWidth || 125.33;
+    const islandH = options.islandHeight || 36.67;
+    const islandY = options.islandY == null ? 20 : options.islandY;
+    island._frame = [options.islandX == null ? (state.device.width - islandW) / 2 : options.islandX, islandY, islandW, islandH];
+    island._superview = islandWin;
+    islandWin._subs.push(island);
     state.views.push(island);
+    state.island = island;
+    const curtain = makeObj("_SBSystemApertureMagiciansCurtainView").__raw;
+    curtain._frame = island._frame.slice();
+    curtain._superview = islandWin;
+    state.views.push(curtain);
+    const gain = makeObj("_SBGainMapView").__raw;
+    gain._frame = island._frame.slice();
+    gain._superview = curtain;
+    state.views.push(gain);
     if (options.powerSaver) seedPowerSaver();
   }
   function seedPowerSaver() {
