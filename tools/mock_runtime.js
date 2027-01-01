@@ -49,7 +49,10 @@ for (const entry of repo.packages) {
     check(live.liveTimers().every((t) => t.interval >= 5000), "island ring has no per-frame timer");
     live.state.lowPower = true;
     live.advance(6000);
-    check((live.state.layers || []).length === 0, "island ring pauses in Low Power Mode");
+    check((live.state.layers || []).length > 0, "island ring stays visible in Low Power Mode with the amber color");
+    live.setPref("lowPowerColor", false);
+    live.advance(6000);
+    check((live.state.layers || []).length === 0, "island ring hides in Low Power Mode when the amber color is off");
   } else if (entry.id === "er-no-camera-swipe" || entry.id === "er-face-skip") {
     check(live.liveTimers().length === 0, entry.id + " has no timer");
     if (entry.id === "er-no-camera-swipe") check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
@@ -178,6 +181,48 @@ for (const entry of repo.packages) {
   check(fake && (fake.__raw || fake)._hidden === true, "lock status hide hides the stand-in status bar");
   locked.setPref("panic", true);
   check(locked.state.statusHidden === false, "lock status hide restores the bar on panic");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
+  const colors = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي"];
+  const styles = ["ثعبان", "نبض", "نقاط", "شحن"];
+  const islands = [
+    { name: "compact", islandWidth: 125.33, islandHeight: 36.67, islandY: 20 },
+    { name: "expanded", islandWidth: 360, islandHeight: 160, islandY: 11 },
+    { name: "split", islandWidth: 84, islandHeight: 36.67, islandY: 20, islandX: 48 },
+    { name: "minimal", islandWidth: 36.67, islandHeight: 36.67, islandY: 20 }
+  ];
+  for (const island of islands) {
+    for (const style of styles) {
+      for (const color of colors) {
+        const ring = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: style, color: color, thickness: 6, snake: 80, stateColors: false }, island);
+        ring.advance(50);
+        const shape = (ring.state.layers || []).find((layer) => layer._pathRect && layer._lineWidth);
+        const view = ring.state.island;
+        let ok = !!(shape && view && shape._pathRect);
+        if (ok) {
+          const rect = shape._pathRect;
+          const stroke = Number(shape._lineWidth) || 0;
+          const outer = [rect[0] - stroke / 2, rect[1] - stroke / 2, rect[2] + stroke, rect[3] + stroke];
+          const islandFrame = view._frame;
+          ok = outer[0] >= islandFrame[0] - 0.6 && outer[1] >= islandFrame[1] - 0.6 &&
+            outer[0] + outer[2] <= islandFrame[0] + islandFrame[2] + 0.6 &&
+            outer[1] + outer[3] <= islandFrame[1] + islandFrame[3] + 0.6 &&
+            outer[0] >= -0.6 && outer[1] >= -0.6 &&
+            outer[0] + outer[2] <= ring.state.device.width + 0.6;
+        }
+        check(ok, "island ring path stays inside the " + island.name + " island for " + style + " " + color);
+      }
+    }
+  }
+  const follow = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", thickness: 6, stateColors: false }, { islandWidth: 125.33, islandHeight: 36.67, islandY: 20 });
+  follow.advance(50);
+  follow.state.island._frame = [30, 11, 360, 160];
+  follow.advance(5100);
+  const moved = (follow.state.layers || []).find((layer) => layer._pathRect && layer._lineWidth);
+  const grown = moved && moved._pathRect && moved._pathRect[2] > 300 && moved._pathRect[3] > 140;
+  check(!!grown, "island ring path follows the island when it expands");
 }
 
 const failed = results.filter((r) => !r.ok);

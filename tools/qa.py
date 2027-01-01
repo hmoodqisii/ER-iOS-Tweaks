@@ -89,8 +89,10 @@ def main():
             check("lowPulse" in script and "بطارية منخفضة" in script, "island ring can pulse when the battery is low")
             check("ما لقيت عرض الجزيرة" in script, "island ring logs the geometry fallback")
             check("every(0." not in script, "island ring has no sub-second timer")
-            check("setFrame_([0, 0, s.w, HOST_H])" in script, "island ring window is a top strip, not the full screen")
+            check("setFrame_([0, 0, s.w, hostH])" in script and "HOST_MAX" in script, "island ring window is a top strip, not the full screen")
             check("s.h]" not in script.split("passWindow.setFrame_")[1][:80], "island ring window frame is not full screen height")
+            check("convertRect:toView:" in script and "SBSystemApertureContainerView" in script, "island ring converts the live island frame into the ring window")
+            check("transform.rotation.z" not in script or "spinGradient" in script, "island ring spins the gradient around the island center")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
             movie = ROOT / "previews" / "er-island-ring.mp4"
@@ -153,6 +155,10 @@ def main():
             check("const POLL = 8" in script, "power saver polls every 8 seconds")
             preview = ROOT / "previews" / "er-power-saver-settings.png"
             check(preview.is_file() and preview.stat().st_size > 100, "power saver settings preview")
+        preview_png = ROOT / "previews" / f"{pkg['id']}.png"
+        check(preview_png.is_file() and preview_png.stat().st_size > 1000, f"{pkg['id']} realistic preview")
+        icon_png = ROOT / "assets" / "icons" / f"{pkg['id']}.png"
+        check(icon_png.is_file() and icon_png.stat().st_size > 500, f"{pkg['id']} icon")
         src = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")
         for label, text in (("source", src), ("built", script)):
             tmp = Path("/tmp/er-syntax.js")

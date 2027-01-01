@@ -17,12 +17,13 @@
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.10",
+   "version": "1.1.0",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.10.json",
-   "sha256": "c59a17eb0a40ae7d5ec3e967ccfd8050ea5bbdf3949b572cf0e0d04f5e87c9bf"
+   "file": "packages/er-island-ring-1.1.0.json",
+   "sha256": "f8b941cf7dedb2246197b2fd1dbb48c76b1f56f43d1c08c528cac670ca058b04",
+   "icon": "icons/er-island-ring.png"
   },
   {
    "id": "er-net-speed",
@@ -32,17 +33,19 @@
    "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
    "section": "الحالة",
    "file": "packages/er-net-speed-1.0.4.json",
-   "sha256": "aa68b98e6f724a8f24d8f490735c5b8a3225395fb3260d8f6360fe4d2633b2b3"
+   "sha256": "aa68b98e6f724a8f24d8f490735c5b8a3225395fb3260d8f6360fe4d2633b2b3",
+   "icon": "icons/er-net-speed.png"
   },
   {
    "id": "er-status-date",
    "name": "تاريخ الساعة",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "author": "ER iOS Tweaks",
    "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
    "section": "الحالة",
-   "file": "packages/er-status-date-1.0.5.json",
-   "sha256": "2173ef96e255b5ffbdde85daed8f70913afe6adec60944f76ebfeae717ee7eb6"
+   "file": "packages/er-status-date-1.0.6.json",
+   "sha256": "a72531eed80311a3875f6459e6aca905de0a9dcff8f85facbd5324ad26d31e36",
+   "icon": "icons/er-status-date.png"
   },
   {
    "id": "er-battery-hint",
@@ -52,7 +55,8 @@
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
    "file": "packages/er-battery-hint-1.0.7.json",
-   "sha256": "86fb539e1e469daa9939251ffaa38a6ace78adbb071b8c9b5d6e3c836a030163"
+   "sha256": "86fb539e1e469daa9939251ffaa38a6ace78adbb071b8c9b5d6e3c836a030163",
+   "icon": "icons/er-battery-hint.png"
   },
   {
    "id": "er-icon-clean",
@@ -62,7 +66,8 @@
    "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
    "section": "الشاشة الرئيسية",
    "file": "packages/er-icon-clean-1.0.5.json",
-   "sha256": "adc7db2b37506d0bd662c3d01ebb67def06923048915d00d8a75d1c69d7bd263"
+   "sha256": "adc7db2b37506d0bd662c3d01ebb67def06923048915d00d8a75d1c69d7bd263",
+   "icon": "icons/er-icon-clean.png"
   },
   {
    "id": "er-no-home-bar",
@@ -72,7 +77,8 @@
    "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
    "section": "الشاشة الرئيسية",
    "file": "packages/er-no-home-bar-1.0.4.json",
-   "sha256": "c4cb684b0bb172ad516d626bfa1d105c8b3f24ab45361733470a132bb68d449e"
+   "sha256": "c4cb684b0bb172ad516d626bfa1d105c8b3f24ab45361733470a132bb68d449e",
+   "icon": "icons/er-no-home-bar.png"
   },
   {
    "id": "er-no-page-dots",
@@ -82,7 +88,8 @@
    "description": "يخفي نقاط صفحات الشاشة الرئيسية. زر البحث يبقى كما هو.",
    "section": "الشاشة الرئيسية",
    "file": "packages/er-no-page-dots-1.0.3.json",
-   "sha256": "83f7c8c794f364341a0b74b56cd75027373da86803ec38b5136a5c0d769c5e75"
+   "sha256": "83f7c8c794f364341a0b74b56cd75027373da86803ec38b5136a5c0d769c5e75",
+   "icon": "icons/er-no-page-dots.png"
   },
   {
    "id": "er-no-camera-swipe",
@@ -92,7 +99,8 @@
    "description": "يمنع فتح الكاميرا بالسحب من شاشة القفل. زر الكاميرا يبقى شغال.",
    "section": "شاشة القفل",
    "file": "packages/er-no-camera-swipe-1.0.1.json",
-   "sha256": "e361c092988175446ada9ac0c0d81065da19f2d520112c82df133b5d0bd25ea5"
+   "sha256": "e361c092988175446ada9ac0c0d81065da19f2d520112c82df133b5d0bd25ea5",
+   "icon": "icons/er-no-camera-swipe.png"
   },
   {
    "id": "er-hide-lock-buttons",
@@ -102,7 +110,8 @@
    "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
    "section": "شاشة القفل",
    "file": "packages/er-hide-lock-buttons-1.0.3.json",
-   "sha256": "278b7a8eb248c09c05581701046b7a479b866ad6e5536688609761466c932684"
+   "sha256": "278b7a8eb248c09c05581701046b7a479b866ad6e5536688609761466c932684",
+   "icon": "icons/er-hide-lock-buttons.png"
   },
   {
    "id": "er-no-app-library",
@@ -112,7 +121,8 @@
    "description": "توقف الشاشة الرئيسية عند آخر صفحة، بدون مكتبة التطبيقات.",
    "section": "الشاشة الرئيسية",
    "file": "packages/er-no-app-library-1.0.2.json",
-   "sha256": "56809e7b43074bc571254ee5f540f40598e9c08d3295a4bccde41dc86f260620"
+   "sha256": "56809e7b43074bc571254ee5f540f40598e9c08d3295a4bccde41dc86f260620",
+   "icon": "icons/er-no-app-library.png"
   },
   {
    "id": "er-face-skip",
@@ -122,7 +132,8 @@
    "description": "بعد نجاح Face ID يفتح الجهاز بدون السحب للأعلى. شاشة القفل تبقى إذا فيه إشعارات.",
    "section": "شاشة القفل",
    "file": "packages/er-face-skip-1.0.2.json",
-   "sha256": "b68d82777f2a2f928a898e42d7760ee2e096a051a199b5017a47b7b497b3fa60"
+   "sha256": "b68d82777f2a2f928a898e42d7760ee2e096a051a199b5017a47b7b497b3fa60",
+   "icon": "icons/er-face-skip.png"
   },
   {
    "id": "er-tap-to-lock",
@@ -132,7 +143,8 @@
    "description": "نقرتان على مكان فاضي في الشاشة الرئيسية تقفل الجهاز. اللمس على الأيقونات يبقى كما هو.",
    "section": "الشاشة الرئيسية",
    "file": "packages/er-tap-to-lock-1.0.3.json",
-   "sha256": "fa7d7a15e8a2237b9caaeb2f8180ac93305688ff0bb8418b428af9d42dacb0f9"
+   "sha256": "fa7d7a15e8a2237b9caaeb2f8180ac93305688ff0bb8418b428af9d42dacb0f9",
+   "icon": "icons/er-tap-to-lock.png"
   },
   {
    "id": "er-hide-lock-clock",
@@ -142,7 +154,8 @@
    "description": "يخفي الوقت أو التاريخ في شاشة القفل. ساعة شريط الحالة ما تتغير.",
    "section": "شاشة القفل",
    "file": "packages/er-hide-lock-clock-1.0.2.json",
-   "sha256": "7987f3ddfe5013d9917ec0d59ae2490eee856f681854a85271249fe35db3dc70"
+   "sha256": "7987f3ddfe5013d9917ec0d59ae2490eee856f681854a85271249fe35db3dc70",
+   "icon": "icons/er-hide-lock-clock.png"
   },
   {
    "id": "er-hide-lock-status",
@@ -152,7 +165,8 @@
    "description": "يخفي شريط الحالة في شاشة القفل فقط. بعد الفتح يرجع الشريط كما هو.",
    "section": "شاشة القفل",
    "file": "packages/er-hide-lock-status-1.0.2.json",
-   "sha256": "5facbf581e4d8eadd0f1d74e6dad92754e6ece7b55bd0a43317108fa53e08e50"
+   "sha256": "5facbf581e4d8eadd0f1d74e6dad92754e6ece7b55bd0a43317108fa53e08e50",
+   "icon": "icons/er-hide-lock-status.png"
   }
  ]
 }
