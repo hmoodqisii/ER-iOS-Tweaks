@@ -56,6 +56,18 @@
 
 الدليل: Tap to Lock في نفس المستودع على iOS 27. يستخدم نقرتين و`_simulateLockButtonPress` و`cancelsTouchesInView = NO`.
 
+## إخفاء ساعة القفل `er-hide-lock-clock`
+
+مفيد إذا تبي شاشة قفل أهدى بدون الوقت أو التاريخ. مطفي من البداية. ساعة شريط الحالة ما تتغير.
+
+الدليل: CleanLock في مستودع jinsb المجتمعي، مجرب على iOS 27.0.1. يستخدم `SBFLockScreenDateView` و`setTimeAlpha:subtitleAlpha:`. الصنف موجود في SpringBoardFoundation.tbd على iOS 27.0. الهيدر في iOS 26 فيه `setTimeAlpha:subtitleAlpha:` و`_updateLabelAlpha`.
+
+## إخفاء شريط حالة القفل `er-hide-lock-status`
+
+مفيد إذا تبي شاشة القفل بدون شريط الحالة. مطفي من البداية. الشريط يرجع بعد الفتح.
+
+الدليل: نفس CleanLock على iOS 27.0.1. يستخدم `SBDashBoardStatusBarController` و`setStatusBarHidden:forReason:` و`setStatusBarAlpha:style:legibilitySettings:`. الأصناف موجودة في رموز iOS 27.0. الطرق موجودة في هيدر iOS 13.3. `statusBarController` على سياق شاشة القفل ما لقيت له هيدر iOS 26، والحزمة تسجّل الفشل وقت التشغيل.
+
 ## ما انبنى
 
 - إغلاق أسرع لبطاقات المحوّل: `SBAppSwitcherPageView` موجود في عناوين MilkyWay، وما لقيت طريقة مثبتة لتسريع إيماءة الإغلاق.

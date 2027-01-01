@@ -54,7 +54,7 @@ for (const entry of repo.packages) {
     check(live.liveTimers().length === 0, entry.id + " has no timer");
     if (entry.id === "er-no-camera-swipe") check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
     if (entry.id === "er-face-skip") check(live.state.logs.some((line) => line.indexOf("SBLockScreenManager=") !== -1), "face skip logs the lock screen manager");
-  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots" || entry.id === "er-hide-lock-buttons" || entry.id === "er-no-app-library" || entry.id === "er-tap-to-lock") {
+  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots" || entry.id === "er-hide-lock-buttons" || entry.id === "er-no-app-library" || entry.id === "er-tap-to-lock" || entry.id === "er-hide-lock-clock" || entry.id === "er-hide-lock-status") {
     check(live.liveTimers().length > 0, entry.id + " polls while enabled");
     check(live.liveTimers().every((t) => t.interval >= 1000), entry.id + " poll is at least 1 second");
   }
@@ -77,6 +77,15 @@ for (const entry of repo.packages) {
   if (entry.id === "er-no-app-library") {
     check(live.state.logs.some((line) => line.indexOf("مكتبة=") !== -1), "app library hide logs that it applied");
     check((live.state.always || []).some((row) => row.c === "SBRootFolderView" && row.on), "app library hide sets the trailing page count");
+  }
+  if (entry.id === "er-hide-lock-clock") {
+    const clocks = live.state.views.filter((v) => (v.__raw || v).__cls === "SBFLockScreenDateView");
+    check(clocks.length > 0 && clocks.every((v) => (v.__raw || v)._timeAlpha === 0 && (v.__raw || v)._subtitleAlpha === 0), "lock clock hide sets the lock screen time and date alpha to zero");
+    check(live.state.logs.some((line) => line.indexOf("ساعات=") !== -1), "lock clock hide logs how many clocks it found");
+  }
+  if (entry.id === "er-hide-lock-status") {
+    check(live.state.logs.some((line) => line.indexOf("شريط=") !== -1), "lock status hide logs whether the bar is hidden");
+    check((live.state.hooks || []).some((h) => h.c === "SBDashBoardStatusBarController"), "lock status hide hooks the proven status bar controller");
   }
   if (entry.id === "er-no-page-dots") {
     const dots = live.state.views.filter((v) => (v.__raw || v).__cls === "SBIconListPageControl");
@@ -145,6 +154,17 @@ for (const entry of repo.packages) {
   lost.advance(6000);
   const windowsAfter = lost.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
   check(windowsAfter > windowsBefore, "battery hint rebuilds its window after the scene is gone");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-hide-lock-status").file);
+  const locked = boot(file, { enabled: true, resumeAfterInject: false, panic: false }, { locked: true });
+  locked.advance(100);
+  check(locked.state.statusHidden === true, "lock status hide hides the bar while the phone is locked");
+  const fake = locked.state.views.find((v) => (v.__raw || v).__cls === "CSCoverSheetFakeStatusBar");
+  check(fake && (fake.__raw || fake)._hidden === true, "lock status hide hides the stand-in status bar");
+  locked.setPref("panic", true);
+  check(locked.state.statusHidden === false, "lock status hide restores the bar on panic");
 }
 
 const failed = results.filter((r) => !r.ok);

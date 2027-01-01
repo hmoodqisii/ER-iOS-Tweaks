@@ -1,0 +1,16 @@
+{
+  "id": "er-hide-lock-clock",
+  "name": "إخفاء ساعة القفل",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يخفي الوقت أو التاريخ في شاشة القفل. ساعة شريط الحالة ما تتغير.",
+  "section": "شاشة القفل",
+  "prefs": [
+    {"key": "enabled", "title": "أخفِ ساعة شاشة القفل", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع الساعة", "kind": "switch", "default": false},
+    {"key": "hideTime", "title": "أخفِ الوقت", "kind": "switch", "default": true},
+    {"key": "hideDate", "title": "أخفِ التاريخ", "kind": "switch", "default": true},
+    {"kind": "note", "title": "مطفية من البداية. نفس طريقة CleanLock على iOS 27.0.1: SBFLockScreenDateView و setTimeAlpha:subtitleAlpha:. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

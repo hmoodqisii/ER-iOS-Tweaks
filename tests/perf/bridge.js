@@ -20,6 +20,8 @@ function createBridge(options = {}) {
     mediaPlaying: !!options.mediaPlaying,
     hasTrack: !!options.hasTrack || !!options.mediaPlaying,
     captured: !!options.captured,
+    locked: !!options.locked,
+    statusHidden: false,
     thermal: options.thermal ?? 0,
     reduceMotion: !!options.reduceMotion,
     tilt: options.tilt || { x: 0, y: -0.2, z: -0.9 },
@@ -106,6 +108,11 @@ function createBridge(options = {}) {
     "setCurrentPageIndex:animated:", "_updatePageControlNumberOfPages",
     "setNeedsLayout", "layoutIfNeeded",
     "refreshSupportedButtons", "quickActionsViewIfLoaded",
+    "setTimeAlpha:subtitleAlpha:", "_updateLabelAlpha", "setProminentDisplayViewController:", "setDateView:",
+    "isUILocked", "coverSheetContext", "statusBarController", "coverSheetView", "fakeStatusBar",
+    "setStatusBarHidden:forReason:", "setStatusBarAlpha:style:legibilitySettings:",
+    "updateStatusBarForLockScreenComeback", "updateStatusBarForLockScreenTeardown",
+    "_setFakeStatusBarEnabled:", "_updateStatusBar", "_updateLockState", "lockState",
     "backgroundView", "_applyGlass", "coverSheetViewController", "isMainPageVisible",
     "mainPageContentViewController", "combinedListViewController", "valueForKey:",
     "hasVisibleContent", "isEditing", "hitTest:withEvent:", "locationInView:",
@@ -386,6 +393,20 @@ function createBridge(options = {}) {
     }
     if (s === "coverSheetViewController" || s === "mainPageContentViewController" || s === "combinedListViewController") return makeObj(t.__cls + "." + s);
     if (s === "isMainPageVisible") return true;
+    if (s === "isUILocked") return !!state.locked;
+    if (s === "coverSheetContext" || s === "statusBarController" || s === "coverSheetView") return makeObj(t.__cls + "." + s);
+    if (s === "fakeStatusBar") return state.fakeStatusBar ? wrap(state.fakeStatusBar) : null;
+    if (s === "setTimeAlpha:subtitleAlpha:" || s.startsWith("setTimeAlpha")) {
+      t._timeAlpha = Number(a[0]);
+      t._subtitleAlpha = Number(a[1]);
+      return;
+    }
+    if (s === "_updateLabelAlpha" || s === "setProminentDisplayViewController:" || s === "setDateView:" || s === "_updateStatusBar" || s === "updateStatusBarForLockScreenComeback" || s === "updateStatusBarForLockScreenTeardown" || s === "_setFakeStatusBarEnabled:" || s === "_updateLockState" || s === "setStatusBarAlpha:style:legibilitySettings:") return;
+    if (s === "setStatusBarHidden:forReason:" || s.startsWith("setStatusBarHidden")) {
+      state.statusHidden = !!a[0];
+      return;
+    }
+    if (s === "lockState") return state.locked ? 1 : 0;
     if (s === "valueForKey:" || s.startsWith("valueForKey")) return makeObj("list");
     if (s === "hasVisibleContent") return !!state.lockNotifications;
     if (s === "isEditing") return false;
@@ -505,6 +526,16 @@ function createBridge(options = {}) {
     cover._frame = [0, 0, state.device.width, state.device.height];
     cover._hidden = !options.locked;
     state.views.push(cover);
+    const lockClock = makeObj("SBFLockScreenDateView");
+    lockClock._frame = [40, 80, state.device.width - 80, 120];
+    lockClock._timeAlpha = 1;
+    lockClock._subtitleAlpha = 1;
+    state.views.push(lockClock);
+    const fakeBar = makeObj("CSCoverSheetFakeStatusBar");
+    fakeBar._frame = [0, 0, state.device.width, 54];
+    fakeBar._hidden = false;
+    state.fakeStatusBar = fakeBar.__raw || fakeBar;
+    state.views.push(fakeBar);
     const home = makeObj("SBHomeScreenWindow");
     home._frame = [0, 0, state.device.width, state.device.height];
     state.views.push(home);

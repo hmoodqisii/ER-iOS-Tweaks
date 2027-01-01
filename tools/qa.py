@@ -34,12 +34,12 @@ def main():
             failures.append(msg)
             print("FAIL", msg)
 
-    check(len(PACKAGES) == 13, f"catalog has 13 packages (got {len(PACKAGES)})")
+    check(len(PACKAGES) == 15, f"catalog has 15 packages (got {len(PACKAGES)})")
     repo = json.loads((ROOT / "repo.json").read_text(encoding="utf-8"))
     check(repo.get("name") == "ER iOS Tweaks", "repo name stays ASCII")
-    check(len(repo.get("packages", [])) == 13, "repo.json lists 13 packages")
+    check(len(repo.get("packages", [])) == 15, "repo.json lists 15 packages")
     ids = [p["id"] for p in repo.get("packages", [])]
-    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar", "er-no-page-dots", "er-no-camera-swipe", "er-hide-lock-buttons", "er-no-app-library", "er-face-skip", "er-tap-to-lock"], "repo order keeps the first two then the new tweaks")
+    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint", "er-icon-clean", "er-no-home-bar", "er-no-page-dots", "er-no-camera-swipe", "er-hide-lock-buttons", "er-no-app-library", "er-face-skip", "er-tap-to-lock", "er-hide-lock-clock", "er-hide-lock-status"], "repo order keeps the first two then the new tweaks")
     check(not any(i.startswith("er-charge") for i in ids), "overlay packages are gone from repo.json")
 
     for pkg, entry in zip(PACKAGES, repo.get("packages", [])):
@@ -126,6 +126,12 @@ def main():
         if pkg["id"] == "er-no-app-library":
             check("SBRootFolderView" in script and "trailingCustomPageCount" in script, "app library hide uses the proven trailing page count")
             check("every(POLL" in script and "every(0." not in script, "app library hide polls slowly")
+        if pkg["id"] == "er-hide-lock-clock":
+            check("SBFLockScreenDateView" in script and "setTimeAlpha:subtitleAlpha:" in script, "lock clock hide uses the proven date view alpha")
+            check("every(POLL" in script and "every(0." not in script, "lock clock hide polls slowly")
+        if pkg["id"] == "er-hide-lock-status":
+            check("SBDashBoardStatusBarController" in script and "setStatusBarHidden:forReason:" in script, "lock status hide uses the proven status bar controller")
+            check("every(POLL" in script and "every(0." not in script, "lock status hide polls slowly")
         if pkg["id"] == "er-island-ring":
             check("windowScene" in script and "activationState" in script, "island ring rebuilds when the window scene is gone")
         if pkg["id"] == "er-battery-hint":
@@ -156,10 +162,10 @@ def main():
     incident = (ROOT / "docs" / "INCIDENT.md").read_text(encoding="utf-8")
     check(arabic(incident), "incident report is Arabic")
     sums = (ROOT / "dist" / "SHA256SUMS").read_text(encoding="utf-8").strip().splitlines()
-    check(len(sums) == 13, "SHA256SUMS has 13 lines")
+    check(len(sums) == 15, "SHA256SUMS has 15 lines")
     device_test = (ROOT / "docs" / "DEVICE_TEST.md").read_text(encoding="utf-8")
     check(arabic(device_test), "device test checklist is Arabic")
-    check("er-icon-clean" in device_test and "er-no-home-bar" in device_test and "er-face-skip" in device_test and "er-tap-to-lock" in device_test, "device test covers the new packages")
+    check("er-icon-clean" in device_test and "er-no-home-bar" in device_test and "er-face-skip" in device_test and "er-tap-to-lock" in device_test and "er-hide-lock-clock" in device_test and "er-hide-lock-status" in device_test, "device test covers the new packages")
     safety = (ROOT / "docs" / "SAFETY.md").read_text(encoding="utf-8")
     check(arabic(safety), "safety audit is Arabic")
     check("setPref" in safety and "respring" in safety, "safety audit documents the real off switch")

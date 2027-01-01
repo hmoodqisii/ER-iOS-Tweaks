@@ -73,7 +73,7 @@ for (const entry of REPO.packages) {
   const timers = live.map((item) => item.liveTimers().length);
   live[0].setPref("panic", true);
   const quiet = new Set(["er-no-camera-swipe", "er-face-skip"]);
-  record("isolation all thirteen", live[0].liveTimers().length === 0 && live.every((item, idx) => idx === 0 || quiet.has(REPO.packages[idx].id) || item.liveTimers().length > 0),
+  record("isolation all fifteen", live[0].liveTimers().length === 0 && live.every((item, idx) => idx === 0 || quiet.has(REPO.packages[idx].id) || item.liveTimers().length > 0),
     "timers=" + timers.join(","));
 }
 

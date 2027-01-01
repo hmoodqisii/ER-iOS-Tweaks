@@ -1,0 +1,14 @@
+{
+  "id": "er-hide-lock-status",
+  "name": "إخفاء شريط حالة القفل",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يخفي شريط الحالة في شاشة القفل فقط. بعد الفتح يرجع الشريط كما هو.",
+  "section": "شاشة القفل",
+  "prefs": [
+    {"key": "enabled", "title": "أخفِ شريط الحالة في القفل", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع الشريط", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. نفس طريقة CleanLock على iOS 27.0.1: SBDashBoardStatusBarController و setStatusBarHidden:forReason:. الشريط يرجع داخل التطبيقات. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

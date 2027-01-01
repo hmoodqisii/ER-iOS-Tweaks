@@ -133,6 +133,26 @@
    "section": "الشاشة الرئيسية",
    "file": "packages/er-tap-to-lock-1.0.0.json",
    "sha256": "8a56ffd6e27d96c7c211b0fd51efd4bf0983f7963a285eab927c64eaaa0f4e11"
+  },
+  {
+   "id": "er-hide-lock-clock",
+   "name": "إخفاء ساعة القفل",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يخفي الوقت أو التاريخ في شاشة القفل. ساعة شريط الحالة ما تتغير.",
+   "section": "شاشة القفل",
+   "file": "packages/er-hide-lock-clock-1.0.0.json",
+   "sha256": "b74c30b65aba8b74dff3026f92cf331b1d866b1fb0bb61e4d2e8793311f0903c"
+  },
+  {
+   "id": "er-hide-lock-status",
+   "name": "إخفاء شريط حالة القفل",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يخفي شريط الحالة في شاشة القفل فقط. بعد الفتح يرجع الشريط كما هو.",
+   "section": "شاشة القفل",
+   "file": "packages/er-hide-lock-status-1.0.0.json",
+   "sha256": "b226bb04bbaa28d5abaf2841c24f1121bad7bbb6dee79d1449c11622414d3e5d"
   }
  ]
 }
