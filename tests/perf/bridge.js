@@ -122,6 +122,7 @@ function createBridge(options = {}) {
     "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
     "setIconLabelAlpha:", "iconLabelAlpha", "accessoryView",
     "setHidden:forReason:withAnimationSettings:",
+    "respondsToSelector:",
     "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
     "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
     "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
@@ -363,6 +364,7 @@ function createBridge(options = {}) {
       if (t._badge) return wrap(t._badge);
       return null;
     }
+    if (s === "respondsToSelector:") return true;
     if (s === "setHidden:forReason:withAnimationSettings:") {
       t._hidden = !!a[0];
       t._hideReason = a[1];

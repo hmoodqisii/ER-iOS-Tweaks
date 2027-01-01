@@ -6,23 +6,23 @@
   {
    "id": "er-power-saver",
    "name": "موفر الطاقة (ER Power Saver)",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "ER iOS Tweaks",
    "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
    "section": "الأدوات",
-   "file": "packages/er-power-saver-1.0.3.json",
-   "sha256": "72f5390e2632c2d410826d0eca5cc53eb7b5bcc9993fb62ba0d68352159e95c9",
+   "file": "packages/er-power-saver-1.0.4.json",
+   "sha256": "e0d272506b7208ff561572122cb881a2357fdf58db7100124940be3e28493a10",
    "icon": "icons/er-power-saver.png"
   },
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.5.json",
-   "sha256": "3c97f1201aa9fbc1ce5cf5333be837035b70f7e2046d4390b8b3450d9de61181"
+   "file": "packages/er-island-ring-1.0.6.json",
+   "sha256": "435f2a254bb0236f538b513c787338b2ed52fafd3cc848d854ab977376561eb4"
   },
   {
    "id": "er-net-speed",
@@ -57,22 +57,22 @@
   {
    "id": "er-icon-clean",
    "name": "تنظيف الأيقونات",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-icon-clean-1.0.1.json",
-   "sha256": "e9b47487a59205915bd10d4c1dd0e2ddaca669395af2abcf05bfffb2f924c8e3"
+   "file": "packages/er-icon-clean-1.0.2.json",
+   "sha256": "c282229358744c6baf4f9ec84a21fd36eb140d083f9a6f61998f6067f145c09d"
   },
   {
    "id": "er-no-home-bar",
    "name": "إخفاء شريط الهوم",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-no-home-bar-1.0.1.json",
-   "sha256": "03f76ec88c5f739d16bd4cf6ac052ece9c034c7cc703e4504fec18a2aa52fade"
+   "file": "packages/er-no-home-bar-1.0.2.json",
+   "sha256": "c2051d31f7e5f96452e963b8c288a4ab5654c63965a01223dc3e4ee90107d085"
   }
  ]
 }

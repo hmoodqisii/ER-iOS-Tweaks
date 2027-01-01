@@ -37,6 +37,7 @@ function hideGrabber(bar, hide) {
         bar.call("setHidden:forReason:withAnimationSettings:", hide, REASON, null);
         return true;
     } catch (e) {
+        log("[" + NAME + "] setHidden:forReason غير موجود " + String(e));
         try { bar.setHidden_(hide); return true; } catch (e2) { return false; }
     }
 }

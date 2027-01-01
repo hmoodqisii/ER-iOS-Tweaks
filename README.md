@@ -1,13 +1,13 @@
 # تعديلات ER للآيفون
 
 مصدر **jinsb** فيه:
-- `er-power-saver` موفر الطاقة، إصدار 1.0.3
-- `er-island-ring` حلقة الجزيرة، إصدار 1.0.5
+- `er-power-saver` موفر الطاقة، إصدار 1.0.4
+- `er-island-ring` حلقة الجزيرة، إصدار 1.0.6
 - `er-net-speed` سرعة الشبكة، إصدار 1.0.1
 - `er-status-date` تاريخ الساعة، إصدار 1.0.2
 - `er-battery-hint` نسبة البطارية، إصدار 1.0.1
-- `er-icon-clean` تنظيف الأيقونات، إصدار 1.0.1
-- `er-no-home-bar` إخفاء شريط الهوم، إصدار 1.0.1
+- `er-icon-clean` تنظيف الأيقونات، إصدار 1.0.2
+- `er-no-home-bar` إخفاء شريط الهوم، إصدار 1.0.2
 
 حزم الحيوانات والزخرفة القديمة انشالت من المصدر. حذفها من المصدر **ما يحذفها من الجوال**. طفّها أو احذفها من jinsb، بعدين Inject أو respring.
 
@@ -32,6 +32,8 @@
 فحص الجهاز في 5 دقائق: [docs/DEVICE_TEST.md](docs/DEVICE_TEST.md).
 
 تدقيق السلامة: [docs/SAFETY.md](docs/SAFETY.md).
+
+دليل الأسماء: [docs/EVIDENCE.md](docs/EVIDENCE.md).
 
 بلاغ تحضير القهوة في [docs/INCIDENT.md](docs/INCIDENT.md).
 

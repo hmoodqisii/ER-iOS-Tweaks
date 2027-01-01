@@ -235,6 +235,17 @@ function applyWallpaperFlags(on) {
     let list = findViews("SBFWallpaperView");
     if (!list.length) list = walkMatch(function (name) { return name.indexOf("Wallpaper") !== -1 && name.indexOf("Effect") === -1; });
     stats.wallpaperViews = list.length;
+    if (list.length && !logged.wallSel) {
+        logged.wallSel = true;
+        const sels = ["setParallaxEnabled:", "setContinuousColorSamplingEnabled:", "setGeneratesBlurredImages:", "setWallpaperAnimationEnabled:"];
+        const found = [];
+        for (let s = 0; s < sels.length; s++) {
+            let ok = "غير معروف";
+            try { ok = list[0].call("respondsToSelector:", sels[s]) ? "نعم" : "لا"; } catch (e) {}
+            found.push(sels[s] + "=" + ok);
+        }
+        logMsg("خلفية selectors", found.join(" "));
+    }
     for (let i = 0; i < list.length; i++) {
         const view = list[i];
         if (want("wallpaperParallax") && on) {

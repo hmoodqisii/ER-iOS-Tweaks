@@ -113,15 +113,29 @@ function batteryLevel() {
         return level < 0 ? 0 : Math.min(1, level);
     } catch (e) { return 0; }
 }
-function musicOn() {
+function probeMedia() {
     try {
         const media = cls("SBMediaController");
         if (!media) {
             logOnce("media-missing", "ما لقيت SBMediaController");
-            return false;
+            return null;
         }
-        return !!media.sharedInstance().isPlaying();
-    } catch (e) { logOnce("media", String(e)); return false; }
+        const inst = media.sharedInstance();
+        let plays = "غير معروف";
+        try {
+            plays = inst.call("respondsToSelector:", "isPlaying") ? "نعم" : "لا";
+        } catch (e) { plays = "غير معروف"; }
+        logOnce("media-probe", "SBMediaController sharedInstance=نعم isPlaying=" + plays);
+        return plays === "لا" ? null : inst;
+    } catch (e) {
+        logOnce("media", String(e));
+        return null;
+    }
+}
+function musicOn() {
+    const inst = probeMedia();
+    if (!inst) return false;
+    try { return !!inst.isPlaying(); } catch (e) { logOnce("media-play", String(e)); return false; }
 }
 function screen() {
     return { w: Number(device.width) || 390, h: Number(device.height) || 844 };
@@ -588,4 +602,5 @@ onSwitch(function (on) {
 sync();
 if (live()) armPoll();
 else stopWatch();
+probeMedia();
 log("[" + NAME + "] جاهز");

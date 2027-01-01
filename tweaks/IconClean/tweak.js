@@ -70,7 +70,10 @@ function apply() {
         if (current === null || Math.abs(current - (live() ? scale : 1)) > 0.01) setLabel(icon, live() ? scale : 1);
         labels++;
         let badge = null;
-        try { badge = icon.accessoryView(); } catch (e) { badge = null; }
+        try { badge = icon.accessoryView(); } catch (e) {
+            badge = null;
+            if (!logged) log("[" + NAME + "] accessoryView غير موجود " + String(e));
+        }
         if (!badge) continue;
         rememberBadge(badge);
         try {

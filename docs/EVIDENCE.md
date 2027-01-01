@@ -1,0 +1,39 @@
+# دليل الأسماء غير المجربة على جهازنا
+
+سلوك الحزم على آيفون Air مو مجرب في هالجولة. الجدول يفرّق بين دليل وجود الاسم ودليل إنه اشتغل على جهازنا.
+
+التصنيف:
+- مثبت: الاسم موجود في رموز iOS 27.0، أو في مصدر jinsb الذي يستهدف iOS 27، أو ظهر في سجل جهازنا.
+- مرجح: موجود في هيدر iOS 26، أو في تعديل مجتمعي قال إنه جربه على iOS 27.0.1.
+- غير معروف: ما لقيت هيدر iOS 26 أو 27 للطريقة. الحزمة تسجّل الفحص وقت التشغيل.
+
+Limneos فيه هيدر iOS 27، والصفحة طلبت تحقق Cloudflare فما قدرت أقرأ محتوى الهيدر من هنا.
+
+| الاسم | الحكم | الدليل |
+|---|---|---|
+| `SBIconView` | مثبت | سجل جهازنا: `أيقونات=168`. و[SpringBoardHome.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoardHome.framework/SpringBoardHome.tbd) |
+| `setIconLabelAlpha:` | مثبت | [LabelFade في jinsb](https://github.com/34306/jinsb/blob/main/source/tweaks/LabelFade/tweak.js). والهيدر [SBIconView.h في iOS 26](https://github.com/qingralf/iOS26-Runtime-Headers/blob/master/PrivateFrameworks/SpringBoardHome.framework/SBIconView.h) فيه `setIconLabelAlpha:` |
+| `SBIconView.accessoryView` | مرجح | نفس هيدر iOS 26 فيه المتغير `_accessoryView`، وما ظهر فيه سطر `- accessoryView`. [dotto+](https://github.com/Jond-ie/jinsb-repo/blob/main/tweaks/DottoPlus/tweak.js) يستدعيها وقال إنه جربها على iOS 27.0.1. إذا فشلت، السجل يكتب `accessoryView غير موجود` |
+| `SBIconBadgeView` | مثبت | [SpringBoardHome.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoardHome.framework/SpringBoardHome.tbd) |
+| `STUIStatusBarStringView` | مثبت | [SystemStatusUI.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SystemStatusUI.framework/SystemStatusUI.tbd). و[2nd في jinsb](https://github.com/34306/jinsb/blob/main/tweak_sources/2nd/Tweak.x) يعدّل هذا العرض |
+| `setText:` على عرض الساعة | مثبت | [STUIStatusBarStringView.h في iOS 26](https://github.com/qingralf/iOS26-Runtime-Headers/blob/master/PrivateFrameworks/SystemStatusUI.framework/STUIStatusBarStringView.h) فيه `setText:`. و2nd يعلّق `setText:` |
+| `setAttributedText:` على عرض الساعة | مثبت | [2nd](https://github.com/34306/jinsb/blob/main/tweak_sources/2nd/Tweak.x) يقول إن iOS 27.1 صار يضبط الساعة بـ `setAttributedText:` |
+| `SBHomeGrabberView` | مثبت | [SpringBoard.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoard.framework/SpringBoard.tbd) |
+| `setHidden:forReason:withAnimationSettings:` | مرجح | [No Home Bar](https://github.com/Jond-ie/jinsb-repo/blob/main/tweaks/NoHomeBar/tweak.js) يستدعيها وقال إنه جربها على iOS 27.0.1. ملف الرموز ما يصدّر المحددات. إذا فشلت، السجل يكتب ذلك ويرجع لـ `setHidden:` |
+| `CSHomeAffordanceView` | مثبت | [CoverSheet.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/CoverSheet.framework/CoverSheet.tbd) |
+| `_SBGainMapView` | مثبت | [SpringBoard.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoard.framework/SpringBoard.tbd). وجود العرض على الشاشة وقت التشغيل مو مجرب. إذا ما انلقى، الحلقة تستخدم مقاس الشاشة وتكتب `ما لقيت عرض الجزيرة` |
+| `_SBSystemApertureMagiciansCurtainView` | مثبت | نفس ملف رموز SpringBoard في iOS 27.0 |
+| `SBMediaController` | مثبت | نفس ملف رموز SpringBoard في iOS 27.0 فيه اسم الصنف |
+| `SBMediaController.sharedInstance` | غير معروف | ما قدرت أقرأ هيدر الصنف. عند التشغيل السجل يكتب `sharedInstance=نعم` أو الخطأ |
+| `SBMediaController.isPlaying` | غير معروف | ملف الرموز فيه `_isPlayingAudio` على `SBApplication`، مو `isPlaying` على `SBMediaController`. عند التشغيل السجل يكتب `isPlaying=نعم` أو `لا` أو `غير معروف` |
+| `traffic()` | مثبت | [resident.js سطر 467](https://github.com/34306/jinsb/blob/main/jinsb/resident.js) ينفّذها داخل SpringBoard. و[Script.m](https://github.com/34306/jinsb/blob/main/jinsb/Script.m) يعرّض `traffic()`. استدعاء حزمتنا على الجهاز مو مجرب. إذا فشلت، السجل يكتب `traffic غير موجودة` |
+| `SBFWallpaperView` | مثبت | [SpringBoardFoundation.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoardFoundation.framework/SpringBoardFoundation.tbd). سجل جهازنا السابق كتب `خلفيات=0`، فالاسم موجود والصنف ما انلقى بالبحث المباشر |
+| `setParallaxEnabled:` وأخواتها | مرجح | [PBUIWallpaperView.h في iOS 26](https://github.com/qingralf/iOS26-Runtime-Headers/blob/master/PrivateFrameworks/PaperBoardUI.framework/PBUIWallpaperView.h) فيه `setParallaxEnabled:` و`setContinuousColorSamplingEnabled:` و`setGeneratesBlurredImages:` و`setWallpaperAnimationEnabled:`. و[SBFWallpaperView.h](https://github.com/qingralf/iOS26-Runtime-Headers/blob/master/PrivateFrameworks/SpringBoardFoundation.framework/SBFWallpaperView.h) يقول إن الصنف يرث `PBUIWallpaperView`. رموز iOS 27 فيها `PBUIWallpaperView` بدون المحددات. عند التشغيل السجل يكتب `خلفية selectors` |
+| `SBFloatingDockPlatterView` | مثبت | SpringBoardHome.tbd في iOS 27.0. و[ClearDock](https://github.com/34306/jinsb/blob/main/source/tweaks/ClearDock/tweak.js) يبحث عنه. سجل جهازنا كتب `دوك=0` |
+| `sbh_hasGlass` و`sbh_removeGlass` و`sbh_applyDockGlass` | مثبت | ClearDock في مصدر jinsb يستدعي الثلاث. هيدر iOS 26 للدوك ما ذكرها، لأنها غالباً إضافة على `UIView` |
+| `SBHomeScreenWindow` و`SBCoverSheetWindow` | مثبت | SpringBoard.tbd في iOS 27.0 |
+| `CSCoverSheetView` | مثبت | ظهر في شجرة جهازنا، وانشال الاعتماد عليه. وCoverSheet.tbd في iOS 27.0 |
+| `UIDevice.batteryLevel` و`batteryState` | مثبت | واجهة UIKit العامة |
+| `NSProcessInfo.isLowPowerModeEnabled` | مثبت | واجهة Foundation العامة |
+
+سجل واحد يكفي للأسماء غير المعروفة: سطر `SBMediaController` من حلقة الجزيرة، وسطر `خلفية selectors` من موفر الطاقة، وأي سطر `accessoryView غير موجود` أو `setHidden:forReason غير موجود`.

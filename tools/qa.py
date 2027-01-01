@@ -140,6 +140,10 @@ def main():
     check(arabic(safety), "safety audit is Arabic")
     check("setPref" in safety and "respring" in safety, "safety audit documents the real off switch")
     check("addMotionEffect" in safety and "HOST_H" in safety, "safety audit records the hook and window fixes")
+    evidence = (ROOT / "docs" / "EVIDENCE.md").read_text(encoding="utf-8")
+    check(arabic(evidence), "evidence table is Arabic")
+    check("مثبت" in evidence and "مرجح" in evidence and "غير معروف" in evidence, "evidence table uses the three grades")
+    check("SBMediaController.isPlaying" in evidence and "traffic()" in evidence, "evidence table covers media playback and traffic")
     print(f"\n{len(passed)} passed, {len(failures)} failed")
     return 1 if failures else 0
 
