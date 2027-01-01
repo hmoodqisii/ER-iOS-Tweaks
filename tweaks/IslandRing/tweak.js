@@ -50,16 +50,36 @@ function lowPower() {
     try { return !!cls("NSProcessInfo").processInfo().isLowPowerModeEnabled(); }
     catch (e) { logOnce("power", String(e)); return false; }
 }
-function locked() {
+function listOf(value) {
+    if (!value) return [];
+    if (Array.isArray(value)) return value;
     try {
-        const list = views("CSCoverSheetView") || [];
-        for (let i = 0; i < list.length; i++) {
-            let hidden = false;
-            try { hidden = !!list[i].isHidden(); } catch (e) { hidden = false; }
-            if (!hidden) return true;
-        }
-        return false;
-    } catch (e) { return false; }
+        const n = Number(value.count());
+        const out = [];
+        for (let i = 0; i < n && i < 512; i++) out.push(value.objectAtIndex_(i));
+        return out;
+    } catch (e) { return []; }
+}
+function className(obj) {
+    try { return String(obj.class()); } catch (e) {}
+    try { return String(obj.className()); } catch (e) {}
+    return "";
+}
+function dumpHierarchy() {
+    if (!boolPref("diag") || logged.hierarchy) return;
+    logged.hierarchy = true;
+    const names = [];
+    function walk(view, depth) {
+        if (!view || depth > 4 || names.length >= 80) return;
+        const name = className(view);
+        if (name && names.indexOf(name) === -1) names.push(name);
+        const kids = listOf((function () { try { return view.subviews(); } catch (e) { return []; } })());
+        for (let i = 0; i < kids.length; i++) walk(kids[i], depth + 1);
+    }
+    let wins = [];
+    try { wins = views("UIWindow") || []; } catch (e) { log("[" + NAME + "] تشخيص النوافذ " + String(e)); }
+    for (let i = 0; i < wins.length; i++) walk(wins[i], 0);
+    log("[" + NAME + "] تشخيص الأصناف=" + names.join(","));
 }
 function holdBattery() {
     if (batteryHeld) return;
@@ -173,7 +193,6 @@ function chargePalette() {
 function hideReason() {
     if (!userOn()) return "التفعيل مطفي";
     if (lowPower()) return "توفير الطاقة";
-    if (locked()) return "شاشة القفل";
     const when = strPref("when", "دائماً");
     if (when === "شحن" && !charging()) return "مو على الشاحن";
     if (when === "موسيقى" && !musicOn()) return "ما فيه موسيقى";
@@ -466,6 +485,7 @@ function buildRing() {
     }
 }
 function sync() {
+    dumpHierarchy();
     removeRing();
     const reason = hideReason();
     if (reason) {

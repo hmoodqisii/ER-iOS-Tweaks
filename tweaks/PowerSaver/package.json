@@ -1,7 +1,7 @@
 {
   "id": "er-power-saver",
   "name": "موفر الطاقة (ER Power Saver)",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "ER iOS Tweaks",
   "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
   "section": "الأدوات",
@@ -10,14 +10,14 @@
     {"key": "resumeAfterInject", "title": "طبّق بعد Inject أو respring", "kind": "switch", "default": false},
     {"key": "panic", "title": "طوارئ — رجّع كل شي الحين", "kind": "switch", "default": false},
     {"key": "recommended", "title": "الإعداد المقترح", "kind": "switch", "default": true},
-    {"kind": "note", "title": "الإعداد المقترح يشغّل المجموعة الآمنة. كل مفتاح يغيّر العروض الموجودة الحين، مو الخطاف لحاله. السجل يكتب عدد الخلفيات والأيقونات والدوك."},
+    {"key": "diag", "title": "سجّل أسماء العروض مرة واحدة", "kind": "switch", "default": false},
+    {"kind": "note", "title": "الإعداد المقترح يوقف ميل الخلفية وتوليد الضباب وقراءة الألوان وزجاج الدوك. البحث يمشي على شجرة النوافذ إذا الاسم المباشر ما لقى شي. السجل يكتب الأصناف اللي لقاها والأعداد."},
     {"key": "wallpaperParallax", "title": "أوقف حركة الخلفية", "kind": "switch", "default": false},
-    {"key": "iconParallax", "title": "أوقف ميل الأيقونات", "kind": "switch", "default": false},
     {"key": "wallpaperBlur", "title": "أوقف توليد ضباب الخلفية", "kind": "switch", "default": false},
     {"key": "colorSampling", "title": "أوقف قراءة ألوان الخلفية المستمرة", "kind": "switch", "default": false},
     {"key": "dockGlass", "title": "أزل زجاج الدوك", "kind": "switch", "default": false},
     {"key": "wallpaperAnim", "title": "جمّد حركة الخلفية الحية", "kind": "switch", "default": false},
     {"key": "dockShadow", "title": "أخفِ ظل الدوك", "kind": "switch", "default": false},
-    {"kind": "note", "title": "كيف تتأكد: أمِل الجهاز، الخلفية والأيقونات ما تميل إذا المفتاح شغال. زجاج الدوك يختفي ويصير أوضح. ظل الدوك يختفي. إيقاف التوليد والقراءة والتجميد شغل داخلي، والسجل يعدّه. مفاتيح ضباب المجلد والأيقونات والمبدل والإشعارات انشالت لأن أسماء عروضها ما ثبتت على iOS 27. التفعيل مطفي من البداية. إذا شغّلته يطبّق بعد الحقن. الطوارئ ترجع القيم. معدل التحديث ما يتغير."}
+    {"kind": "note", "title": "كيف تتأكد: أمِل الجهاز، الخلفية ما تميل. زجاج الدوك يختفي. ظل الدوك يختفي. ميل الأيقونات انشال لأن المشي على 168 أيقونة ما غيّر شي في سجل الجهاز. التفعيل مطفي من البداية. الطوارئ ترجع القيم. معدل التحديث ما يتغير."}
   ]
 }

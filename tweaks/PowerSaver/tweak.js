@@ -7,7 +7,6 @@ const NAME = "موفر الطاقة";
 const POLL = 5;
 const RECOMMENDED = {
     wallpaperParallax: true,
-    iconParallax: true,
     wallpaperBlur: true,
     colorSampling: true,
     dockGlass: true
@@ -64,11 +63,63 @@ function want(key) {
     if (boolPref(key)) return true;
     return boolPref("recommended") && RECOMMENDED[key] === true;
 }
+function listOf(value) {
+    if (!value) return [];
+    if (Array.isArray(value)) return value;
+    try {
+        const n = Number(value.count());
+        const out = [];
+        for (let i = 0; i < n && i < 512; i++) out.push(value.objectAtIndex_(i));
+        return out;
+    } catch (e) { return []; }
+}
 function findViews(name) {
-    try { return views(name) || []; } catch (e) {
+    try { return listOf(views(name)); } catch (e) {
         logOnce("views-" + name, "views " + name + " " + String(e));
         return [];
     }
+}
+function windowList() {
+    const out = [];
+    const names = ["UIWindow", "SBHomeScreenWindow", "SBCoverSheetWindow"];
+    for (let n = 0; n < names.length; n++) {
+        const list = findViews(names[n]);
+        for (let i = 0; i < list.length; i++) if (out.indexOf(list[i]) === -1) out.push(list[i]);
+    }
+    return out;
+}
+function walkMatch(test) {
+    const found = [];
+    const seen = [];
+    function walk(view, depth) {
+        if (!view || depth > 12 || found.length >= 64) return;
+        if (seen.indexOf(view) !== -1) return;
+        seen.push(view);
+        const name = className(view);
+        if (name && test(name, view)) found.push(view);
+        const kids = listOf((function () { try { return view.subviews(); } catch (e) { return []; } })());
+        for (let i = 0; i < kids.length; i++) walk(kids[i], depth + 1);
+    }
+    const wins = windowList();
+    for (let i = 0; i < wins.length; i++) walk(wins[i], 0);
+    return found;
+}
+function dumpHierarchy() {
+    if (logged.hierarchy) return;
+    logged.hierarchy = true;
+    const names = [];
+    function walk(view, depth) {
+        if (!view || depth > 5 || names.length >= 100) return;
+        const name = className(view);
+        if (name && names.indexOf(name) === -1) names.push(name);
+        const kids = listOf((function () { try { return view.subviews(); } catch (e) { return []; } })());
+        for (let i = 0; i < kids.length; i++) walk(kids[i], depth + 1);
+    }
+    const wins = windowList();
+    for (let i = 0; i < wins.length; i++) walk(wins[i], 0);
+    const interesting = names.filter(function (n) { return /Wallpaper|Dock|Platter|Glass|IconView/i.test(n); });
+    logMsg("أصناف", interesting.join(",") || "لا شيء", "نوافذ=" + wins.length);
+    if (boolPref("diag")) logMsg("تشخيص", names.join(","));
 }
 function className(obj) {
     if (!obj) return "";
@@ -124,11 +175,11 @@ function reportStats(reason) {
 function stripMotion(view) {
     if (!view) return;
     let effects = null;
-    try { effects = view.motionEffects(); } catch (e) {
+    try { effects = listOf(view.motionEffects()); } catch (e) {
         logOnce("motionEffects", "motionEffects " + String(e));
         return;
     }
-    if (!effects || !effects.length) return;
+    if (!effects.length) return;
     const saved = [];
     for (let i = 0; i < effects.length; i++) {
         const effect = effects[i];
@@ -181,7 +232,8 @@ function restoreHidden() {
 }
 
 function applyWallpaperFlags(on) {
-    const list = findViews("SBFWallpaperView");
+    let list = findViews("SBFWallpaperView");
+    if (!list.length) list = walkMatch(function (name) { return name.indexOf("Wallpaper") !== -1 && name.indexOf("Effect") === -1; });
     stats.wallpaperViews = list.length;
     for (let i = 0; i < list.length; i++) {
         const view = list[i];
@@ -269,12 +321,11 @@ function restoreWallpaperFlags() {
 function applyIcons(on) {
     const list = findViews("SBIconView");
     stats.iconViews = list.length;
-    if (!on || !want("iconParallax")) return;
-    for (let i = 0; i < list.length; i++) stripMotion(list[i]);
 }
 
 function applyDock(on) {
-    const platters = findViews("SBFloatingDockPlatterView");
+    let platters = findViews("SBFloatingDockPlatterView");
+    if (!platters.length) platters = walkMatch(function (name) { return name.indexOf("Dock") !== -1 || name.indexOf("Platter") !== -1; });
     stats.dockViews = platters.length;
     for (let i = 0; i < platters.length; i++) {
         const platter = platters[i];
@@ -290,9 +341,7 @@ function applyDock(on) {
             } catch (e) { logOnce("dockGlass", "dock glass " + String(e)); }
         }
         if (want("dockShadow") && on) {
-            let kids = null;
-            try { kids = platter.subviews(); } catch (_) { kids = null; }
-            if (!kids) continue;
+            const kids = listOf((function () { try { return platter.subviews(); } catch (e) { return []; } })());
             for (let k = 0; k < kids.length; k++) {
                 if (className(kids[k]) !== "UIImageView") continue;
                 hideView(kids[k]);
@@ -327,6 +376,7 @@ function applyAll(reason) {
             restoreAll(reason || "idle");
             return;
         }
+        dumpHierarchy();
         resetStats();
         applyWallpaperFlags(true);
         applyIcons(true);
@@ -357,14 +407,10 @@ function installHooks() {
     try {
         hook("UIView", "addMotionEffect:", function (self, orig, effect) {
             try {
-                if (live() && (want("wallpaperParallax") || want("iconParallax"))) {
+                if (live() && want("wallpaperParallax")) {
                     const host = className(self);
                     const kind = className(effect);
-                    const wallpaper = host.indexOf("Wallpaper") !== -1;
-                    const icon = host.indexOf("Icon") !== -1;
-                    if ((wallpaper && want("wallpaperParallax")) || (icon && want("iconParallax"))) {
-                        if (kind.indexOf("MotionEffect") !== -1) return;
-                    }
+                    if (host.indexOf("Wallpaper") !== -1 && kind.indexOf("MotionEffect") !== -1) return;
                 }
             } catch (e) { logOnce("hookMotion", String(e)); }
             return orig(effect);

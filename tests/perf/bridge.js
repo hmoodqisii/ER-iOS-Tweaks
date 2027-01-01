@@ -427,6 +427,7 @@ function createBridge(options = {}) {
     const home = makeObj("SBHomeScreenWindow");
     home._frame = [0, 0, state.device.width, state.device.height];
     state.views.push(home);
+    state.homeWindow = home.__raw || home;
     const island = makeObj("_SBGainMapView");
     const islandW = 125.33;
     island._frame = [(state.device.width - islandW) / 2, 20, islandW, 36.67];
@@ -441,6 +442,10 @@ function createBridge(options = {}) {
     wallRaw._sample = true;
     wallRaw._blurGen = true;
     wallRaw._motion = [makeObj("UIInterpolatingMotionEffect").__raw];
+    if (state.homeWindow) {
+      wallRaw._superview = state.homeWindow;
+      state.homeWindow._subs.push(wallRaw);
+    }
     state.views.push(wallRaw);
     for (const view of state.views) {
       const raw = view.__raw || view;
@@ -449,6 +454,10 @@ function createBridge(options = {}) {
       }
       if (raw.__cls === "SBFloatingDockPlatterView") {
         raw._glass = true;
+        if (state.homeWindow && !raw._superview) {
+          raw._superview = state.homeWindow;
+          state.homeWindow._subs.push(raw);
+        }
         const shadow = makeObj("UIImageView").__raw;
         shadow._superview = raw;
         raw._subs.push(shadow);
@@ -549,7 +558,9 @@ function createBridge(options = {}) {
         whenGone: (obj, sel, arg) => { state.gone.push({ obj, sel, arg }); },
         views: (name) => state.views.filter((v) => {
           const raw = v.__raw || v;
-          return raw.__cls === name && !raw._removed;
+          if (raw._removed) return false;
+          if (name === "UIWindow") return /Window$/.test(raw.__cls);
+          return raw.__cls === name;
         }).map((v) => wrap(v.__raw || v)),
         hook: (c, sel, fn) => { state.hooks.push({ c, sel, fn }); return true; },
         cls: (name) => makeObj(name, { __isClass: true }),

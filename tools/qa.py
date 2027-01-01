@@ -47,7 +47,7 @@ def main():
         check(len(data) < 200000, f"{pkg['id']} stays small ({len(data)} bytes)")
         body = json.loads(data)
         check(body.get("id") == pkg["id"], f"{pkg['id']} id")
-        check(body.get("version") == "1.0.1", f"{pkg['id']} version 1.0.1")
+        check(body.get("version") == "1.0.2", f"{pkg['id']} version 1.0.2")
         check(arabic(body.get("name")), f"{pkg['id']} Arabic display name")
         check(arabic(body.get("description")), f"{pkg['id']} Arabic description")
         check(arabic(body.get("section")), f"{pkg['id']} Arabic section")
@@ -61,8 +61,12 @@ def main():
         check("fetch(" not in script and "XMLHttpRequest" not in script, f"{pkg['id']} has no network calls")
         prefs = body.get("prefs") or []
         keys = {p.get("key"): p for p in prefs if p.get("key")}
-        for key in ("enabled", "resumeAfterInject", "panic"):
+        for key in ("resumeAfterInject", "panic"):
             check(key in keys and keys[key].get("default") is False, f"{pkg['id']} {key} defaults off")
+        if pkg["id"] == "er-island-ring":
+            check(keys.get("enabled", {}).get("default") is True, "island ring enabled defaults on")
+        else:
+            check(keys.get("enabled", {}).get("default") is False, f"{pkg['id']} enabled defaults off")
         for pref in prefs:
             title = pref.get("title") or ""
             if title:
@@ -74,6 +78,8 @@ def main():
             check("setUserInteractionEnabled_(false)" in script, "island ring view ignores touches")
             check("initWithWindowScene_" in script and "ظاهرة=" in script, "island ring attaches a scene window and logs visibility")
             check("SBNotificationBannerDestination" not in script, "island ring does not hook the missing banner method")
+            check("CSCoverSheetView" not in script and "شاشة القفل" not in script, "island ring does not gate on the cover sheet")
+            check("diag" in script and "تشخيص" in script, "island ring has a one-time hierarchy dump")
             check("every(0." not in script, "island ring has no sub-second timer")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
@@ -83,6 +89,8 @@ def main():
             check("restoreAll" in script, "power saver restores saved flags")
             check("SBFolderBackgroundView" not in script and "NCNotificationListView" not in script, "power saver dropped unproven blur class names")
             check("setParallaxEnabled_" in script and "sbh_removeGlass" in script, "power saver applies live wallpaper and dock changes")
+            check("walkMatch" in script and "أصناف" in script, "power saver walks the window tree and logs class names")
+            check("iconParallax" not in script, "power saver dropped the icon tilt switch that changed nothing")
             preview = ROOT / "previews" / "er-power-saver-settings.png"
             check(preview.is_file() and preview.stat().st_size > 100, "power saver settings preview")
         src = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")

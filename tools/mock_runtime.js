@@ -51,9 +51,14 @@ for (const entry of repo.packages) {
 
 {
   const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
-  const locked = boot(file, { enabled: true, resumeAfterInject: false }, { locked: true });
-  locked.advance(100);
-  check((locked.state.layers || []).length === 0, "island ring stays off on the lock screen");
+  const unlockedCover = boot(file, { enabled: true, resumeAfterInject: false }, { locked: false });
+  unlockedCover.advance(100);
+  const cover = unlockedCover.state.views.find((v) => (v.__raw || v).__cls === "CSCoverSheetView");
+  if (cover) (cover.__raw || cover)._hidden = false;
+  unlockedCover.setPref("thickness", 5);
+  unlockedCover.advance(50);
+  check((unlockedCover.state.layers || []).length > 0, "island ring stays visible when the cover sheet view is not hidden");
+  check(unlockedCover.state.logs.every((line) => line.indexOf("شاشة القفل") === -1), "island ring does not treat the cover sheet as a lock");
 }
 
 const failed = results.filter((r) => !r.ok);

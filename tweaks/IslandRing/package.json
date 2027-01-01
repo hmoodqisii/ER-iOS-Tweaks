@@ -1,12 +1,12 @@
 {
   "id": "er-island-ring",
   "name": "حلقة الجزيرة",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "author": "ER iOS Tweaks",
   "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
   "section": "الجزيرة",
   "prefs": [
-    {"key": "enabled", "title": "تفعيل حلقة الجزيرة", "kind": "switch", "default": false},
+    {"key": "enabled", "title": "تفعيل حلقة الجزيرة", "kind": "switch", "default": true},
     {"key": "resumeAfterInject", "title": "الظهور بعد الحقن", "kind": "switch", "default": false},
     {"key": "panic", "title": "إيقاف فوري وإزالة الحلقة", "kind": "switch", "default": false},
     {"key": "color", "title": "اللون", "kind": "choice", "default": "أبيض", "options": ["أبيض", "ذهبي", "أخضر", "قوس"]},
@@ -16,6 +16,7 @@
     {"key": "speed", "title": "السرعة", "kind": "slider", "default": 1, "min": 0.4, "max": 2.5, "step": 0.1},
     {"key": "snake", "title": "طول الثعبان", "kind": "slider", "default": 36, "min": 12, "max": 80, "step": 2},
     {"key": "glow", "title": "توهج خفيف", "kind": "switch", "default": true},
-    {"kind": "note", "title": "مطفية من البداية. إذا شغّلت التفعيل تظهر الحلقة بعد الحقن. توفير الطاقة أو شاشة القفل يخفيها. توهج الإشعار انشال لأن طريقة البنر غير موجودة في iOS 27. السجل يكتب النافذة والإطار وعدد الطبقات وهل هي ظاهرة. الأرقام هنا غربية."}
+    {"key": "diag", "title": "سجّل أسماء العروض مرة واحدة", "kind": "switch", "default": false},
+    {"kind": "note", "title": "إذا مفتاح الحزمة شغال تظهر الحلقة، حتى بعد إعادة التثبيت. توفير الطاقة يخفيها. كشف شاشة القفل انشال لأنه كان يخفيها والشاشة مفتوحة. السجل يكتب النافذة والإطار وعدد الطبقات وهل هي ظاهرة. وضع التشخيص يكتب أسماء العروض مرة واحدة. الأرقام هنا غربية."}
   ]
 }
