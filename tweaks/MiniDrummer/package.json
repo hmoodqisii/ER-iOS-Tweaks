@@ -1,7 +1,7 @@
 {
   "id": "er-mini-drummer",
   "name": "Mini Drummer",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "A small camel hits a drum when you tap it. Silent by default.",
   "section": "Pets",

@@ -1,6 +1,6 @@
 # Packages
 
-All 28 research ideas shipped as separate jinsb packages, version `1.0.0`. None were skipped. Closest-safe notes are listed where the original idea asked for something the API cannot do cleanly.
+All 28 research ideas shipped as separate jinsb packages, version `1.0.1`. 1.0.1 changes the shared image loader; see `docs/AUDIT.md`. None were skipped. Closest-safe notes are listed where the original idea asked for something the API cannot do cleanly.
 
 Shared rules: Enable, resume after Inject, and Panic default off. No network. Overlays use a pass-through window. Device behaviour is untested.
 

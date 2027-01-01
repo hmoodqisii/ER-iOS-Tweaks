@@ -27,6 +27,8 @@ node --expose-gc tests/perf/run.js
 | Each package under 1 MB | PASS | largest `er-charge-brew` 27654 bytes |
 | Enable / resume / Panic default off | PASS | `tools/qa.py` |
 | JS syntax, source and built script | PASS | `node --check` |
+| Image loader uses `initWithBase64EncodedString:options:` | PASS | `tools/qa.py`; device result still UNTESTED |
+| Mock bridge rejects `dataWithBase64EncodedString:options:` | PASS | `tools/mock_runtime.js` |
 | Mock idle, Inject wait, Panic, switch off | PASS | `tools/mock_runtime.js` 196 passed, 0 failed |
 | Perf and teardown budgets | PASS | 140 passed, 0 failed; worst tick p95 0.416 ms |
 | Overlay, charging, Island, Dock, lock, tilt, media | UNTESTED | needs iPhone + jinsb |

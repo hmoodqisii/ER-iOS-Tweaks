@@ -1,7 +1,7 @@
 {
   "id": "er-battery-face",
   "name": "Battery Face",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "A small face near the battery that changes with charge. It does not change the battery reading.",
   "section": "Tools",

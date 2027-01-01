@@ -77,9 +77,31 @@ function createBridge(options = {}) {
   const deviceObj = makeObj("UIDevice");
   const motionData = makeObj("CMAccelerometerData");
 
+  const ALLOWED = new Set([
+    "alloc", "init", "initWithFrame:", "initWithWindowScene:role:debugName:", "initWithTarget:action:",
+    "initWithBase64EncodedString:options:", "imageWithData:", "dataWithBase64EncodedString:options:",
+    "sharedApplication", "sharedInstance", "currentDevice", "currentCalendar", "date", "clearColor",
+    "standardUserDefaults", "processInfo", "mainScreen", "windowSceneManager", "embeddedDisplayWindowScene",
+    "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "setName:", "name", "view", "state",
+    "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
+    "setCancelsTouchesInView:", "setDelaysTouchesEnded:", "setBackgroundColor:", "setWindowLevel:",
+    "setTextColor:", "setTextAlignment:", "setFont:", "setImage:", "synchronize", "setEnabled:", "layer",
+    "setBorderWidth:", "setCornerRadius:", "setMasksToBounds:", "superview", "addSubview:", "removeFromSuperview",
+    "addGestureRecognizer:", "locationInView:", "convertRect:toView:", "snapshotViewAfterScreenUpdates:",
+    "component:fromDate:", "setBatteryMonitoringEnabled:", "isBatteryMonitoringEnabled", "batteryLevel",
+    "batteryState", "thermalState", "isPlaying", "startAccelerometerUpdates", "stopAccelerometerUpdates",
+    "accelerometerData", "acceleration", "objectForKey:", "setObject:forKey:", "removeObjectForKey:",
+    "colorWithRed:green:blue:alpha:", "boldSystemFontOfSize:", "systemFontOfSize:", "bounds",
+  ]);
+
   function send(t, sel, a) {
     state.bridgeCalls++;
-    const s = String(sel).replace(/_/g, ":");
+    const raw = String(sel);
+    const s = raw.includes(":") ? raw : raw.replace(/_/g, ":");
+    if (s === "dataWithBase64EncodedString:options:") {
+      throw new Error("no method dataWithBase64EncodedString_options:");
+    }
+    if (!ALLOWED.has(s)) throw new Error("no method " + s);
     if (s === "alloc") return makeObj(t.__cls);
     if (
       s === "sharedApplication" || s === "sharedInstance" || s === "currentDevice" ||
@@ -165,9 +187,10 @@ function createBridge(options = {}) {
       state.views.push(snap.__raw || snap);
       return snap;
     }
-    if (s.startsWith("dataWithBase64EncodedString")) {
+    if (s === "initWithBase64EncodedString:options:") {
       state.imageDecodes++;
-      return makeObj("NSData", { _b64: a[0] });
+      t._b64 = a[0];
+      return wrap(t);
     }
     if (s.startsWith("imageWithData")) return makeObj("UIImage", { _data: a[0] });
     if (s.startsWith("component:fromDate") || s.startsWith("component")) return state.hour;
@@ -186,7 +209,7 @@ function createBridge(options = {}) {
     if (s.startsWith("colorWithRed:green:blue:alpha")) return makeObj("UIColor");
     if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
     if (s === "bounds") return [0, 0, state.device.width, state.device.height];
-    return makeObj("ret");
+    throw new Error("no method " + s);
   }
 
   function seedHome() {

@@ -1,7 +1,7 @@
 {
   "id": "er-pixel-snake",
   "name": "Pixel Snake",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "A small snake board with direction buttons. It stays inside its panel.",
   "section": "Games",

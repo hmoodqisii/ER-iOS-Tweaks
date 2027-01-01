@@ -38,6 +38,7 @@ for (const entry of repo.packages) {
   const live = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
   live.advance(400);
   check(live.liveTimers().length > 0, entry.id + " runs a timer after enable + resume");
+  check(!live.state.logs.some((line) => line.includes("dataWithBase64EncodedString")), entry.id + " did not hit the unsupported NSData class method");
   live.setPref("panic", true);
   check(live.liveTimers().length === 0, entry.id + " panic stops timers");
   check(live.attachedOverlay().length === 0, entry.id + " panic removes overlay views");
@@ -46,6 +47,21 @@ for (const entry of repo.packages) {
   switched.advance(200);
   switched.setSwitch(false);
   check(switched.liveTimers().length === 0, entry.id + " switch off stops timers");
+}
+
+{
+  const bridge = createBridge();
+  const extras = bridge.contextExtras();
+  let rejected = false;
+  try {
+    extras.cls("NSData").dataWithBase64EncodedString_options_("aaaa", 0);
+  } catch (e) {
+    rejected = String(e).includes("no method dataWithBase64EncodedString_options:");
+  }
+  check(rejected, "mock bridge rejects NSData dataWithBase64EncodedString:options:");
+  const data = extras.cls("NSData").alloc().initWithBase64EncodedString_options_("aaaa", 0);
+  const image = extras.cls("UIImage").imageWithData_(data);
+  check(!!data && !!image && bridge.state.imageDecodes === 1, "mock bridge accepts alloc/initWithBase64EncodedString:options: then imageWithData:");
 }
 
 const failed = results.filter((r) => !r.ok);

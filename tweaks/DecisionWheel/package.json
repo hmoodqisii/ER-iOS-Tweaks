@@ -1,7 +1,7 @@
 {
   "id": "er-decision-wheel",
   "name": "Decision Wheel",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "A small wheel picks one of your comma-separated options.",
   "section": "Tools",

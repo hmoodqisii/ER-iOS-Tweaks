@@ -54,6 +54,8 @@ def main():
         check("ER.start" in script, f"{pkg['id']} starts through ER runtime")
         check("full stop" in script or "fullStopNow" in script, f"{pkg['id']} has a stop path")
         check("fetch(" not in script and "XMLHttpRequest" not in script, f"{pkg['id']} has no network calls")
+        check("dataWithBase64EncodedString_options_" not in script, f"{pkg['id']} does not use the NSData class method that jinsb failed to resolve")
+        check("initWithBase64EncodedString_options_" in script, f"{pkg['id']} loads images with alloc/initWithBase64EncodedString:options:")
         prefs = {p.get("key"): p for p in body.get("prefs", []) if p.get("key")}
         for key in ("enabled", "resumeAfterInject", "panic"):
             check(key in prefs, f"{pkg['id']} pref {key}")

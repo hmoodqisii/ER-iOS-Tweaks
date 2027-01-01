@@ -19,6 +19,7 @@ const ER = (function () {
     let batteryWasOn = null;
     let motion = null;
     let imageCache = {};
+    let imageErrorLogged = false;
     let lastEnabled = false;
     let lastPanic = false;
     let running = false;
@@ -64,10 +65,16 @@ const ER = (function () {
     function imageFromBase64(b64) {
         if (!b64) return null;
         try {
-            const data = cls("NSData").dataWithBase64EncodedString_options_(b64, 0);
+            // jinsb 2.3.2 KeyboardStyle loads pictures this way. The class method
+            // +[NSData dataWithBase64EncodedString:options:] is not resolved on device
+            // (iPhone Air, iOS 27.0.1: "no method dataWithBase64EncodedString_options:").
+            const data = cls("NSData").alloc().initWithBase64EncodedString_options_(b64, 0);
             return data ? cls("UIImage").imageWithData_(data) : null;
         } catch (e) {
-            logMsg("image", String(e));
+            if (!imageErrorLogged) {
+                imageErrorLogged = true;
+                logMsg("image", String(e));
+            }
             return null;
         }
     }
@@ -76,9 +83,9 @@ const ER = (function () {
         if (!pack || !pack.length) return null;
         const i = ((frame || 0) % pack.length + pack.length) % pack.length;
         const key = name + ":" + i;
-        if (imageCache[key]) return imageCache[key];
+        if (Object.prototype.hasOwnProperty.call(imageCache, key)) return imageCache[key];
         const img = imageFromBase64(pack[i]);
-        if (img) imageCache[key] = img;
+        imageCache[key] = img;
         return img;
     }
 

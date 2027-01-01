@@ -1,7 +1,7 @@
 {
   "id": "er-icon-dance",
   "name": "Icon Dance",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "Visible icons bounce for five seconds, then their transforms are restored.",
   "section": "Pranks",
