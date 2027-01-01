@@ -117,6 +117,8 @@ for (const entry of repo.packages) {
   const speed = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-net-speed").file), { enabled: true });
   speed.advance(2100);
   check(speed.state.logs.some((line) => line.indexOf("traffic=نعم") !== -1), "network speed logs that traffic works");
+  const speedRoot = speed.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow" && (v.__raw || v)._root);
+  check(speedRoot.length > 0, "network speed window has a root controller");
   const date = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-status-date").file), { enabled: true });
   date.advance(100);
   check(date.state.logs.some((line) => line.indexOf("ساعات=") !== -1), "status date logs how many clocks it found");
@@ -154,6 +156,17 @@ for (const entry of repo.packages) {
   lost.advance(6000);
   const windowsAfter = lost.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
   check(windowsAfter > windowsBefore, "battery hint rebuilds its window after the scene is gone");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-net-speed").file);
+  const lost = boot(file, { enabled: true });
+  lost.advance(100);
+  if (lost.state.scene) lost.state.scene._activation = -1;
+  const windowsBefore = lost.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  lost.advance(4000);
+  const windowsAfter = lost.state.views.filter((v) => (v.__raw || v).__cls === "UIWindow").length;
+  check(windowsAfter > windowsBefore, "network speed rebuilds its window after the scene is gone");
 }
 
 {

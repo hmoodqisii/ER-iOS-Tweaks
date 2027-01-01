@@ -1,7 +1,7 @@
 {
   "id": "er-face-skip",
   "name": "فتح الوجه بدون سحب",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "بعد نجاح Face ID يفتح الجهاز بدون السحب للأعلى. شاشة القفل تبقى إذا فيه إشعارات.",
   "section": "شاشة القفل",

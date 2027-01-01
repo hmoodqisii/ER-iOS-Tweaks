@@ -34,7 +34,7 @@ function stayReason(manager) {
 function sync() {
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] SBLockScreenManager=" + (cls("SBLockScreenManager") ? "نعم" : "لا") + " تفعيل=" + (live() ? "نعم" : "لا"));
+        log("[" + NAME + "] تفعيل=" + (live() ? "نعم" : "لا") + " SBLockScreenManager=" + (cls("SBLockScreenManager") ? "نعم" : "لا") + " سبب=" + (live() ? "الخطاف جاهز" : "التفعيل مطفي"));
     }
     if (!live()) log("[" + NAME + "] ظاهرة=لا سبب=التفعيل مطفي");
 }

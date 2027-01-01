@@ -1,0 +1,33 @@
+{
+ "id": "er-no-app-library",
+ "name": "إخفاء مكتبة التطبيقات",
+ "version": "1.0.1",
+ "author": "ER iOS Tweaks",
+ "description": "توقف الشاشة الرئيسية عند آخر صفحة، بدون مكتبة التطبيقات.",
+ "section": "الشاشة الرئيسية",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "أخفِ مكتبة التطبيقات",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع المكتبة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. SBRootFolderView.trailingCustomPageCount كما في No App Library المجرب على iOS 27. التحديث كل 5 ثواني. الأرقام غربية."
+  }
+ ],
+ "script": "// إخفاء مكتبة التطبيقات\n// No App Library في مستودع jinsb المجتمعي، مجرب على iOS 27:\n// always SBRootFolderView trailingCustomPageCount = 0 ثم تحديث الصفحة.\n\nconst NAME = \"إخفاء مكتبة التطبيقات\";\nconst POLL = 5;\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\nlet none = null;\nlet rootMiss = false;\nlet pageMiss = false;\nlet lastHide = null;\nlet lastCount = -1;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction root() {\n    try {\n        return cls(\"SBIconController\").sharedInstance().iconManager().rootFolderController();\n    } catch (e) {\n        if (!rootMiss) {\n            rootMiss = true;\n            log(\"[\" + NAME + \"] ما لقيت SBIconController \" + String(e));\n        }\n        return null;\n    }\n}\nfunction refresh() {\n    const hide = live();\n    if (none) {\n        try { none(hide); } catch (e) { log(\"[\" + NAME + \"] always \" + String(e)); }\n    }\n    const controller = root();\n    if (!controller) {\n        if (!logged) {\n            logged = true;\n            log(\"[\" + NAME + \"] مكتبة=لا\");\n        }\n        return;\n    }\n    try {\n        const view = controller.rootFolderView();\n        const count = Number(view.iconListViewCount());\n        const last = count + Number(view.leadingCustomPageCount()) - 1;\n        if (hide && Number(view.currentPageIndex()) > last) controller.call(\"setCurrentPageIndex:animated:\", last, false);\n        // التخطيط الكامل كل 5 ثواني يكلف الشاشة الرئيسية. يكفي إذا تغيّر الإخفاء أو عدد الصفحات.\n        if (lastHide !== hide || lastCount !== count) {\n            view.call(\"_updatePageControlNumberOfPages\");\n            view.setNeedsLayout();\n            view.layoutIfNeeded();\n            lastHide = hide;\n            lastCount = count;\n        }\n        if (!logged) {\n            logged = true;\n            log(\"[\" + NAME + \"] تفعيل=\" + (hide ? \"نعم\" : \"لا\") + \" مكتبة=\" + (hide ? \"مخفية\" : \"ظاهرة\") + \" آخر صفحة=\" + last + \" سبب=\" + (hide ? \"طُبّق\" : \"التفعيل مطفي\"));\n        }\n    } catch (e) {\n        if (!pageMiss) {\n            pageMiss = true;\n            log(\"[\" + NAME + \"] تحديث الصفحة \" + String(e));\n        }\n    }\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (!live()) return;\n    stopPoll = every(POLL, refresh);\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        refresh();\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    refresh();\n    arm();\n}\n\ntry {\n    none = always(\"SBRootFolderView\", \"trailingCustomPageCount\", 0);\n} catch (e) { log(\"[\" + NAME + \"] always غير موجود \" + String(e)); }\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

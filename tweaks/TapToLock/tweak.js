@@ -14,6 +14,8 @@ let switchOn = true;
 let logged = false;
 let target = null;
 let tap = null;
+let managerMiss = false;
+let rootMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -22,7 +24,13 @@ function boolPref(key) {
 function live() { return boolPref("enabled") && !boolPref("panic") && switchOn; }
 function manager() {
     try { return cls("SBIconController").sharedInstance().iconManager(); }
-    catch (e) { log("[" + NAME + "] ما لقيت SBIconController " + String(e)); return null; }
+    catch (e) {
+        if (!managerMiss) {
+            managerMiss = true;
+            log("[" + NAME + "] ما لقيت SBIconController " + String(e));
+        }
+        return null;
+    }
 }
 function empty(view, point) {
     let hit = null;
@@ -42,7 +50,10 @@ function install() {
     if (!icons) return;
     let view = null;
     try { view = icons.rootFolderController().rootFolderView(); } catch (e) {
-        log("[" + NAME + "] ما لقيت rootFolderView " + String(e));
+        if (!rootMiss) {
+            rootMiss = true;
+            log("[" + NAME + "] ما لقيت rootFolderView " + String(e));
+        }
         return;
     }
     if (!view) return;
@@ -59,7 +70,7 @@ function install() {
     try { tap.setEnabled_(live()); } catch (e) {}
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] نقرة=" + (tap ? "نعم" : "لا") + " تفعيل=" + (live() ? "نعم" : "لا"));
+        log("[" + NAME + "] تفعيل=" + (live() ? "نعم" : "لا") + " نقرة=" + (tap ? "نعم" : "لا") + " عرض=SBRootFolderView سبب=" + (live() ? "طُبّق" : "التفعيل مطفي"));
     }
 }
 function arm() {

@@ -64,7 +64,7 @@ function refresh() {
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] ساعات=" + list.length + " معدّلة=" + n + (list.length ? "" : " ما لقيت STUIStatusBarStringView"));
+        log("[" + NAME + "] تفعيل=نعم ساعات=" + list.length + " معدّلة=" + n + " سبب=" + (n ? "طُبّق" : "ما لقيت ساعة") + (list.length ? "" : " ما لقيت STUIStatusBarStringView"));
     }
 }
 function restore() {

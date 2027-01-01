@@ -1,0 +1,39 @@
+{
+ "id": "er-no-home-bar",
+ "name": "إخفاء شريط الهوم",
+ "version": "1.0.3",
+ "author": "ER iOS Tweaks",
+ "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
+ "section": "الشاشة الرئيسية",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "أخفِ شريط الهوم",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع الشريط",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideLock",
+   "title": "أخفِ شريط شاشة القفل أيضاً",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. الشريط SBHomeGrabberView يُخفى بسبب خاص، وشريط القفل CSHomeAffordanceView بالإخفاء العادي. الدليل من تعديل No Home Bar المجرب على iOS 27.0.1. التحديث كل 5 ثواني. الأرقام غربية."
+  }
+ ],
+ "script": "// إخفاء شريط الهوم\n// SBHomeGrabberView.setHidden:forReason:withAnimationSettings: و CSHomeAffordanceView\n// مجرّبان في تعديل No Home Bar على آيفون 17e مع iOS 27.0.1 و jinsb.\n// السحب للأعلى مو جزء من الشريط ويبقى شغال.\n\nconst NAME = \"إخفاء شريط الهوم\";\nconst POLL = 5;\nconst REASON = \"er.nohomebar\";\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\nlet reasonMiss = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction listOf(value) {\n    if (!value) return [];\n    if (Array.isArray(value)) return value;\n    try {\n        const n = Number(value.count());\n        const out = [];\n        for (let i = 0; i < n && i < 512; i++) out.push(value.objectAtIndex_(i));\n        return out;\n    } catch (e) { return []; }\n}\nfunction find(name) {\n    try { return listOf(views(name)); } catch (e) {\n        log(\"[\" + NAME + \"] views \" + name + \" \" + String(e));\n        return [];\n    }\n}\nfunction hideGrabber(bar, hide) {\n    try {\n        bar.call(\"setHidden:forReason:withAnimationSettings:\", hide, REASON, null);\n        return true;\n    } catch (e) {\n        if (!reasonMiss) {\n            reasonMiss = true;\n            log(\"[\" + NAME + \"] setHidden:forReason غير موجود \" + String(e));\n        }\n        try { bar.setHidden_(hide); return true; } catch (e2) { return false; }\n    }\n}\nfunction apply() {\n    const hide = live();\n    const bars = find(\"SBHomeGrabberView\");\n    // الشريط المخفي لازم يرجع إذا انطفي إخفاء القفل والحزمة بعدها شغالة.\n    const locks = find(\"CSHomeAffordanceView\");\n    let hiddenBars = 0;\n    let hiddenLocks = 0;\n    for (let i = 0; i < bars.length; i++) {\n        try { if (hideGrabber(bars[i], hide)) hiddenBars++; } catch (e) {}\n    }\n    for (let i = 0; i < locks.length; i++) {\n        try { locks[i].setHidden_(hide && boolPref(\"hideLock\")); hiddenLocks++; } catch (e) {}\n    }\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] تفعيل=\" + (hide ? \"نعم\" : \"لا\") + \" أشرطة=\" + bars.length + \" مخفية=\" + hiddenBars + \" قفل=\" + locks.length + \" مخفي=\" + hiddenLocks + \" سبب=\" + (hide ? \"طُبّق\" : \"التفعيل مطفي\") + (bars.length || locks.length ? \"\" : \" ما لقيت SBHomeGrabberView\"));\n    }\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (!live()) return;\n    stopPoll = every(POLL, apply);\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        apply();\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    apply();\n    arm();\n}\n\ntry {\n    hook(\"SBHomeGrabberView\", \"didMoveToWindow\", function (self, orig) {\n        orig();\n        try { if (live()) hideGrabber(self, true); } catch (e) {}\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook didMoveToWindow غير موجود\"); }\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

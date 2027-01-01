@@ -32,7 +32,7 @@ function apply() {
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] نقاط=" + list.length + " معدّلة=" + n + (list.length ? "" : " ما لقيت SBIconListPageControl"));
+        log("[" + NAME + "] تفعيل=" + (hide ? "نعم" : "لا") + " نقاط=" + list.length + " معدّلة=" + n + " سبب=" + (hide ? "طُبّق" : "التفعيل مطفي") + (list.length ? "" : " ما لقيت SBIconListPageControl"));
     }
 }
 function arm() {

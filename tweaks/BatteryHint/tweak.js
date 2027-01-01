@@ -12,6 +12,8 @@ let batteryHeld = false;
 let batteryWasOn = null;
 let logged = false;
 let lastText = "";
+let rooted = false;
+let sceneFound = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -90,6 +92,7 @@ function show() {
     if (win) return;
     const w = Number(device.width) || 420;
     const host = scene();
+    sceneFound = !!host;
     const Window = cls("UIWindow");
     if (!Window) { log("[" + NAME + "] ما لقيت UIWindow"); return; }
     win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 40]);
@@ -109,7 +112,9 @@ function show() {
         controller.view().setUserInteractionEnabled_(false);
         win.setRootViewController_(controller);
         controller.view().addSubview_(label);
+        rooted = true;
     } catch (e) {
+        rooted = false;
         log("[" + NAME + "] جذر النافذة " + String(e));
         win.addSubview_(label);
     }
@@ -140,14 +145,14 @@ function tick() {
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] نسبة=" + info.pct + " شحن=" + (info.charging ? "نعم" : "لا") + " واط=غير مقروء نافذة=UIWindow");
+        log("[" + NAME + "] تفعيل=نعم نسبة=" + info.pct + " شحن=" + (info.charging ? "نعم" : "لا") + " واط=غير مقروء مشهد=" + (sceneFound ? "نعم" : "لا") + " جذر=" + (rooted ? "نعم" : "لا") + " نافذة=UIWindow سبب=ظاهرة");
     }
 }
 function sync() {
     hide();
     logged = false;
     if (!live()) {
-        log("[" + NAME + "] ظاهرة=لا سبب=التفعيل مطفي");
+        log("[" + NAME + "] تفعيل=لا ظاهرة=لا سبب=التفعيل مطفي");
         return;
     }
     tick();

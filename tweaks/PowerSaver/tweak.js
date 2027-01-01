@@ -24,7 +24,9 @@ const stats = {
     restored: 0,
     wallpaperViews: 0,
     iconViews: 0,
-    dockViews: 0
+    dockViews: 0,
+    wallpaperFrom: "ما لقيت",
+    dockFrom: "ما لقيت"
 };
 
 let switchOn = true;
@@ -154,6 +156,8 @@ function resetStats() {
     stats.wallpaperViews = 0;
     stats.iconViews = 0;
     stats.dockViews = 0;
+    stats.wallpaperFrom = "ما لقيت";
+    stats.dockFrom = "ما لقيت";
 }
 function reportStats(reason) {
     logMsg(
@@ -168,6 +172,9 @@ function reportStats(reason) {
         "ألوان=" + stats.samplingOff,
         "توليد=" + stats.blurGenOff,
         "حية=" + stats.animOff,
+        "خلفية=" + stats.wallpaperFrom,
+        "دوك صنف=" + stats.dockFrom,
+        "تفعيل=" + (live() ? "نعم" : "لا"),
         reason || ""
     );
 }
@@ -235,8 +242,15 @@ function applyWallpaperFlags(on) {
     let list = findViews("SBFWallpaperView");
     // الدوال على PBUIWallpaperView. views() يستخدم isKindOfClass، فبحث الصنف الأب يلقى الابن بعد.
     // سجل الجهاز لقى SBFWallpaperView = 0، والبحث كان يسأل عن الابن فقط.
-    if (!list.length) list = findViews("PBUIWallpaperView");
-    if (!list.length) list = walkMatch(function (name) { return name.indexOf("Wallpaper") !== -1 && name.indexOf("Effect") === -1; });
+    if (list.length) stats.wallpaperFrom = "SBFWallpaperView";
+    if (!list.length) {
+        list = findViews("PBUIWallpaperView");
+        if (list.length) stats.wallpaperFrom = "PBUIWallpaperView";
+    }
+    if (!list.length) {
+        list = walkMatch(function (name) { return name.indexOf("Wallpaper") !== -1 && name.indexOf("Effect") === -1; });
+        if (list.length) stats.wallpaperFrom = "مشي الشجرة";
+    }
     stats.wallpaperViews = list.length;
     if (list.length && !logged.wallSel) {
         logged.wallSel = true;
@@ -364,6 +378,15 @@ function dockTargets() {
 function applyDock(on) {
     const targets = dockTargets();
     stats.dockViews = targets.length;
+    if (targets.length) {
+        let dock = false;
+        let platter = false;
+        for (let i = 0; i < targets.length; i++) {
+            if (targets[i].kind === "dock") dock = true;
+            else platter = true;
+        }
+        stats.dockFrom = (dock ? "SBDockView" : "") + (dock && platter ? "+" : "") + (platter ? "SBFloatingDockPlatterView" : "");
+    }
     for (let i = 0; i < targets.length; i++) {
         const row = targets[i];
         const glass = row.glass;
@@ -405,7 +428,7 @@ function restoreAll(reason) {
     restoreDock();
     restoreHidden();
     goneViews.length = 0;
-    if (reason) logMsg("رجوع", reason, "عدد=" + stats.restored);
+    if (reason) logMsg("رجوع", reason, "عدد=" + stats.restored, "تفعيل=" + (live() ? "نعم" : "لا"));
 }
 
 function applyAll(reason) {
@@ -413,7 +436,7 @@ function applyAll(reason) {
     applying = true;
     try {
         if (!live()) {
-            restoreAll(reason || "idle");
+            restoreAll(reason || "خامل");
             return;
         }
         dumpHierarchy();
@@ -436,7 +459,7 @@ function stopTimer() {
 function startTimer() {
     if (stopPoll) return;
     stopPoll = every(POLL, function () {
-        if (!live()) { restoreAll("timer idle"); stopTimer(); return; }
+        if (!live()) { restoreAll("المؤقت مطفي"); stopTimer(); return; }
         applyAll("poll");
     });
 }
@@ -488,20 +511,20 @@ function installHooks() {
 function sync(reason) {
     if (panicOn() || !boolPref("enabled") || !switchOn) {
         stopTimer();
-        restoreAll(reason || "stopped");
+        restoreAll(reason || "توقف");
         return;
     }
     installHooks();
-    restoreAll("reapply");
-    applyAll(reason || "sync");
+    restoreAll("إعادة");
+    applyAll(reason || "مزامنة");
     startTimer();
 }
 
 installHooks();
-onPrefs(function () { sync("prefs"); });
+onPrefs(function () { sync("إعدادات"); });
 onSwitch(function (on) {
     switchOn = !!on;
-    sync(switchOn ? "switch on" : "switch off");
+    sync(switchOn ? "مفتاح شغال" : "مفتاح مطفي");
 });
-sync("start");
-logMsg("ready", device.model, device.system, device.width + "x" + device.height);
+sync("بداية");
+logMsg("جاهز", device.model, device.system, device.width + "x" + device.height);

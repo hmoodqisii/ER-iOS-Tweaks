@@ -1,7 +1,7 @@
 {
   "id": "er-hide-lock-clock",
   "name": "إخفاء ساعة القفل",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
   "description": "يخفي الوقت أو التاريخ في شاشة القفل. ساعة شريط الحالة ما تتغير.",
   "section": "شاشة القفل",

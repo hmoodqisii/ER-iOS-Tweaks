@@ -10,6 +10,7 @@ let stopPoll = null;
 let switchOn = true;
 let logged = false;
 let turn = null;
+let refreshMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -41,12 +42,15 @@ function apply() {
     let n = 0;
     for (let i = 0; i < list.length; i++) {
         try { list[i].refreshSupportedButtons(); n++; } catch (e) {
-            log("[" + NAME + "] refreshSupportedButtons غير موجود " + String(e));
+            if (!refreshMiss) {
+                refreshMiss = true;
+                log("[" + NAME + "] refreshSupportedButtons غير موجود " + String(e));
+            }
         }
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] أزرار=" + list.length + " محدّثة=" + n + " إخفاء=" + (hide ? "نعم" : "لا") + (list.length ? "" : " ما لقيت CSQuickActionsView"));
+        log("[" + NAME + "] تفعيل=" + (hide ? "نعم" : "لا") + " أزرار=" + list.length + " محدّثة=" + n + " إخفاء=" + (hide ? "نعم" : "لا") + " سبب=" + (hide ? "طُبّق" : "التفعيل مطفي") + (list.length ? "" : " ما لقيت CSQuickActionsView"));
     }
 }
 function arm() {

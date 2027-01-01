@@ -1,6 +1,7 @@
 // سرعة الشبكة
-// traffic() في jinsb 2.4.0 يرجع البايتات المستلمة والمرسلة. الفرق كل ثانيتين يعطي السرعة.
-// النافذة مثل NetHUD: مشهد الواجهة، مستوى عال، اللمس مطفي.
+// traffic() في jinsb 2.4.0 يرجع البايتات المستلمة والمرسلة. الفرق كل 3 ثواني يعطي السرعة.
+// النافذة مثل NetHUD: مشهد الواجهة، جذر نافذة، مستوى عال، اللمس مطفي.
+// بعد القفل النافذة تقدر تفقد مشهدها. الفحص يعيد البناء مثل نسبة البطارية.
 
 const NAME = "سرعة الشبكة";
 const POLL = 3;
@@ -11,6 +12,8 @@ let stopPoll = null;
 let switchOn = true;
 let last = null;
 let logged = false;
+let rooted = false;
+let sceneFound = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -32,10 +35,23 @@ function scene() {
             let n = 0;
             try { if (Number(list[i].activationState()) === 0) n += 1; } catch (e) {}
             try { if (String(list[i].session().role() || "").indexOf("Application") !== -1) n += 2; } catch (e) {}
+            try {
+                if (!list[i].call("isKindOfClass:", cls("UIWindowScene"))) continue;
+            } catch (e) {}
             if (n > score) { score = n; best = list[i]; }
         }
         return best;
     } catch (e) { return null; }
+}
+function overlayLost(window) {
+    if (!window) return true;
+    try { if (window.isHidden()) return true; } catch (e) { return true; }
+    try {
+        const host = window.windowScene();
+        if (!host) return true;
+        if (Number(host.activationState()) === -1) return true;
+    } catch (e) {}
+    return false;
 }
 function hide() {
     if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
@@ -43,11 +59,14 @@ function hide() {
     win = null;
     label = null;
     last = null;
+    rooted = false;
+    sceneFound = false;
 }
 function show() {
     if (win) return;
     const w = Number(device.width) || 420;
     const host = scene();
+    sceneFound = !!host;
     const Window = cls("UIWindow");
     if (!Window) { log("[" + NAME + "] ما لقيت UIWindow"); return; }
     win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 80]);
@@ -60,7 +79,18 @@ function show() {
     label.setTextColor_(cls("UIColor").colorWithRed_green_blue_alpha_(1, 1, 1, 0.92));
     try { label.setFont_(cls("UIFont").systemFontOfSize_(11)); } catch (e) {}
     label.setUserInteractionEnabled_(false);
-    win.addSubview_(label);
+    try {
+        const controller = cls("UIViewController").alloc().init();
+        controller.view().setBackgroundColor_(cls("UIColor").clearColor());
+        controller.view().setUserInteractionEnabled_(false);
+        win.setRootViewController_(controller);
+        controller.view().addSubview_(label);
+        rooted = true;
+    } catch (e) {
+        rooted = false;
+        log("[" + NAME + "] جذر النافذة " + String(e));
+        win.addSubview_(label);
+    }
     win.setHidden_(false);
     whenGone(win, "setHidden:", 1);
 }
@@ -71,10 +101,21 @@ function tick() {
         hide();
         return;
     }
+    try {
+        if (overlayLost(win)) {
+            if (win) { try { win.setHidden_(true); } catch (e) {} }
+            win = null;
+            label = null;
+            show();
+        }
+    } catch (e) {}
     if (!win || !label) return;
     let pair = null;
     try { pair = traffic(); } catch (e) {
-        if (!logged) { logged = true; log("[" + NAME + "] traffic غير موجودة: " + String(e)); }
+        if (!logged) {
+            logged = true;
+            log("[" + NAME + "] تفعيل=نعم traffic غير موجودة مشهد=" + (sceneFound ? "نعم" : "لا") + " سبب=" + String(e));
+        }
         try { label.setText_("traffic غير متاحة"); } catch (e2) {}
         return;
     }
@@ -94,14 +135,14 @@ function tick() {
     try { label.setText_(text); } catch (e) {}
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] traffic=نعم نافذة=UIWindow مستوى=100000000 نص=" + text);
+        log("[" + NAME + "] تفعيل=نعم traffic=نعم مشهد=" + (sceneFound ? "نعم" : "لا") + " جذر=" + (rooted ? "نعم" : "لا") + " نافذة=UIWindow مستوى=100000000 سبب=ظاهرة نص=" + text);
     }
 }
 function sync() {
     hide();
     logged = false;
     if (!live()) {
-        log("[" + NAME + "] ظاهرة=لا سبب=التفعيل مطفي");
+        log("[" + NAME + "] تفعيل=لا ظاهرة=لا سبب=التفعيل مطفي");
         return;
     }
     tick();

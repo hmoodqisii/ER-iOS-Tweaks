@@ -9,6 +9,10 @@ let stopPoll = null;
 let switchOn = true;
 let logged = false;
 let none = null;
+let rootMiss = false;
+let pageMiss = false;
+let lastHide = null;
+let lastCount = -1;
 
 function boolPref(key) {
     const v = pref(key);
@@ -19,7 +23,10 @@ function root() {
     try {
         return cls("SBIconController").sharedInstance().iconManager().rootFolderController();
     } catch (e) {
-        log("[" + NAME + "] ما لقيت SBIconController " + String(e));
+        if (!rootMiss) {
+            rootMiss = true;
+            log("[" + NAME + "] ما لقيت SBIconController " + String(e));
+        }
         return null;
     }
 }
@@ -38,17 +45,26 @@ function refresh() {
     }
     try {
         const view = controller.rootFolderView();
-        const last = Number(view.iconListViewCount()) + Number(view.leadingCustomPageCount()) - 1;
+        const count = Number(view.iconListViewCount());
+        const last = count + Number(view.leadingCustomPageCount()) - 1;
         if (hide && Number(view.currentPageIndex()) > last) controller.call("setCurrentPageIndex:animated:", last, false);
-        view.call("_updatePageControlNumberOfPages");
-        view.setNeedsLayout();
-        view.layoutIfNeeded();
+        // التخطيط الكامل كل 5 ثواني يكلف الشاشة الرئيسية. يكفي إذا تغيّر الإخفاء أو عدد الصفحات.
+        if (lastHide !== hide || lastCount !== count) {
+            view.call("_updatePageControlNumberOfPages");
+            view.setNeedsLayout();
+            view.layoutIfNeeded();
+            lastHide = hide;
+            lastCount = count;
+        }
         if (!logged) {
             logged = true;
-            log("[" + NAME + "] مكتبة=" + (hide ? "مخفية" : "ظاهرة") + " آخر صفحة=" + last);
+            log("[" + NAME + "] تفعيل=" + (hide ? "نعم" : "لا") + " مكتبة=" + (hide ? "مخفية" : "ظاهرة") + " آخر صفحة=" + last + " سبب=" + (hide ? "طُبّق" : "التفعيل مطفي"));
         }
     } catch (e) {
-        log("[" + NAME + "] تحديث الصفحة " + String(e));
+        if (!pageMiss) {
+            pageMiss = true;
+            log("[" + NAME + "] تحديث الصفحة " + String(e));
+        }
     }
 }
 function arm() {

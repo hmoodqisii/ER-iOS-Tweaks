@@ -10,6 +10,7 @@ let stopPoll = null;
 let switchOn = true;
 let applying = false;
 let logged = false;
+let badgeMiss = false;
 const savedBadges = [];
 
 function boolPref(key) {
@@ -72,7 +73,10 @@ function apply() {
         let badge = null;
         try { badge = icon.accessoryView(); } catch (e) {
             badge = null;
-            if (!logged) log("[" + NAME + "] accessoryView غير موجود " + String(e));
+            if (!badgeMiss) {
+                badgeMiss = true;
+                log("[" + NAME + "] accessoryView غير موجود " + String(e));
+            }
         }
         if (!badge) continue;
         rememberBadge(badge);
@@ -94,7 +98,7 @@ function apply() {
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] أيقونات=" + list.length + " أسماء=" + labels + " شارات=" + badges + " شفافية=" + Math.round(scale * 100) + (list.length ? "" : " ما لقيت SBIconView"));
+        log("[" + NAME + "] تفعيل=" + (live() ? "نعم" : "لا") + " أيقونات=" + list.length + " أسماء=" + labels + " شارات=" + badges + " شفافية=" + Math.round(scale * 100) + " سبب=" + (live() ? "طُبّق" : "التفعيل مطفي") + (list.length ? "" : " ما لقيت SBIconView"));
     }
 }
 function restore() {

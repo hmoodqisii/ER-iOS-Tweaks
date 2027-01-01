@@ -10,6 +10,7 @@ const REASON = "er.nohomebar";
 let stopPoll = null;
 let switchOn = true;
 let logged = false;
+let reasonMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -37,14 +38,18 @@ function hideGrabber(bar, hide) {
         bar.call("setHidden:forReason:withAnimationSettings:", hide, REASON, null);
         return true;
     } catch (e) {
-        log("[" + NAME + "] setHidden:forReason غير موجود " + String(e));
+        if (!reasonMiss) {
+            reasonMiss = true;
+            log("[" + NAME + "] setHidden:forReason غير موجود " + String(e));
+        }
         try { bar.setHidden_(hide); return true; } catch (e2) { return false; }
     }
 }
 function apply() {
     const hide = live();
     const bars = find("SBHomeGrabberView");
-    const locks = boolPref("hideLock") || !hide ? find("CSHomeAffordanceView") : [];
+    // الشريط المخفي لازم يرجع إذا انطفي إخفاء القفل والحزمة بعدها شغالة.
+    const locks = find("CSHomeAffordanceView");
     let hiddenBars = 0;
     let hiddenLocks = 0;
     for (let i = 0; i < bars.length; i++) {
@@ -55,7 +60,7 @@ function apply() {
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] أشرطة=" + bars.length + " مخفية=" + hiddenBars + " قفل=" + locks.length + " مخفي=" + hiddenLocks + (bars.length || locks.length ? "" : " ما لقيت SBHomeGrabberView"));
+        log("[" + NAME + "] تفعيل=" + (hide ? "نعم" : "لا") + " أشرطة=" + bars.length + " مخفية=" + hiddenBars + " قفل=" + locks.length + " مخفي=" + hiddenLocks + " سبب=" + (hide ? "طُبّق" : "التفعيل مطفي") + (bars.length || locks.length ? "" : " ما لقيت SBHomeGrabberView"));
     }
 }
 function arm() {

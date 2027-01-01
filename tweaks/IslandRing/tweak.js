@@ -23,6 +23,8 @@ let notifyUntil = 0;
 let lastLevel = -1;
 let lowPulseOn = false;
 let logged = {};
+let islandFrom = "";
+let lastReport = "";
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -158,12 +160,14 @@ function islandRect() {
             try {
                 const f = list[i].frame();
                 if (f && f[2] > 90 && f[2] < 180 && f[3] > 28 && f[3] < 52 && f[1] < 40) {
+                    islandFrom = names[n];
                     logOnce("island-found", "لقيت الجزيرة من " + names[n]);
                     return f;
                 }
             } catch (e) {}
         }
     }
+    islandFrom = "مقاس الشاشة";
     logOnce("island-fallback", "ما لقيت عرض الجزيرة، استخدمت مقاس الشاشة");
     const s = screen();
     if (s.w === 420 && s.h === 912) return [147.33, 20, 125.33, 36.67];
@@ -340,7 +344,10 @@ function reportVisible(reason) {
     try { if (hostView) frame = JSON.stringify(hostView.frame()); } catch (e) {}
     try { if (hostView) layers = (hostView.layer().sublayers() || []).length; } catch (e) { layers = shape ? 1 : 0; }
     const visible = !!(shape && passWindow && !hidden && !reason);
-    log("[" + NAME + "] نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : ""));
+    const line = "تفعيل=" + (userOn() ? "نعم" : "لا") + " جزيرة=" + (islandFrom || "ما انبحث") + " نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : " سبب=ظاهرة");
+    if (line === lastReport) return;
+    lastReport = line;
+    log("[" + NAME + "] " + line);
 }
 function paintLayer(layer) {
     try { layer.setContentsScale_(screenScale()); } catch (e) {}

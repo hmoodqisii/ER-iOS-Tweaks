@@ -9,6 +9,7 @@ const CLOCK = "SBFLockScreenDateView";
 let stopPoll = null;
 let switchOn = true;
 let logged = false;
+let alphaMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -49,12 +50,15 @@ function apply() {
             list[i].call("_updateLabelAlpha");
             n++;
         } catch (e) {
-            log("[" + NAME + "] setTimeAlpha غير موجود " + String(e));
+            if (!alphaMiss) {
+                alphaMiss = true;
+                log("[" + NAME + "] setTimeAlpha غير موجود " + String(e));
+            }
         }
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] ساعات=" + list.length + " محدّثة=" + n + " وقت=" + (hideTime() ? "مخفي" : "ظاهر") + " تاريخ=" + (hideDate() ? "مخفي" : "ظاهر") + (list.length ? "" : " ما لقيت SBFLockScreenDateView"));
+        log("[" + NAME + "] تفعيل=" + (live() ? "نعم" : "لا") + " ساعات=" + list.length + " محدّثة=" + n + " وقت=" + (hideTime() ? "مخفي" : "ظاهر") + " تاريخ=" + (hideDate() ? "مخفي" : "ظاهر") + " سبب=" + (live() ? "طُبّق" : "التفعيل مطفي") + (list.length ? "" : " ما لقيت SBFLockScreenDateView"));
     }
 }
 function arm() {

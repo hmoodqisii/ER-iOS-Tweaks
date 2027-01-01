@@ -16,7 +16,7 @@ function sync() {
     if (!logged) {
         logged = true;
         const present = !!cls("CSCoverSheetView");
-        log("[" + NAME + "] CSCoverSheetView=" + (present ? "نعم" : "لا") + " منع=" + (live() ? "نعم" : "لا"));
+        log("[" + NAME + "] تفعيل=" + (live() ? "نعم" : "لا") + " CSCoverSheetView=" + (present ? "نعم" : "لا") + " منع=" + (live() ? "نعم" : "لا") + " سبب=" + (live() ? (present ? "طُبّق" : "ما لقيت العرض") : "التفعيل مطفي"));
     }
     if (!live()) log("[" + NAME + "] ظاهرة=لا سبب=التفعيل مطفي");
 }

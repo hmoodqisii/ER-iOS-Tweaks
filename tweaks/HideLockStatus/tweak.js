@@ -10,6 +10,9 @@ let stopPoll = null;
 let switchOn = true;
 let logged = false;
 let held = false;
+let managerMiss = false;
+let barMiss = false;
+let hideMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -18,7 +21,10 @@ function boolPref(key) {
 function live() { return boolPref("enabled") && !boolPref("panic") && switchOn; }
 function manager() {
     try { return cls("SBLockScreenManager").sharedInstance(); } catch (e) {
-        log("[" + NAME + "] SBLockScreenManager " + String(e));
+        if (!managerMiss) {
+            managerMiss = true;
+            log("[" + NAME + "] SBLockScreenManager " + String(e));
+        }
         return null;
     }
 }
@@ -36,7 +42,10 @@ function standIn(sheet, hide) {
         const bar = view && view.fakeStatusBar();
         if (bar) bar.setHidden_(!!hide);
     } catch (e) {
-        log("[" + NAME + "] fakeStatusBar " + String(e));
+        if (!barMiss) {
+            barMiss = true;
+            log("[" + NAME + "] fakeStatusBar " + String(e));
+        }
     }
 }
 function hold(sheet, wanted) {
@@ -50,7 +59,10 @@ function hold(sheet, wanted) {
         sheet.coverSheetContext().statusBarController().call("setStatusBarHidden:forReason:", !!wanted, REASON);
         held = !!wanted;
     } catch (e) {
-        log("[" + NAME + "] setStatusBarHidden غير موجود " + String(e));
+        if (!hideMiss) {
+            hideMiss = true;
+            log("[" + NAME + "] setStatusBarHidden غير موجود " + String(e));
+        }
     }
     standIn(sheet, wanted);
 }
@@ -66,7 +78,7 @@ function apply() {
     }
     if (!logged) {
         logged = true;
-        log("[" + NAME + "] شريط=" + (hide ? "مخفي" : "ظاهر") + " قفل=" + (lockedNow() ? "نعم" : "لا") + " ورقة=" + (sheet ? "نعم" : "لا") + (cls("SBDashBoardStatusBarController") ? "" : " ما لقيت SBDashBoardStatusBarController"));
+        log("[" + NAME + "] تفعيل=" + (live() ? "نعم" : "لا") + " شريط=" + (hide ? "مخفي" : "ظاهر") + " قفل=" + (lockedNow() ? "نعم" : "لا") + " ورقة=" + (sheet ? "نعم" : "لا") + " سبب=" + (hide ? "طُبّق" : (live() ? "الجهاز مو مقفل" : "التفعيل مطفي")) + (cls("SBDashBoardStatusBarController") ? "" : " ما لقيت SBDashBoardStatusBarController"));
     }
 }
 function arm() {

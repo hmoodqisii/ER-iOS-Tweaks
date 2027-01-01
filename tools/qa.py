@@ -99,6 +99,7 @@ def main():
             check("traffic()" in script and "every(POLL" in script, "network speed reads traffic on a slow poll")
             check("const POLL = 3" in script, "network speed polls every 3 seconds")
             check("every(0." not in script, "network speed has no sub-second timer")
+            check("setRootViewController_" in script and "windowScene" in script, "network speed uses a root controller and recovers a lost scene")
         if pkg["id"] == "er-status-date":
             check("STUIStatusBarStringView" in script and "setText_" in script, "status date uses the proven clock view")
             check("CSCoverSheetView" not in script, "status date does not gate on the cover sheet")
