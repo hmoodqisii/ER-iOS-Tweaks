@@ -106,6 +106,10 @@ function createBridge(options = {}) {
     "setCurrentPageIndex:animated:", "_updatePageControlNumberOfPages",
     "setNeedsLayout", "layoutIfNeeded",
     "refreshSupportedButtons", "quickActionsViewIfLoaded",
+    "backgroundView", "_applyGlass", "coverSheetViewController", "isMainPageVisible",
+    "mainPageContentViewController", "combinedListViewController", "valueForKey:",
+    "hasVisibleContent", "isEditing", "hitTest:withEvent:", "locationInView:",
+    "_simulateLockButtonPress", "isKindOfClass:",
     "standardUserDefaults", "processInfo", "mainScreen", "windowSceneManager", "embeddedDisplayWindowScene",
     "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "alpha", "setName:", "name", "view", "state",
     "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
@@ -374,6 +378,19 @@ function createBridge(options = {}) {
     if (s === "sbh_hasGlass") return !!t._glass;
     if (s === "sbh_removeGlass") { t._glass = false; state.dockCleared = (state.dockCleared || 0) + 1; return; }
     if (s === "sbh_applyDockGlass") { t._glass = true; return; }
+    if (s === "backgroundView") return t._background ? wrap(t._background) : null;
+    if (s === "_applyGlass") {
+      if (t._background) t._background._glass = true;
+      t._glass = true;
+      return;
+    }
+    if (s === "coverSheetViewController" || s === "mainPageContentViewController" || s === "combinedListViewController") return makeObj(t.__cls + "." + s);
+    if (s === "isMainPageVisible") return true;
+    if (s === "valueForKey:" || s.startsWith("valueForKey")) return makeObj("list");
+    if (s === "hasVisibleContent") return !!state.lockNotifications;
+    if (s === "isEditing") return false;
+    if (s === "hitTest:withEvent:" || s.startsWith("hitTest")) return wrap(t);
+    if (s === "_simulateLockButtonPress") { state.lockedByTap = true; return; }
     if (s === "setIconLabelAlpha:" || s.startsWith("setIconLabelAlpha")) {
       t._labelAlpha = Number(a[0]);
       state.labelAlpha = t._labelAlpha;
@@ -450,9 +467,17 @@ function createBridge(options = {}) {
   }
 
   function seedHome() {
-    const dock = makeObj("SBFloatingDockPlatterView");
-    dock._frame = [18, state.device.height - 92, state.device.width - 36, 78];
-    state.views.push(dock);
+    const dock = makeObj(options.dockClass || "SBFloatingDockPlatterView");
+    const dockRaw = dock.__raw || dock;
+    dockRaw._frame = [18, state.device.height - 92, state.device.width - 36, 78];
+    if ((options.dockClass || "") === "SBDockView") {
+      const glass = makeObj("UIView").__raw;
+      glass._glass = true;
+      glass._frame = dockRaw._frame.slice();
+      dockRaw._background = glass;
+      state.views.push(glass);
+    }
+    state.views.push(dockRaw);
     for (let i = 0; i < 8; i++) {
       const icon = makeObj("SBIconView");
       const col = i % 4;

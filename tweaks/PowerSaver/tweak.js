@@ -337,25 +337,49 @@ function applyIcons(on) {
     stats.iconViews = list.length;
 }
 
+function glassView(dock) {
+    // No Dock Background على iOS 27: الزجاج على backgroundView حق SBDockView، مو على الدوك نفسه.
+    try {
+        const bg = dock.backgroundView();
+        if (bg) return bg;
+    } catch (e) {}
+    return dock;
+}
+function dockTargets() {
+    const out = [];
+    const platters = findViews("SBFloatingDockPlatterView");
+    for (let i = 0; i < platters.length; i++) out.push({ dock: platters[i], glass: platters[i], kind: "platter" });
+    const docks = findViews("SBDockView");
+    for (let i = 0; i < docks.length; i++) out.push({ dock: docks[i], glass: glassView(docks[i]), kind: "dock" });
+    if (!out.length) {
+        const walked = walkMatch(function (name) { return name === "SBDockView" || name === "SBFloatingDockPlatterView" || name.indexOf("Platter") !== -1; });
+        for (let i = 0; i < walked.length; i++) {
+            const view = walked[i];
+            const dockKind = className(view) === "SBDockView";
+            out.push({ dock: view, glass: dockKind ? glassView(view) : view, kind: dockKind ? "dock" : "platter" });
+        }
+    }
+    return out;
+}
 function applyDock(on) {
-    let platters = findViews("SBFloatingDockPlatterView");
-    if (!platters.length) platters = walkMatch(function (name) { return name.indexOf("Dock") !== -1 || name.indexOf("Platter") !== -1; });
-    stats.dockViews = platters.length;
-    for (let i = 0; i < platters.length; i++) {
-        const platter = platters[i];
+    const targets = dockTargets();
+    stats.dockViews = targets.length;
+    for (let i = 0; i < targets.length; i++) {
+        const row = targets[i];
+        const glass = row.glass;
         if (want("dockGlass") && on) {
             try {
-                const had = !!platter.sbh_hasGlass();
-                if (!findSaved(dockState, platter)) dockState.push({ view: platter, glass: had });
+                const had = !!glass.sbh_hasGlass();
+                if (!findSaved(dockState, row.dock)) dockState.push({ view: row.dock, glassView: glass, glass: had, kind: row.kind });
                 if (had) {
-                    platter.sbh_removeGlass();
-                    markGone(platter, "sbh_applyDockGlass", 0);
+                    glass.sbh_removeGlass();
+                    markGone(glass, row.kind === "dock" ? "_applyGlass" : "sbh_applyDockGlass", 0);
                     stats.dockCleared++;
                 }
             } catch (e) { logOnce("dockGlass", "dock glass " + String(e)); }
         }
         if (want("dockShadow") && on) {
-            const kids = listOf((function () { try { return platter.subviews(); } catch (e) { return []; } })());
+            const kids = listOf((function () { try { return row.dock.subviews(); } catch (e) { return []; } })());
             for (let k = 0; k < kids.length; k++) {
                 if (className(kids[k]) !== "UIImageView") continue;
                 hideView(kids[k]);
@@ -367,7 +391,9 @@ function restoreDock() {
     for (let i = 0; i < dockState.length; i++) {
         const row = dockState[i];
         try {
-            if (row.glass) { row.view.sbh_applyDockGlass(); stats.restored++; }
+            if (!row.glass) continue;
+            if (row.kind === "dock") { row.view.call("_applyGlass"); stats.restored++; }
+            else { row.glassView.sbh_applyDockGlass(); stats.restored++; }
         } catch (e) { logOnce("restoreDock", String(e)); }
     }
     dockState.length = 0;
@@ -447,6 +473,16 @@ function installHooks() {
             });
         } catch (e) { logOnce("hook-wallAnim-" + wall, "hook wallpaperAnimation " + wall + " " + String(e)); }
     }
+    try {
+        hook("SBDockView", "_applyGlass", function (self, orig) {
+            orig();
+            if (!want("dockGlass")) return;
+            try {
+                const glass = glassView(self);
+                if (glass && glass.sbh_hasGlass()) glass.sbh_removeGlass();
+            } catch (e) { logOnce("dockGlass-hook", "dock glass hook " + String(e)); }
+        });
+    } catch (e) { logOnce("hook-dock", "hook SBDockView _applyGlass " + String(e)); }
 }
 
 function sync(reason) {

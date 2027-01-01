@@ -1,6 +1,6 @@
 # موفر الطاقة
 
-الحزمة `er-power-saver` إصدار `1.0.5`. الهدف jinsb على iOS 27.0–27.2.1.
+الحزمة `er-power-saver` إصدار `1.0.6`. الهدف jinsb على iOS 27.0–27.2.1.
 
 كل مفتاح يمشي على العروض الموجودة ويستدعي الدالة عليها. الخطاف يمنع الإضافة الجاية فقط. الأرقام غربية.
 
@@ -11,7 +11,7 @@
 - ميل الأيقونات: إزالة `motionEffects` من `SBIconView` الموجود
 - توليد ضباب الخلفية
 - قراءة ألوان الخلفية المستمرة
-- زجاج الدوك: نفس طريقة ClearDock على `SBFloatingDockPlatterView`
+- زجاج الدوك: `SBDockView.backgroundView` مثل No Dock Background، و`SBFloatingDockPlatterView` مثل ClearDock إذا الدوك العائم موجود
 
 مفاتيح زيادة:
 - تجميد حركة الخلفية الحية

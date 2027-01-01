@@ -1,0 +1,14 @@
+{
+  "id": "er-tap-to-lock",
+  "name": "قفل بنقرتين",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "نقرتان على مكان فاضي في الشاشة الرئيسية تقفل الجهاز. اللمس على الأيقونات يبقى كما هو.",
+  "section": "الشاشة الرئيسية",
+  "prefs": [
+    {"key": "enabled", "title": "اقفل بنقرتين على مكان فاضي", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإزالة النقر", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. نفس طريقة Tap to Lock على iOS 27: نقرتان، واللمس ما ينقطع. التحديث كل 5 ثواني. الأرقام غربية."}
+  ]
+}

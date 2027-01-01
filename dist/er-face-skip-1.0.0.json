@@ -1,0 +1,39 @@
+{
+ "id": "er-face-skip",
+ "name": "فتح الوجه بدون سحب",
+ "version": "1.0.0",
+ "author": "ER iOS Tweaks",
+ "description": "بعد نجاح Face ID يفتح الجهاز بدون السحب للأعلى. شاشة القفل تبقى إذا فيه إشعارات.",
+ "section": "شاشة القفل",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "افتح بعد Face ID بدون سحب",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع السحب",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "stayForNotifications",
+   "title": "ابقَ على القفل إذا فيه إشعارات",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. نفس خطاف FaceSkip على iOS 27.0.1: SBLockScreenManager و biometricAuthenticationCoordinator:requestsUnlockWithIntent:. الأرقام غربية."
+  }
+ ],
+ "script": "// فتح الوجه بدون سحب\n// FaceSkip في مستودع jinsb المجتمعي، مجرب على آيفون 17e مع iOS 27.0.1.\n// الخطاف: SBLockScreenManager biometricAuthenticationCoordinator:requestsUnlockWithIntent:\n// 2 يعني افتح فقط، 3 يعني اطلع من شاشة القفل. ما فيه مؤقت.\n\nconst NAME = \"فتح الوجه بدون سحب\";\nconst AUTHENTICATE = 2;\nconst DISMISS = 3;\n\nlet switchOn = true;\nlet logged = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction stayReason(manager) {\n    try {\n        const screen = manager.coverSheetViewController();\n        if (!screen || !screen.isMainPageVisible()) return \"مو الصفحة الرئيسية\";\n        if (boolPref(\"stayForNotifications\")) {\n            const page = screen.mainPageContentViewController();\n            const combined = page && page.combinedListViewController();\n            const list = combined && combined.call(\"valueForKey:\", \"_structuredListViewController\");\n            if (list && list.hasVisibleContent()) return \"إشعارات\";\n        }\n    } catch (e) {\n        log(\"[\" + NAME + \"] فحص البقاء \" + String(e));\n        return \"فحص فشل\";\n    }\n    return \"\";\n}\nfunction sync() {\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] SBLockScreenManager=\" + (cls(\"SBLockScreenManager\") ? \"نعم\" : \"لا\") + \" تفعيل=\" + (live() ? \"نعم\" : \"لا\"));\n    }\n    if (!live()) log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n}\n\ntry {\n    hook(\"SBLockScreenManager\", \"biometricAuthenticationCoordinator:requestsUnlockWithIntent:\", function (self, orig, coordinator, intent) {\n        if (!live() || Number(intent) !== AUTHENTICATE) return orig(coordinator, intent);\n        const stay = stayReason(self);\n        if (stay) {\n            log(\"[\" + NAME + \"] يبقى سبب=\" + stay);\n            return orig(coordinator, intent);\n        }\n        log(\"[\" + NAME + \"] فتح بدون سحب\");\n        return orig(coordinator, DISMISS);\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook غير موجود \" + String(e)); }\n\nonPrefs(function () { logged = false; sync(); });\nonSwitch(function (on) { switchOn = !!on; logged = false; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

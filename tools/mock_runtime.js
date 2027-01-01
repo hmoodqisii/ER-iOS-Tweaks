@@ -50,10 +50,11 @@ for (const entry of repo.packages) {
     live.state.lowPower = true;
     live.advance(6000);
     check((live.state.layers || []).length === 0, "island ring pauses in Low Power Mode");
-  } else if (entry.id === "er-no-camera-swipe") {
-    check(live.liveTimers().length === 0, "camera swipe block has no timer");
-    check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
-  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots" || entry.id === "er-hide-lock-buttons" || entry.id === "er-no-app-library") {
+  } else if (entry.id === "er-no-camera-swipe" || entry.id === "er-face-skip") {
+    check(live.liveTimers().length === 0, entry.id + " has no timer");
+    if (entry.id === "er-no-camera-swipe") check(live.state.logs.some((line) => line.indexOf("cameraSwipeBlocked") !== -1 || line.indexOf("CSCoverSheetView=") !== -1), "camera swipe block logs the lock screen class");
+    if (entry.id === "er-face-skip") check(live.state.logs.some((line) => line.indexOf("SBLockScreenManager=") !== -1), "face skip logs the lock screen manager");
+  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint" || entry.id === "er-icon-clean" || entry.id === "er-no-home-bar" || entry.id === "er-no-page-dots" || entry.id === "er-hide-lock-buttons" || entry.id === "er-no-app-library" || entry.id === "er-tap-to-lock") {
     check(live.liveTimers().length > 0, entry.id + " polls while enabled");
     check(live.liveTimers().every((t) => t.interval >= 1000), entry.id + " poll is at least 1 second");
   }
@@ -67,6 +68,11 @@ for (const entry of repo.packages) {
   if (entry.id === "er-hide-lock-buttons") {
     check(live.state.logs.some((line) => line.indexOf("أزرار=") !== -1), "lock buttons hide logs how many button views it found");
     check((live.state.always || []).some((row) => row.c === "CSQuickActionsView" && row.on), "lock buttons hide turns on the proven hide flag");
+  }
+  if (entry.id === "er-tap-to-lock") {
+    check(live.state.logs.some((line) => line.indexOf("نقرة=") !== -1), "tap to lock logs that the gesture is installed");
+    const taps = live.state.recognizers.filter((r) => r._name === "er.taptolock");
+    check(taps.length > 0 && taps.every((r) => r._enabled !== false), "tap to lock enables its gesture");
   }
   if (entry.id === "er-no-app-library") {
     check(live.state.logs.some((line) => line.indexOf("مكتبة=") !== -1), "app library hide logs that it applied");

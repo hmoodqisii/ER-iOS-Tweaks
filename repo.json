@@ -6,12 +6,12 @@
   {
    "id": "er-power-saver",
    "name": "موفر الطاقة (ER Power Saver)",
-   "version": "1.0.5",
+   "version": "1.0.6",
    "author": "ER iOS Tweaks",
    "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
    "section": "الأدوات",
-   "file": "packages/er-power-saver-1.0.5.json",
-   "sha256": "7cd7af61e1873dc46ca60bdc7185c6009a1bf0dcf8e20283541b07e7da6a2870",
+   "file": "packages/er-power-saver-1.0.6.json",
+   "sha256": "d286f97f746030faee2df4a73afb639e879ee4e620e92ad875ea30342d1d443b",
    "icon": "icons/er-power-saver.png"
   },
   {
@@ -113,6 +113,26 @@
    "section": "الشاشة الرئيسية",
    "file": "packages/er-no-app-library-1.0.0.json",
    "sha256": "aaf67235569d99ba8d4b1ec9d05455f3f4c3f2f68f732743fdb3e70b8a76e189"
+  },
+  {
+   "id": "er-face-skip",
+   "name": "فتح الوجه بدون سحب",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "بعد نجاح Face ID يفتح الجهاز بدون السحب للأعلى. شاشة القفل تبقى إذا فيه إشعارات.",
+   "section": "شاشة القفل",
+   "file": "packages/er-face-skip-1.0.0.json",
+   "sha256": "29119dee7ef9938d939e81afefe8321ee37bd8b69d93110feafb3be71d676ba3"
+  },
+  {
+   "id": "er-tap-to-lock",
+   "name": "قفل بنقرتين",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "نقرتان على مكان فاضي في الشاشة الرئيسية تقفل الجهاز. اللمس على الأيقونات يبقى كما هو.",
+   "section": "الشاشة الرئيسية",
+   "file": "packages/er-tap-to-lock-1.0.0.json",
+   "sha256": "8a56ffd6e27d96c7c211b0fd51efd4bf0983f7963a285eab927c64eaaa0f4e11"
   }
  ]
 }

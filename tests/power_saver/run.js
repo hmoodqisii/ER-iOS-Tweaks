@@ -31,6 +31,7 @@ function boot(file, prefs, extra = {}) {
     prefs: Object.assign({ recommended: true }, prefs),
     powerSaver: body.id === "er-power-saver",
     wallpaperClass: extra.wallpaperClass,
+    dockClass: extra.dockClass,
     width: extra.width,
     height: extra.height,
     scale: extra.scale,
@@ -49,7 +50,11 @@ function wallpaper(bridge) {
   return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "SBFWallpaperView" || v.__cls === "PBUIWallpaperView");
 }
 function dock(bridge) {
-  return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "SBFloatingDockPlatterView");
+  const views = bridge.state.views.map((v) => v.__raw || v);
+  const platter = views.find((v) => v.__cls === "SBFloatingDockPlatterView");
+  if (platter) return platter;
+  const phone = views.find((v) => v.__cls === "SBDockView");
+  return phone && phone._background ? phone._background : phone;
 }
 function folder(bridge) {
   return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "SBFolderBackgroundView");
@@ -120,6 +125,15 @@ for (const banned of [
   live.advance(20);
   check(wallpaper(live) && wallpaper(live)._parallax === false, "superclass wallpaper view still loses parallax");
   check(/خلفيات=[1-9]/.test(avoidedLine(live)), "superclass wallpaper search counts the live view");
+}
+
+{
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, recommended: true }, { dockClass: "SBDockView" });
+  live.advance(20);
+  check(dock(live) && dock(live)._glass === false, "normal dock background loses its glass");
+  check(/دوك=[1-9]/.test(avoidedLine(live)), "normal dock search counts the live dock");
+  live.setPref("panic", true);
+  check(dock(live)._glass === true, "panic restores normal dock glass");
 }
 
 {

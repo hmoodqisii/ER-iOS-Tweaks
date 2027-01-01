@@ -44,6 +44,18 @@
 
 الدليل: No App Library في نفس المستودع يستخدم `always("SBRootFolderView", "trailingCustomPageCount", 0)`. الهيدر في iOS 26 فيه هذه الطريقة، والصنف موجود في رموز iOS 27.
 
+## فتح الوجه بدون سحب `er-face-skip`
+
+مفيد لأن Face ID يوقفك عند شاشة القفل لين تسحب. مطفي من البداية.
+
+الدليل: FaceSkip في مستودع jinsb المجتمعي، مجرب على iOS 27.0.1. الخطاف `SBLockScreenManager` و`biometricAuthenticationCoordinator:requestsUnlockWithIntent:`. الصنف موجود في SpringBoard.tbd على iOS 27.0.
+
+## قفل بنقرتين `er-tap-to-lock`
+
+مفيد لقفل الجهاز بدون زر الجانب. مطفي من البداية. النقر ما يقطع لمس الأيقونات.
+
+الدليل: Tap to Lock في نفس المستودع على iOS 27. يستخدم نقرتين و`_simulateLockButtonPress` و`cancelsTouchesInView = NO`.
+
 ## ما انبنى
 
 - إغلاق أسرع لبطاقات المحوّل: `SBAppSwitcherPageView` موجود في عناوين MilkyWay، وما لقيت طريقة مثبتة لتسريع إيماءة الإغلاق.
