@@ -105,6 +105,7 @@ function createBridge(options = {}) {
     "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
     "setCancelsTouchesInView:", "setDelaysTouchesEnded:", "setBackgroundColor:", "setWindowLevel:",
     "setTextColor:", "setTextAlignment:", "textAlignment", "setFont:", "setImage:", "synchronize", "setEnabled:", "layer",
+    "setNumberOfLines:", "numberOfLines",
     "setBorderWidth:", "setCornerRadius:", "setMasksToBounds:", "superview", "addSubview:", "removeFromSuperview",
     "addGestureRecognizer:", "locationInView:", "convertRect:toView:", "snapshotViewAfterScreenUpdates:",
     "component:fromDate:", "setBatteryMonitoringEnabled:", "isBatteryMonitoringEnabled", "batteryLevel",
@@ -190,6 +191,8 @@ function createBridge(options = {}) {
     }
     if (s === "state") return t._state || 0;
     if (s.startsWith("setText:") || s === "setText:") { t._text = String(a[0] || ""); return; }
+    if (s === "setNumberOfLines:" || s.startsWith("setNumberOfLines")) { t._lines = Number(a[0]); return; }
+    if (s === "numberOfLines") return t._lines || 1;
     if (s === "text") return t._text;
     if (s.startsWith("setTextAlignment") || s === "setTextAlignment:") { t._align = Number(a[0]); return; }
     if (s === "textAlignment") return t._align;
@@ -417,6 +420,10 @@ function createBridge(options = {}) {
       icon._frame = [28 + col * 90, 180 + row * 110, 64, 64];
       state.views.push(icon);
     }
+    const clock = makeObj("STUIStatusBarStringView");
+    clock._frame = [180, 16, 60, 18];
+    clock._text = "9:41";
+    state.views.push(clock);
     const battery = makeObj("STUIStatusBarBatteryView");
     battery._frame = [state.device.width - 54, 18, 28, 14];
     state.views.push(battery);
@@ -562,6 +569,11 @@ function createBridge(options = {}) {
           if (name === "UIWindow") return /Window$/.test(raw.__cls);
           return raw.__cls === name;
         }).map((v) => wrap(v.__raw || v)),
+        traffic: () => {
+          state.trafficGot = (state.trafficGot || 1000) + 4096;
+          state.trafficSent = (state.trafficSent || 500) + 1024;
+          return [state.trafficGot, state.trafficSent];
+        },
         hook: (c, sel, fn) => { state.hooks.push({ c, sel, fn }); return true; },
         cls: (name) => makeObj(name, { __isClass: true }),
       };

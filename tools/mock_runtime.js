@@ -42,8 +42,9 @@ for (const entry of repo.packages) {
     live.state.lowPower = true;
     live.advance(6000);
     check((live.state.layers || []).length === 0, "island ring pauses in Low Power Mode");
-  } else {
+  } else if (entry.id === "er-power-saver" || entry.id === "er-net-speed" || entry.id === "er-status-date" || entry.id === "er-battery-hint") {
     check(live.liveTimers().length > 0, entry.id + " polls while enabled");
+    check(live.liveTimers().every((t) => t.interval >= 1000), entry.id + " poll is at least 1 second");
   }
   live.setPref("panic", true);
   check(live.liveTimers().length === 0, entry.id + " panic stops timers");
@@ -59,6 +60,18 @@ for (const entry of repo.packages) {
   unlockedCover.advance(50);
   check((unlockedCover.state.layers || []).length > 0, "island ring stays visible when the cover sheet view is not hidden");
   check(unlockedCover.state.logs.every((line) => line.indexOf("شاشة القفل") === -1), "island ring does not treat the cover sheet as a lock");
+}
+
+{
+  const speed = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-net-speed").file), { enabled: true });
+  speed.advance(2100);
+  check(speed.state.logs.some((line) => line.indexOf("traffic=نعم") !== -1), "network speed logs that traffic works");
+  const date = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-status-date").file), { enabled: true });
+  date.advance(100);
+  check(date.state.logs.some((line) => line.indexOf("ساعات=") !== -1), "status date logs how many clocks it found");
+  const battery = boot(path.join(ROOT, repo.packages.find((p) => p.id === "er-battery-hint").file), { enabled: true });
+  battery.advance(100);
+  check(battery.state.logs.some((line) => line.indexOf("واط=غير مقروء") !== -1), "battery hint logs that wattage is unread");
 }
 
 const failed = results.filter((r) => !r.ok);

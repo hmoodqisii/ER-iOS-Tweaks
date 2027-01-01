@@ -1,8 +1,11 @@
 # تعديلات ER للآيفون
 
-مصدر **jinsb** فيه حزمتين فقط:
+مصدر **jinsb** فيه:
 - `er-power-saver` موفر الطاقة، إصدار 1.0.2
 - `er-island-ring` حلقة الجزيرة، إصدار 1.0.2
+- `er-net-speed` سرعة الشبكة، إصدار 1.0.0
+- `er-status-date` تاريخ الساعة، إصدار 1.0.0
+- `er-battery-hint` نسبة البطارية، إصدار 1.0.0
 
 حزم الحيوانات والزخرفة القديمة انشالت من المصدر. حذفها من المصدر **ما يحذفها من الجوال**. طفّها أو احذفها من jinsb، بعدين Inject أو respring.
 
@@ -32,6 +35,7 @@
 python3 -m pip install pillow numpy
 python3 tools/make_ring_preview.py
 python3 tools/make_power_saver_preview.py
+python3 tools/make_status_previews.py
 python3 tools/build.py
 python3 tools/qa.py
 node tools/mock_runtime.js

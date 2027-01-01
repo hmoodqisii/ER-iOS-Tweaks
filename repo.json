@@ -23,6 +23,36 @@
    "section": "الجزيرة",
    "file": "packages/er-island-ring-1.0.2.json",
    "sha256": "b0d25e45fb9d99aa4f18d9345aae32c0e0f8ebf921d9778b8669cc66aab14b8f"
+  },
+  {
+   "id": "er-net-speed",
+   "name": "سرعة الشبكة",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل ثانيتين.",
+   "section": "الحالة",
+   "file": "packages/er-net-speed-1.0.0.json",
+   "sha256": "2523656f85c2111a48b392c66471890996c4058e0c2ba234ebce5e2d01b90137"
+  },
+  {
+   "id": "er-status-date",
+   "name": "تاريخ الساعة",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
+   "section": "الحالة",
+   "file": "packages/er-status-date-1.0.0.json",
+   "sha256": "2ceed9e816bb77bf8fe49736bd562b3691422b912a1eb890a5acaee49acf22ef"
+  },
+  {
+   "id": "er-battery-hint",
+   "name": "نسبة البطارية",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
+   "section": "الحالة",
+   "file": "packages/er-battery-hint-1.0.0.json",
+   "sha256": "0449b6731bc04095a32902d771b16e512728a1abc6713148384003b49145351c"
   }
  ]
 }

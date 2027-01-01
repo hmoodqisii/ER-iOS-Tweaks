@@ -1,0 +1,15 @@
+{
+  "id": "er-status-date",
+  "name": "تاريخ الساعة",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
+  "section": "الحالة",
+  "prefs": [
+    {"key": "enabled", "title": "شغّل تاريخ الساعة", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "seconds", "title": "أظهر الثواني", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع الساعة", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. تعدّل عرض الساعة STUIStatusBarStringView كما يفعل تعديل 2nd في jinsb. السجل يكتب كم ساعة لقى. الأرقام غربية."}
+  ]
+}

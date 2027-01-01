@@ -13,6 +13,11 @@ sys.path.insert(0, str(ROOT / "tools"))
 from catalog import PACKAGES  # noqa: E402
 
 
+def pkg_version(pkg):
+    meta = json.loads((ROOT / "tweaks" / pkg["folder"] / "package.json").read_text(encoding="utf-8"))
+    return meta.get("version")
+
+
 def arabic(text):
     return any("\u0600" <= ch <= "\u06ff" for ch in str(text or ""))
 
@@ -29,12 +34,12 @@ def main():
             failures.append(msg)
             print("FAIL", msg)
 
-    check(len(PACKAGES) == 2, f"catalog has 2 packages (got {len(PACKAGES)})")
+    check(len(PACKAGES) == 5, f"catalog has 5 packages (got {len(PACKAGES)})")
     repo = json.loads((ROOT / "repo.json").read_text(encoding="utf-8"))
     check(repo.get("name") == "ER iOS Tweaks", "repo name stays ASCII")
-    check(len(repo.get("packages", [])) == 2, "repo.json lists 2 packages")
+    check(len(repo.get("packages", [])) == 5, "repo.json lists 5 packages")
     ids = [p["id"] for p in repo.get("packages", [])]
-    check(ids == ["er-power-saver", "er-island-ring"], "repo order is power saver then island ring")
+    check(ids == ["er-power-saver", "er-island-ring", "er-net-speed", "er-status-date", "er-battery-hint"], "repo order keeps the first two then the new tweaks")
     check(not any(i.startswith("er-charge") for i in ids), "overlay packages are gone from repo.json")
 
     for pkg, entry in zip(PACKAGES, repo.get("packages", [])):
@@ -44,17 +49,17 @@ def main():
         digest = hashlib.sha256(data).hexdigest()
         check(digest == entry["sha256"], f"sha256 {pkg['id']} matches file bytes")
         check(not data.endswith(b"\n"), f"{pkg['id']} package bytes have no trailing newline")
-        check(len(data) < 200000, f"{pkg['id']} stays small ({len(data)} bytes)")
+        check(len(data) < 192 * 1024, f"{pkg['id']} stays under 192 KB ({len(data)} bytes)")
         body = json.loads(data)
         check(body.get("id") == pkg["id"], f"{pkg['id']} id")
-        check(body.get("version") == "1.0.2", f"{pkg['id']} version 1.0.2")
+        check(body.get("version") == pkg_version(pkg), f"{pkg['id']} version matches package.json")
         check(arabic(body.get("name")), f"{pkg['id']} Arabic display name")
         check(arabic(body.get("description")), f"{pkg['id']} Arabic description")
         check(arabic(body.get("section")), f"{pkg['id']} Arabic section")
         script = body.get("script") or ""
         check("ER.start" not in script, f"{pkg['id']} does not use the old overlay runtime")
-        if pkg["id"] == "er-island-ring":
-            check("100000000" in script and "setUserInteractionEnabled_(false)" in script, "island ring uses the NetHUD window level with touches off")
+        if pkg["id"] in ("er-island-ring", "er-net-speed", "er-battery-hint"):
+            check("100000000" in script and "setUserInteractionEnabled_(false)" in script, pkg["id"] + " uses the NetHUD window level with touches off")
         else:
             check("100000000" not in script, f"{pkg['id']} does not use window level 100000000")
         check("CADisplayLink" not in script, f"{pkg['id']} does not use CADisplayLink")
@@ -85,6 +90,14 @@ def main():
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
             movie = ROOT / "previews" / "er-island-ring.mp4"
             check(movie.is_file() and movie.stat().st_size > 100, "island ring mp4 preview")
+        if pkg["id"] == "er-net-speed":
+            check("traffic()" in script and "every(POLL" in script, "network speed reads traffic on a slow poll")
+            check("every(0." not in script, "network speed has no sub-second timer")
+        if pkg["id"] == "er-status-date":
+            check("STUIStatusBarStringView" in script and "setText_" in script, "status date uses the proven clock view")
+            check("CSCoverSheetView" not in script, "status date does not gate on the cover sheet")
+        if pkg["id"] == "er-battery-hint":
+            check("batteryLevel" in script and "واط=غير مقروء" in script, "battery hint logs that wattage is unread")
         if pkg["id"] == "er-power-saver":
             check("restoreAll" in script, "power saver restores saved flags")
             check("SBFolderBackgroundView" not in script and "NCNotificationListView" not in script, "power saver dropped unproven blur class names")
@@ -103,7 +116,7 @@ def main():
     incident = (ROOT / "docs" / "INCIDENT.md").read_text(encoding="utf-8")
     check(arabic(incident), "incident report is Arabic")
     sums = (ROOT / "dist" / "SHA256SUMS").read_text(encoding="utf-8").strip().splitlines()
-    check(len(sums) == 2, "SHA256SUMS has 2 lines")
+    check(len(sums) == 5, "SHA256SUMS has 5 lines")
     print(f"\n{len(passed)} passed, {len(failures)} failed")
     return 1 if failures else 0
 

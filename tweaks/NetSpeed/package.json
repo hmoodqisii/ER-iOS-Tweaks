@@ -1,0 +1,14 @@
+{
+  "id": "er-net-speed",
+  "name": "سرعة الشبكة",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل ثانيتين.",
+  "section": "الحالة",
+  "prefs": [
+    {"key": "enabled", "title": "شغّل سرعة الشبكة", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإخفاء السرعة", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. تظهر تحت الجزيرة ولا تأخذ اللمس. تحتاج jinsb 2.4.0 لأن دالة traffic موجودة هناك. السجل يكتب إن كانت الدالة موجودة وآخر سرعة. الأرقام غربية."}
+  ]
+}

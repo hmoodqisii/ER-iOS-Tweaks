@@ -1,0 +1,33 @@
+{
+ "id": "er-net-speed",
+ "name": "سرعة الشبكة",
+ "version": "1.0.0",
+ "author": "ER iOS Tweaks",
+ "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل ثانيتين.",
+ "section": "الحالة",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "شغّل سرعة الشبكة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإخفاء السرعة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. تظهر تحت الجزيرة ولا تأخذ اللمس. تحتاج jinsb 2.4.0 لأن دالة traffic موجودة هناك. السجل يكتب إن كانت الدالة موجودة وآخر سرعة. الأرقام غربية."
+  }
+ ],
+ "script": "// سرعة الشبكة\n// traffic() في jinsb 2.4.0 يرجع البايتات المستلمة والمرسلة. الفرق كل ثانيتين يعطي السرعة.\n// النافذة مثل NetHUD: مشهد الواجهة، مستوى عال، اللمس مطفي.\n\nconst NAME = \"سرعة الشبكة\";\nconst POLL = 2;\n\nlet win = null;\nlet label = null;\nlet stopPoll = null;\nlet switchOn = true;\nlet last = null;\nlet logged = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction fmt(bps) {\n    if (bps < 1024) return Math.round(bps) + \" B/s\";\n    if (bps < 1048576) return (bps / 1024).toFixed(1) + \" KB/s\";\n    return (bps / 1048576).toFixed(2) + \" MB/s\";\n}\nfunction scene() {\n    try {\n        const scenes = cls(\"UIApplication\").sharedApplication().connectedScenes();\n        const list = scenes && scenes.allObjects ? scenes.allObjects() : [];\n        let best = null;\n        let score = -1;\n        for (let i = 0; i < list.length; i++) {\n            let n = 0;\n            try { if (Number(list[i].activationState()) === 0) n += 1; } catch (e) {}\n            try { if (String(list[i].session().role() || \"\").indexOf(\"Application\") !== -1) n += 2; } catch (e) {}\n            if (n > score) { score = n; best = list[i]; }\n        }\n        return best;\n    } catch (e) { return null; }\n}\nfunction hide() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (win) { try { win.setHidden_(true); } catch (e) {} }\n    win = null;\n    label = null;\n    last = null;\n}\nfunction show() {\n    if (win) return;\n    const w = Number(device.width) || 420;\n    const host = scene();\n    const Window = cls(\"UIWindow\");\n    win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 80]);\n    win.setFrame_([0, 0, w, 78]);\n    win.call(\"setWindowLevel:\", 100000000);\n    win.setUserInteractionEnabled_(false);\n    win.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    label = cls(\"UILabel\").alloc().initWithFrame_([0, 58, w, 16]);\n    label.setTextAlignment_(1);\n    label.setTextColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(1, 1, 1, 0.92));\n    try { label.setFont_(cls(\"UIFont\").systemFontOfSize_(11)); } catch (e) {}\n    label.setUserInteractionEnabled_(false);\n    win.addSubview_(label);\n    win.setHidden_(false);\n    whenGone(win, \"setHidden:\", 1);\n}\nfunction tick() {\n    if (!live()) { hide(); return; }\n    show();\n    let pair = null;\n    try { pair = traffic(); } catch (e) {\n        if (!logged) { logged = true; log(\"[\" + NAME + \"] traffic غير موجودة: \" + String(e)); }\n        try { label.setText_(\"traffic غير متاحة\"); } catch (e2) {}\n        return;\n    }\n    if (!pair || pair.length < 2) return;\n    const now = Date.now();\n    const got = Number(pair[0]) || 0;\n    const sent = Number(pair[1]) || 0;\n    let down = 0;\n    let up = 0;\n    if (last) {\n        const dt = Math.max(0.5, (now - last.t) / 1000);\n        down = Math.max(0, got - last.got) / dt;\n        up = Math.max(0, sent - last.sent) / dt;\n    }\n    last = { t: now, got: got, sent: sent };\n    const text = \"↓ \" + fmt(down) + \"   ↑ \" + fmt(up);\n    try { label.setText_(text); } catch (e) {}\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] traffic=نعم نافذة=UIWindow مستوى=100000000 نص=\" + text);\n    }\n}\nfunction sync() {\n    hide();\n    logged = false;\n    if (!live()) {\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    tick();\n    stopPoll = every(POLL, tick);\n}\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}
