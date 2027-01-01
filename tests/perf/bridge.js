@@ -95,9 +95,11 @@ function createBridge(options = {}) {
   const motionData = makeObj("CMAccelerometerData");
 
   const ALLOWED = new Set([
-    "alloc", "init", "initWithFrame:", "initWithWindowScene:role:debugName:", "initWithTarget:action:",
+    "alloc", "init", "initWithFrame:", "initWithWindowScene:", "initWithWindowScene:role:debugName:", "initWithTarget:action:",
     "initWithBase64EncodedString:options:", "imageWithData:", "dataWithBase64EncodedString:options:",
     "sharedApplication", "sharedInstance", "currentDevice", "currentCalendar", "date", "clearColor",
+    "connectedScenes", "allObjects", "activationState", "session", "role", "windowLevel",
+    "setRootViewController:", "view",
     "standardUserDefaults", "processInfo", "mainScreen", "windowSceneManager", "embeddedDisplayWindowScene",
     "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "alpha", "setName:", "name", "view", "state",
     "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
@@ -162,7 +164,7 @@ function createBridge(options = {}) {
     }
     if (s.startsWith("initWithFrame") || s.startsWith("initWithWindowScene") || s === "init" || s.startsWith("initWithTarget:action")) {
       if (a[0] && Array.isArray(a[0])) t._frame = a[0].slice();
-      if (!state.views.includes(t) && (t.__cls === "UIView" || t.__cls === "UIImageView" || t.__cls === "UILabel" || t.__cls === "UIWindow" || t.__cls === "SBFTouchPassThroughWindow")) {
+      if (!state.views.includes(t) && (t.__cls === "UIView" || t.__cls === "UIImageView" || t.__cls === "UILabel" || t.__cls === "UIWindow" || t.__cls === "SBFTouchPassThroughWindow" || t.__cls === "UIViewController")) {
         state.views.push(t);
       }
       return wrap(t);
@@ -175,7 +177,17 @@ function createBridge(options = {}) {
     if (s === "alpha") return t._alpha;
     if (s.startsWith("setName")) { t._name = String(a[0] || ""); return; }
     if (s === "name") return t._name;
-    if (s === "view") return t._view ? wrap(t._view) : null;
+    if (s === "view") {
+      if (t._view) return wrap(t._view);
+      if (t.__cls === "UIViewController") {
+        const root = makeObj("UIView").__raw;
+        root._frame = [0, 0, state.device.width, state.device.height];
+        t._view = root;
+        state.views.push(root);
+        return wrap(root);
+      }
+      return null;
+    }
     if (s === "state") return t._state || 0;
     if (s.startsWith("setText:") || s === "setText:") { t._text = String(a[0] || ""); return; }
     if (s === "text") return t._text;
@@ -188,10 +200,24 @@ function createBridge(options = {}) {
     }
     if (s === "transform") return t._transform.slice();
     if (s.startsWith("setUserInteractionEnabled")) { t._user = !!a[0]; return; }
+    if (s.startsWith("setWindowLevel")) { t._level = Number(a[0]); return; }
+    if (s === "windowLevel") return t._level || 0;
+    if (s === "connectedScenes") {
+      const scene = makeObj("UIWindowScene").__raw;
+      return makeObj("NSSet", { _scenes: [scene] });
+    }
+    if (s === "allObjects") return (t._scenes || []).map((scene) => wrap(scene));
+    if (s === "activationState") return 0;
+    if (s === "session") return makeObj("UISceneSession");
+    if (s === "role") return "UIWindowSceneSessionRoleApplication";
+    if (s === "setRootViewController:" || s.startsWith("setRootViewController")) {
+      t._root = rawOf(a[0]);
+      return;
+    }
     if (
       s.startsWith("setNumberOfTapsRequired") || s.startsWith("setCancelsTouchesInView") ||
       s.startsWith("setDelaysTouchesEnded") || s.startsWith("setBackgroundColor") ||
-      s.startsWith("setWindowLevel") || s.startsWith("setTextColor") ||
+      s.startsWith("setTextColor") ||
       s.startsWith("setTextAlignment") || s.startsWith("setFont") ||
       s.startsWith("setImage") || s.startsWith("synchronize")
     ) {

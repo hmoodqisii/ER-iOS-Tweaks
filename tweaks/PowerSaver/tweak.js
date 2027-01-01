@@ -1,8 +1,7 @@
-// ER Power Saver · موفر الطاقة
-// Turns off decorative SpringBoard work that costs GPU/CPU. Does not touch
-// display refresh, ProMotion, or any system setting.
-// Instant state changes only. Everything restores on disable, Panic, switch
-// off, or whenGone.
+// موفر الطاقة
+// يطبّق كل مفتاح على العروض الموجودة الآن، مو على الخطاف لحاله.
+// الخطاف يمنع الإضافة الجاية. المشي على العروض يغيّر اللي ظاهر الحين.
+// معدل التحديث ما يتغير. التفعيل مطفي من البداية.
 
 const NAME = "موفر الطاقة";
 const POLL = 5;
@@ -11,15 +10,12 @@ const RECOMMENDED = {
     iconParallax: true,
     wallpaperBlur: true,
     colorSampling: true,
-    dockGlass: true,
-    folderBlur: true,
-    iconBlur: true
+    dockGlass: true
 };
 
 const logged = {};
 const stats = {
     motionRemoved: 0,
-    motionSkipped: 0,
     blurHidden: 0,
     dockCleared: 0,
     parallaxOff: 0,
@@ -27,11 +23,12 @@ const stats = {
     blurGenOff: 0,
     animOff: 0,
     restored: 0,
-    displayLinksTouched: 0
+    wallpaperViews: 0,
+    iconViews: 0,
+    dockViews: 0
 };
 
 let switchOn = true;
-let sessionArmed = false;
 let hooksReady = false;
 let stopPoll = null;
 let applying = false;
@@ -55,14 +52,13 @@ function logOnce(key, msg) {
     logged[key] = true;
     logMsg(msg);
 }
-function boolPref(key) { return pref(key) === true; }
+function boolPref(key) {
+    const v = pref(key);
+    return v === true || v === 1 || v === "1";
+}
 function panicOn() { return boolPref("panic"); }
 function userOn() { return boolPref("enabled") && !panicOn() && switchOn; }
-function live() {
-    if (!userOn()) return false;
-    if (boolPref("resumeAfterInject")) return true;
-    return sessionArmed;
-}
+function live() { return userOn(); }
 function want(key) {
     if (!live()) return false;
     if (boolPref(key)) return true;
@@ -91,15 +87,12 @@ function markGone(view, sel, arg) {
         logOnce("gone-" + sel, "whenGone " + sel + " " + String(e));
     }
 }
-function sameView(a, b) { return a === b; }
 function findSaved(list, view) {
-    for (let i = 0; i < list.length; i++) if (sameView(list[i].view, view)) return list[i];
+    for (let i = 0; i < list.length; i++) if (list[i].view === view) return list[i];
     return null;
 }
-
 function resetStats() {
     stats.motionRemoved = 0;
-    stats.motionSkipped = 0;
     stats.blurHidden = 0;
     stats.dockCleared = 0;
     stats.parallaxOff = 0;
@@ -107,20 +100,23 @@ function resetStats() {
     stats.blurGenOff = 0;
     stats.animOff = 0;
     stats.restored = 0;
-    stats.displayLinksTouched = 0;
+    stats.wallpaperViews = 0;
+    stats.iconViews = 0;
+    stats.dockViews = 0;
 }
 function reportStats(reason) {
     logMsg(
-        "avoided",
-        "motion=" + stats.motionRemoved,
-        "skippedMotion=" + stats.motionSkipped,
-        "blur=" + stats.blurHidden,
-        "dock=" + stats.dockCleared,
-        "parallax=" + stats.parallaxOff,
-        "sampling=" + stats.samplingOff,
-        "blurGen=" + stats.blurGenOff,
-        "wallpaperAnim=" + stats.animOff,
-        "displayLink=" + stats.displayLinksTouched,
+        "تطبيق",
+        "خلفيات=" + stats.wallpaperViews,
+        "أيقونات=" + stats.iconViews,
+        "دوك=" + stats.dockViews,
+        "حركة=" + stats.motionRemoved,
+        "ضباب=" + stats.blurHidden,
+        "زجاج=" + stats.dockCleared,
+        "ميل=" + stats.parallaxOff,
+        "ألوان=" + stats.samplingOff,
+        "توليد=" + stats.blurGenOff,
+        "حية=" + stats.animOff,
         reason || ""
     );
 }
@@ -184,26 +180,9 @@ function restoreHidden() {
     hiddenViews.length = 0;
 }
 
-function hideBlurChildren(root, hideRoot) {
-    if (!root) return;
-    if (hideRoot) hideView(root);
-    let kids = null;
-    try { kids = root.subviews(); } catch (e) {
-        logOnce("subviews", "subviews " + String(e));
-        return;
-    }
-    if (!kids) return;
-    for (let i = 0; i < kids.length; i++) {
-        const child = kids[i];
-        const name = className(child);
-        if (name.indexOf("VisualEffect") !== -1 || name.indexOf("Blur") !== -1 || name.indexOf("Backdrop") !== -1) {
-            hideView(child);
-        }
-    }
-}
-
 function applyWallpaperFlags(on) {
     const list = findViews("SBFWallpaperView");
+    stats.wallpaperViews = list.length;
     for (let i = 0; i < list.length; i++) {
         const view = list[i];
         if (want("wallpaperParallax") && on) {
@@ -288,19 +267,21 @@ function restoreWallpaperFlags() {
 }
 
 function applyIcons(on) {
-    if (!on || !want("iconParallax")) return;
     const list = findViews("SBIconView");
+    stats.iconViews = list.length;
+    if (!on || !want("iconParallax")) return;
     for (let i = 0; i < list.length; i++) stripMotion(list[i]);
 }
 
 function applyDock(on) {
     const platters = findViews("SBFloatingDockPlatterView");
+    stats.dockViews = platters.length;
     for (let i = 0; i < platters.length; i++) {
         const platter = platters[i];
         if (want("dockGlass") && on) {
             try {
                 const had = !!platter.sbh_hasGlass();
-                if (!findSaved(dockState, platter)) dockState.push({ view: platter, glass: had, shadows: [] });
+                if (!findSaved(dockState, platter)) dockState.push({ view: platter, glass: had });
                 if (had) {
                     platter.sbh_removeGlass();
                     markGone(platter, "sbh_applyDockGlass", 0);
@@ -318,10 +299,6 @@ function applyDock(on) {
             }
         }
     }
-    if (want("dockGlass") && on) {
-        const docks = findViews("SBDockView");
-        for (let i = 0; i < docks.length; i++) hideBlurChildren(docks[i], false);
-    }
 }
 function restoreDock() {
     for (let i = 0; i < dockState.length; i++) {
@@ -333,21 +310,13 @@ function restoreDock() {
     dockState.length = 0;
 }
 
-function applyNamedBlur(on, key, names, hideRoot) {
-    if (!on || !want(key)) return;
-    for (let n = 0; n < names.length; n++) {
-        const list = findViews(names[n]);
-        for (let i = 0; i < list.length; i++) hideBlurChildren(list[i], hideRoot);
-    }
-}
-
 function restoreAll(reason) {
     restoreWallpaperFlags();
     restoreMotion();
     restoreDock();
     restoreHidden();
     goneViews.length = 0;
-    if (reason) logMsg("restored", reason, "count=" + stats.restored);
+    if (reason) logMsg("رجوع", reason, "عدد=" + stats.restored);
 }
 
 function applyAll(reason) {
@@ -362,12 +331,6 @@ function applyAll(reason) {
         applyWallpaperFlags(true);
         applyIcons(true);
         applyDock(true);
-        applyNamedBlur(true, "folderBlur", ["SBFolderBackgroundView", "SBFolderControllerBackgroundView"], true);
-        applyNamedBlur(true, "iconBlur", ["SBIconBlurryBackgroundView"], true);
-        applyNamedBlur(true, "iconBlur", ["SBFolderIconImageView"], false);
-        applyNamedBlur(true, "ccBlur", ["SBWallpaperEffectView"], true);
-        applyNamedBlur(true, "switcherBlur", ["SBSwitcherWallpaperEffectView"], true);
-        applyNamedBlur(true, "notificationBlur", ["NCNotificationListView"], false);
         reportStats(reason || "apply");
     } catch (e) {
         logOnce("apply", "apply " + String(e));
@@ -400,10 +363,7 @@ function installHooks() {
                     const wallpaper = host.indexOf("Wallpaper") !== -1;
                     const icon = host.indexOf("Icon") !== -1;
                     if ((wallpaper && want("wallpaperParallax")) || (icon && want("iconParallax"))) {
-                        if (kind.indexOf("MotionEffect") !== -1) {
-                            stats.motionSkipped++;
-                            return;
-                        }
+                        if (kind.indexOf("MotionEffect") !== -1) return;
                     }
                 }
             } catch (e) { logOnce("hookMotion", String(e)); }
@@ -438,14 +398,8 @@ function installHooks() {
 
 function sync(reason) {
     if (panicOn() || !boolPref("enabled") || !switchOn) {
-        sessionArmed = false;
         stopTimer();
         restoreAll(reason || "stopped");
-        return;
-    }
-    if (!live()) {
-        stopTimer();
-        restoreAll("waiting for enable this session");
         return;
     }
     installHooks();
@@ -455,16 +409,10 @@ function sync(reason) {
 }
 
 installHooks();
-onPrefs(function () {
-    if (boolPref("enabled") && !panicOn()) sessionArmed = true;
-    if (!boolPref("enabled") || panicOn()) sessionArmed = false;
-    sync("prefs");
-});
+onPrefs(function () { sync("prefs"); });
 onSwitch(function (on) {
     switchOn = !!on;
-    if (!switchOn) sessionArmed = false;
     sync(switchOn ? "switch on" : "switch off");
 });
-if (boolPref("resumeAfterInject") && boolPref("enabled") && !panicOn()) sessionArmed = true;
 sync("start");
 logMsg("ready", device.model, device.system, device.width + "x" + device.height);
