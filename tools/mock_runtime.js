@@ -28,16 +28,16 @@ for (const entry of repo.packages) {
   const idle = boot(file, { enabled: false, resumeAfterInject: false, panic: false });
   check(idle.liveTimers().length === 0, entry.id + " stays idle while Enable is off");
 
-  const waiting = boot(file, { enabled: true, resumeAfterInject: false, panic: false });
-  check(waiting.liveTimers().length === 0, entry.id + " waits after Inject when resume is off");
-
-  const live = boot(file, { enabled: true, resumeAfterInject: true, panic: false, recommended: true });
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, recommended: true });
   live.advance(200);
   if (entry.id === "er-island-ring") {
     check((live.state.animations || []).length > 0, "island ring starts a Core Animation");
     check(live.state.views.every((v) => v.__cls !== "UIView" || v._user === false || v.__cls !== "UIView"), "island ring host does not take touches");
     const hosts = live.state.views.filter((v) => v.__cls === "UIView" && v._user === false && v._frame && v._frame[3] === 120);
     check(hosts.length > 0 && hosts.every((v) => v._user === false), "island ring overlay ignores touches");
+    const windows = live.state.views.filter((v) => v.__cls === "UIWindow" && v._user === false);
+    check(windows.length > 0 && windows.every((v) => v._level === 100000000), "island ring window sits above the island");
+    check(live.state.logs.some((line) => line.indexOf("ظاهرة=نعم") !== -1), "island ring logs that it is visible");
     check(live.liveTimers().every((t) => t.interval >= 5000), "island ring has no per-frame timer");
     live.state.lowPower = true;
     live.advance(6000);
@@ -51,7 +51,7 @@ for (const entry of repo.packages) {
 
 {
   const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
-  const locked = boot(file, { enabled: true, resumeAfterInject: true }, { locked: true });
+  const locked = boot(file, { enabled: true, resumeAfterInject: false }, { locked: true });
   locked.advance(100);
   check((locked.state.layers || []).length === 0, "island ring stays off on the lock screen");
 }

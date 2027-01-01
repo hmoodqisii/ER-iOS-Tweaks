@@ -16,7 +16,6 @@ let fadeLayers = [];
 let percentLabel = null;
 let passWindow = null;
 let stopPoll = null;
-let sessionArmed = false;
 let switchOn = true;
 let batteryHeld = false;
 let batteryWasOn = null;
@@ -29,7 +28,10 @@ function logOnce(key, msg) {
     logged[key] = true;
     log("[" + NAME + "] " + msg);
 }
-function boolPref(key) { return pref(key) === true; }
+function boolPref(key) {
+    const v = pref(key);
+    return v === true || v === 1 || v === "1";
+}
 function numPref(key, fallback) {
     const v = Number(pref(key));
     return Number.isFinite(v) ? v : fallback;
@@ -41,9 +43,8 @@ function strPref(key, fallback) {
 function panicOn() { return boolPref("panic"); }
 function userOn() { return boolPref("enabled") && !panicOn() && switchOn; }
 function live() {
-    if (!userOn()) return false;
-    if (boolPref("resumeAfterInject")) return true;
-    return sessionArmed;
+    // التفعيل يكفي بعد الحقن. الانتظار السابق كان يخلي enabled=1 بلا حلقة ظاهرة.
+    return userOn();
 }
 function lowPower() {
     try { return !!cls("NSProcessInfo").processInfo().isLowPowerModeEnabled(); }
@@ -169,15 +170,16 @@ function chargePalette() {
         highlight: rgba(0.88, 1, 0.9, 0.7)
     };
 }
-function shouldShow() {
-    if (!live()) return false;
-    if (lowPower()) return false;
-    if (locked()) return false;
+function hideReason() {
+    if (!userOn()) return "التفعيل مطفي";
+    if (lowPower()) return "توفير الطاقة";
+    if (locked()) return "شاشة القفل";
     const when = strPref("when", "دائماً");
-    if (when === "شحن") return charging();
-    if (when === "موسيقى") return musicOn();
-    return true;
+    if (when === "شحن" && !charging()) return "مو على الشاحن";
+    if (when === "موسيقى" && !musicOn()) return "ما فيه موسيقى";
+    return "";
 }
+function shouldShow() { return hideReason() === ""; }
 function stopWatch() {
     if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }
 }
@@ -214,36 +216,71 @@ function removeRing() {
     lastLevel = -1;
     releaseBattery();
 }
-function homeWindow() {
-    const names = ["SBHomeScreenWindow", "SBCoverSheetWindow"];
-    for (let i = 0; i < names.length; i++) {
+function sceneList() {
+    try {
+        const scenes = cls("UIApplication").sharedApplication().connectedScenes();
+        if (!scenes) return [];
+        if (typeof scenes.allObjects === "function") return scenes.allObjects() || [];
+        if (scenes.length) return scenes;
+    } catch (e) { logOnce("scenes", String(e)); }
+    return [];
+}
+function foregroundScene() {
+    const list = sceneList();
+    let best = null;
+    let bestScore = -1;
+    for (let i = 0; i < list.length; i++) {
+        const scene = list[i];
+        let score = 0;
+        try { if (Number(scene.activationState()) === 0) score += 1; } catch (e) {}
         try {
-            const list = views(names[i]) || [];
-            if (list.length) return list[0];
-        } catch (e) { logOnce("win-" + names[i], String(e)); }
+            const role = String(scene.session().role() || "");
+            if (role.indexOf("Application") !== -1) score += 2;
+        } catch (e) {}
+        if (score > bestScore) { bestScore = score; best = scene; }
     }
-    return null;
+    return best;
 }
 function attachHost() {
     const s = screen();
-    const home = homeWindow();
     hostView = cls("UIView").alloc().initWithFrame_([0, 0, s.w, HOST_H]);
     hostView.setUserInteractionEnabled_(false);
     hostView.setBackgroundColor_(clearColor());
     try { hostView.layer().setContentsScale_(screenScale()); } catch (e) {}
-    if (home) {
-        home.addSubview_(hostView);
-        whenGone(hostView, "setHidden:", 1);
-        return;
-    }
-    const Window = cls("SBFTouchPassThroughWindow") || cls("UIWindow");
-    passWindow = Window.alloc().initWithFrame_([0, 0, s.w, s.h]);
-    passWindow.call("setWindowLevel:", 10);
+    // نافذة الجزيرة SBSystemApertureWindow ترسم فوق نافذة الشاشة الرئيسية.
+    // NetHUD يثبت نافذة على مشهد الواجهة بمستوى عال واللمس مطفي.
+    const scene = foregroundScene();
+    const Window = cls("UIWindow");
+    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, s.h]);
+    passWindow.setFrame_([0, 0, s.w, s.h]);
+    passWindow.call("setWindowLevel:", 100000000);
+    passWindow.setUserInteractionEnabled_(false);
     passWindow.setBackgroundColor_(clearColor());
+    try {
+        const controller = cls("UIViewController").alloc().init();
+        controller.view().setBackgroundColor_(clearColor());
+        controller.view().setUserInteractionEnabled_(false);
+        passWindow.setRootViewController_(controller);
+        controller.view().addSubview_(hostView);
+    } catch (e) {
+        logOnce("root", String(e));
+        passWindow.addSubview_(hostView);
+    }
     passWindow.setHidden_(false);
-    passWindow.addSubview_(hostView);
     whenGone(passWindow, "setHidden:", 1);
     whenGone(hostView, "setHidden:", 1);
+}
+function reportVisible(reason) {
+    let win = "لا";
+    let level = "";
+    let frame = "";
+    let layers = 0;
+    let hidden = true;
+    try { if (passWindow) { win = "UIWindow"; level = String(passWindow.windowLevel()); hidden = !!passWindow.isHidden(); } } catch (e) {}
+    try { if (hostView) frame = JSON.stringify(hostView.frame()); } catch (e) {}
+    try { if (hostView) layers = (hostView.layer().sublayers() || []).length; } catch (e) { layers = shape ? 1 : 0; }
+    const visible = !!(shape && passWindow && !hidden && !reason);
+    log("[" + NAME + "] نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : ""));
 }
 function paintLayer(layer) {
     try { layer.setContentsScale_(screenScale()); } catch (e) {}
@@ -430,13 +467,19 @@ function buildRing() {
 }
 function sync() {
     removeRing();
-    if (!shouldShow()) return;
+    const reason = hideReason();
+    if (reason) {
+        reportVisible(reason);
+        return;
+    }
     try {
         attachHost();
         buildRing();
+        reportVisible("");
     } catch (e) {
-        logOnce("build", String(e));
+        log("[" + NAME + "] فشل البناء " + String(e));
         removeRing();
+        reportVisible("فشل البناء");
     }
 }
 function armPoll() {
@@ -465,35 +508,20 @@ function armPoll() {
     });
 }
 
-try {
-    hook("SBNotificationBannerDestination", "postNotificationRequest:forCoalescedNotification:", function (self, orig, request, coalesced) {
-        if (shape && boolPref("notifyGlow") && live()) {
-            notifyUntil = Date.now() + 1600;
-            try {
-                if (glow) {
-                    glow.setShadowOpacity_(1);
-                    glow.setShadowRadius_(11);
-                }
-            } catch (e) { logOnce("notify", String(e)); }
-        }
-        return orig(request, coalesced);
-    });
-} catch (e) { logOnce("banner", String(e)); }
+// طريقة بنر الإشعار القديمة غير موجودة في iOS 27. jinsb يسجّل أن الخطاف غير موجود.
+// توهج الإشعار انشال بدل خطاف يفشل.
+log("[" + NAME + "] توهج الإشعار مطفي: طريقة البنر غير موجودة في iOS 27");
 
 onPrefs(function () {
-    const en = boolPref("enabled");
-    if (en && !panicOn()) sessionArmed = true;
-    if (!en || panicOn()) sessionArmed = false;
     sync();
     if (live()) armPoll();
     else { stopWatch(); removeRing(); }
 });
 onSwitch(function (on) {
     switchOn = !!on;
-    if (!switchOn) { sessionArmed = false; stopWatch(); removeRing(); }
-    else sync();
+    if (!switchOn) { stopWatch(); removeRing(); reportVisible("مفتاح الحزمة مطفي"); }
+    else { sync(); if (live()) armPoll(); }
 });
-if (boolPref("resumeAfterInject") && boolPref("enabled") && !panicOn()) sessionArmed = true;
 sync();
 if (live()) armPoll();
 else stopWatch();

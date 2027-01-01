@@ -1,114 +1,23 @@
 {
   "id": "er-power-saver",
   "name": "موفر الطاقة (ER Power Saver)",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "author": "ER iOS Tweaks",
-  "description": "يوقف حركة وزخرفة SpringBoard لتوفير الطاقة. معدل التحديث يبقى كما ضبطه النظام. لكل تأثير مفتاحه.",
+  "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
   "section": "الأدوات",
   "prefs": [
-    {
-      "key": "enabled",
-      "title": "شغّل التعديل",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "resumeAfterInject",
-      "title": "طبّق بعد Inject أو respring",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "panic",
-      "title": "طوارئ — رجّع كل شي الحين",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "recommended",
-      "title": "الإعداد المقترح",
-      "kind": "switch",
-      "default": true
-    },
-    {
-      "kind": "note",
-      "title": "الإعداد المقترح يشغّل المجموعة الآمنة تحت. المفاتيح الإضافية تبقى مطفية لين تشغّلها. ما ينقص معدل التحديث ولا يغيّر تقليل الحركة أو الشفافية أو توفير الطاقة."
-    },
-    {
-      "key": "wallpaperParallax",
-      "title": "أوقف حركة الخلفية",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "iconParallax",
-      "title": "أوقف ميل الأيقونات",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "wallpaperBlur",
-      "title": "أوقف توليد ضباب الخلفية",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "colorSampling",
-      "title": "أوقف قراءة ألوان الخلفية المستمرة",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "dockGlass",
-      "title": "أزل زجاج الدوك",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "folderBlur",
-      "title": "أخفِ ضباب المجلد",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "iconBlur",
-      "title": "أخفِ ضباب خلفيات الأيقونات",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "wallpaperAnim",
-      "title": "جمّد حركة الخلفية الحية",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "dockShadow",
-      "title": "أخفِ ظل الدوك",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "ccBlur",
-      "title": "أخفِ ضباب تأثير الخلفية",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "switcherBlur",
-      "title": "أخفِ ضباب مبدل التطبيقات",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "key": "notificationBlur",
-      "title": "أخفِ ضباب قائمة الإشعارات",
-      "kind": "switch",
-      "default": false
-    },
-    {
-      "kind": "note",
-      "title": "مطفية لين تشغّلها. بعد الحقن تنتظر إلا إذا فعّلت التطبيق مرة ثانية. الطوارئ ترجع كل قيمة محفوظة. معدل تحديث الشاشة ما يتغير. توفير البطارية يحتاج تجربة على جوال."
-    }
+    {"key": "enabled", "title": "شغّل التعديل", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "طبّق بعد Inject أو respring", "kind": "switch", "default": false},
+    {"key": "panic", "title": "طوارئ — رجّع كل شي الحين", "kind": "switch", "default": false},
+    {"key": "recommended", "title": "الإعداد المقترح", "kind": "switch", "default": true},
+    {"kind": "note", "title": "الإعداد المقترح يشغّل المجموعة الآمنة. كل مفتاح يغيّر العروض الموجودة الحين، مو الخطاف لحاله. السجل يكتب عدد الخلفيات والأيقونات والدوك."},
+    {"key": "wallpaperParallax", "title": "أوقف حركة الخلفية", "kind": "switch", "default": false},
+    {"key": "iconParallax", "title": "أوقف ميل الأيقونات", "kind": "switch", "default": false},
+    {"key": "wallpaperBlur", "title": "أوقف توليد ضباب الخلفية", "kind": "switch", "default": false},
+    {"key": "colorSampling", "title": "أوقف قراءة ألوان الخلفية المستمرة", "kind": "switch", "default": false},
+    {"key": "dockGlass", "title": "أزل زجاج الدوك", "kind": "switch", "default": false},
+    {"key": "wallpaperAnim", "title": "جمّد حركة الخلفية الحية", "kind": "switch", "default": false},
+    {"key": "dockShadow", "title": "أخفِ ظل الدوك", "kind": "switch", "default": false},
+    {"kind": "note", "title": "كيف تتأكد: أمِل الجهاز، الخلفية والأيقونات ما تميل إذا المفتاح شغال. زجاج الدوك يختفي ويصير أوضح. ظل الدوك يختفي. إيقاف التوليد والقراءة والتجميد شغل داخلي، والسجل يعدّه. مفاتيح ضباب المجلد والأيقونات والمبدل والإشعارات انشالت لأن أسماء عروضها ما ثبتت على iOS 27. التفعيل مطفي من البداية. إذا شغّلته يطبّق بعد الحقن. الطوارئ ترجع القيم. معدل التحديث ما يتغير."}
   ]
 }

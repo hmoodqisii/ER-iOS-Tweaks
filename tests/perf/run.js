@@ -19,7 +19,7 @@ function heapMB() {
 }
 function boot(file, prefs, extra = {}) {
   const body = JSON.parse(fs.readFileSync(file, "utf8"));
-  const bridge = createBridge(Object.assign({ prefs: { resumeAfterInject: true, recommended: true, ...prefs }, powerSaver: body.id === "er-power-saver" }, extra));
+  const bridge = createBridge(Object.assign({ prefs: { recommended: true, ...prefs }, powerSaver: body.id === "er-power-saver" }, extra));
   const context = { console, Date, Math, Number, String, JSON, Array, Object, ...bridge.contextExtras() };
   vm.createContext(context);
   vm.runInContext(body.script, context);

@@ -47,13 +47,16 @@ def main():
         check(len(data) < 200000, f"{pkg['id']} stays small ({len(data)} bytes)")
         body = json.loads(data)
         check(body.get("id") == pkg["id"], f"{pkg['id']} id")
-        check(body.get("version") == "1.0.0", f"{pkg['id']} version 1.0.0")
+        check(body.get("version") == "1.0.1", f"{pkg['id']} version 1.0.1")
         check(arabic(body.get("name")), f"{pkg['id']} Arabic display name")
         check(arabic(body.get("description")), f"{pkg['id']} Arabic description")
         check(arabic(body.get("section")), f"{pkg['id']} Arabic section")
         script = body.get("script") or ""
         check("ER.start" not in script, f"{pkg['id']} does not use the old overlay runtime")
-        check("100000000" not in script, f"{pkg['id']} does not use window level 100000000")
+        if pkg["id"] == "er-island-ring":
+            check("100000000" in script and "setUserInteractionEnabled_(false)" in script, "island ring uses the NetHUD window level with touches off")
+        else:
+            check("100000000" not in script, f"{pkg['id']} does not use window level 100000000")
         check("CADisplayLink" not in script, f"{pkg['id']} does not use CADisplayLink")
         check("fetch(" not in script and "XMLHttpRequest" not in script, f"{pkg['id']} has no network calls")
         prefs = body.get("prefs") or []
@@ -69,6 +72,8 @@ def main():
             check("CAGradientLayer" in script and "setMask_" in script, "island ring uses a masked gradient")
             check("setContentsScale_" in script and "setLineCap_(\"round\")" in script, "island ring uses anti-aliased round strokes")
             check("setUserInteractionEnabled_(false)" in script, "island ring view ignores touches")
+            check("initWithWindowScene_" in script and "ظاهرة=" in script, "island ring attaches a scene window and logs visibility")
+            check("SBNotificationBannerDestination" not in script, "island ring does not hook the missing banner method")
             check("every(0." not in script, "island ring has no sub-second timer")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
@@ -76,6 +81,8 @@ def main():
             check(movie.is_file() and movie.stat().st_size > 100, "island ring mp4 preview")
         if pkg["id"] == "er-power-saver":
             check("restoreAll" in script, "power saver restores saved flags")
+            check("SBFolderBackgroundView" not in script and "NCNotificationListView" not in script, "power saver dropped unproven blur class names")
+            check("setParallaxEnabled_" in script and "sbh_removeGlass" in script, "power saver applies live wallpaper and dock changes")
             preview = ROOT / "previews" / "er-power-saver-settings.png"
             check(preview.is_file() and preview.stat().st_size > 100, "power saver settings preview")
         src = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")

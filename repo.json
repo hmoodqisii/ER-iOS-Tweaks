@@ -6,23 +6,23 @@
   {
    "id": "er-power-saver",
    "name": "موفر الطاقة (ER Power Saver)",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
-   "description": "يوقف حركة وزخرفة SpringBoard لتوفير الطاقة. معدل التحديث يبقى كما ضبطه النظام. لكل تأثير مفتاحه.",
+   "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
    "section": "الأدوات",
-   "file": "packages/er-power-saver-1.0.0.json",
-   "sha256": "815e47e378ed07bb3344c23777682c0799ffe13f32b542b8822c1aa131c4ca38",
+   "file": "packages/er-power-saver-1.0.1.json",
+   "sha256": "fc40975d29797fd756d9ad7a27aed6c5bf289f917ac3c3e1947ac61a9c9a6709",
    "icon": "icons/er-power-saver.png"
   },
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.0.json",
-   "sha256": "6dc2e69bec13aa9c804f7548a356328ce777e739349161adad84c69ac0e10d07"
+   "file": "packages/er-island-ring-1.0.1.json",
+   "sha256": "815fc735fc24acba8b7eef614631c932e229c34f1ce5b8e89f559895e5159a78"
   }
  ]
 }

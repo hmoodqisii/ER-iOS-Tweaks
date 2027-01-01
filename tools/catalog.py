@@ -6,7 +6,7 @@ PACKAGES = [
         "id": "er-power-saver",
         "name": "موفر الطاقة (ER Power Saver)",
         "section": "الأدوات",
-        "description": "يوقف حركة وزخرفة SpringBoard لتوفير الطاقة. معدل التحديث يبقى كما ضبطه النظام. لكل تأثير مفتاحه.",
+        "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
         "frames": {},
         "embedRuntime": False,
         "prefs": None,

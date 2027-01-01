@@ -57,7 +57,7 @@ function notes(bridge) {
   return bridge.state.views.map((v) => v.__raw || v).find((v) => v.__cls === "NCNotificationListView");
 }
 function avoidedLine(bridge) {
-  return bridge.state.logs.filter((line) => line.includes("avoided")).pop() || "";
+  return bridge.state.logs.filter((line) => line.includes("تطبيق")).pop() || "";
 }
 
 check(!!entry, "repo.json lists er-power-saver");
@@ -85,13 +85,7 @@ for (const banned of [
 }
 
 {
-  const waiting = boot(file, { enabled: true, resumeAfterInject: false, panic: false });
-  check(waiting.liveTimers().length === 0, "after Inject with resume off: still waiting");
-  check(wallpaper(waiting)._parallax === true, "waiting: parallax stays on");
-}
-
-{
-  const live = boot(file, { enabled: true, resumeAfterInject: true, panic: false, recommended: true });
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, recommended: true });
   live.advance(50);
   const wall = wallpaper(live);
   check(wall._parallax === false, "recommended: wallpaper parallax off");
@@ -99,31 +93,30 @@ for (const banned of [
   check(wall._blurGen === false, "recommended: wallpaper blur generation off");
   check((wall._motion || []).length === 0, "recommended: wallpaper motion effects removed");
   check(dock(live)._glass === false, "recommended: dock glass removed");
-  check(folder(live)._hidden === true, "recommended: folder blur hidden");
-  check(notes(live)._hidden === false, "recommended: notification list itself stays visible");
+  check(folder(live)._hidden === false, "recommended: folder background stays, its switch was dropped");
+  check(notes(live)._hidden === false, "recommended: notification list stays visible");
   check(!live.state.views.some((v) => {
     const raw = v.__raw || v;
     return raw.__cls === "SBFTouchPassThroughWindow" || raw.__cls === "UIWindow";
   }), "recommended: no overlay window");
   const line = avoidedLine(live);
-  check(line.includes("parallax="), "mock reports avoided parallax work: " + line);
-  check(/parallax=[1-9]/.test(line), "parallax avoided count is at least 1");
-  check(/dock=[1-9]/.test(line), "dock avoided count is at least 1");
-  check(/blur=[1-9]/.test(line), "blur avoided count is at least 1");
-  check(/motion=[1-9]/.test(line), "motion avoided count is at least 1");
-  check(line.includes("displayLink=0"), "display links touched stays 0");
+  check(line.includes("ميل="), "mock reports applied counts: " + line);
+  check(/ميل=[1-9]/.test(line), "parallax count is at least 1");
+  check(/زجاج=[1-9]/.test(line), "dock count is at least 1");
+  check(/خلفيات=[1-9]/.test(line), "wallpaper view count is at least 1");
+  check(/حركة=[1-9]/.test(line), "motion count is at least 1");
+  check(script.indexOf("CADisplayLink") === -1, "display links touched stays 0");
   check(live.state.displayLinkTouched === 0, "mock display-link counter stays 0");
 
   live.setPref("panic", true);
   check(live.liveTimers().length === 0, "panic stops the poll timer");
   check(wallpaper(live)._parallax === true, "panic restores wallpaper parallax");
   check(dock(live)._glass === true, "panic restores dock glass");
-  check(folder(live)._hidden === false, "panic restores folder background");
 }
 
 {
   const live = boot(file, {
-    enabled: true, resumeAfterInject: true, panic: false, recommended: false,
+    enabled: true, resumeAfterInject: false, panic: false, recommended: false,
     wallpaperParallax: true,
   });
   live.advance(20);
@@ -134,18 +127,7 @@ for (const banned of [
 }
 
 {
-  const live = boot(file, {
-    enabled: true, resumeAfterInject: true, panic: false, recommended: false,
-    notificationBlur: true,
-  });
-  live.advance(20);
-  check(notes(live)._hidden === false, "notification list host is not hidden");
-  const blur = (notes(live)._subs || [])[0];
-  check(blur && blur._hidden === true, "notification list blur child is hidden");
-}
-
-{
-  const live = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false });
   live.advance(20);
   live.setSwitch(false);
   check(live.liveTimers().length === 0, "tweak switch off stops timers");
@@ -160,7 +142,7 @@ for (const banned of [
     { name: "Air", width: 420, height: 912, scale: 3, model: "iPhone18,4" },
   ];
   for (const size of sizes) {
-    const live = boot(file, { enabled: true, resumeAfterInject: true, panic: false }, size);
+    const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false }, size);
     live.advance(20);
     check(wallpaper(live)._parallax === false, size.name + " applies recommended savings");
     check(live.state.logs.some((line) => line.includes(size.width + "x" + size.height)), size.name + " logs its screen size");
@@ -172,12 +154,12 @@ for (const banned of [
 
 {
   const brewFile = path.join(ROOT, other.file);
-  const brew = boot(brewFile, { enabled: true, resumeAfterInject: true, panic: false });
+  const brew = boot(brewFile, { enabled: true, resumeAfterInject: false, panic: false });
   brew.advance(400);
   const brewViews = brew.attachedOverlay().length;
   check(brewViews > 0, "isolation: Island Ring still draws with Power Saver absent from its process");
 
-  const saver = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
+  const saver = boot(file, { enabled: true, resumeAfterInject: false, panic: false });
   saver.advance(50);
   check(!saver.state.views.some((v) => {
     const raw = v.__raw || v;
@@ -185,13 +167,13 @@ for (const banned of [
   }), "isolation: Power Saver adds no overlay beside Island Ring");
   check(wallpaper(saver)._parallax === false, "isolation: Power Saver still applies in its own mock");
 
-  const brewAgain = boot(brewFile, { enabled: true, resumeAfterInject: true, panic: false });
+  const brewAgain = boot(brewFile, { enabled: true, resumeAfterInject: false, panic: false });
   brewAgain.advance(400);
   check(brewAgain.attachedOverlay().length === brewViews, "isolation: Island Ring overlay count is unchanged");
 }
 
 {
-  const live = boot(file, { enabled: true, resumeAfterInject: true, panic: false });
+  const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false });
   const errors = [];
   const orig = live.contextExtras;
   live.advance(20);
