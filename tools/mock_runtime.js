@@ -201,7 +201,7 @@ for (const entry of repo.packages) {
         const ring = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: style, color: color, thickness: thickness, snake: 80, stateColors: false }, island);
         ring.advance(50);
         const shape = (ring.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - thickness) < 0.01);
-        const view = ring.state.island;
+        const view = ring.state.curtain;
         let ok = !!(shape && view && shape._pathRect);
         if (ok) {
           const rect = shape._pathRect;
@@ -222,11 +222,33 @@ for (const entry of repo.packages) {
   }
   const follow = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", thickness: 6, stateColors: false }, { islandWidth: 125.33, islandHeight: 36.67, islandY: 20 });
   follow.advance(50);
-  follow.state.island._frame = [30, 11, 360, 160];
+  follow.state.curtain._frame = [30, 11, 360, 160];
+  follow.state.gain._frame = [0, 0, 360, 160];
   follow.advance(5100);
   const moved = (follow.state.layers || []).find((layer) => layer._pathRect && layer._lineWidth);
   const grown = moved && moved._pathRect && moved._pathRect[2] > 300 && moved._pathRect[3] > 140;
-  check(!!grown, "island ring path follows the island when it expands");
+  check(!!grown, "island ring path follows the visible capsule when the container stays compact");
+  const battery = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", thickness: 6, stateColors: false });
+  battery.advance(50);
+  battery.state.curtain._frame = [110, 11, 200, 168];
+  battery.state.gain._frame = [0, 0, 200, 168];
+  battery.advance(5100);
+  const tall = (battery.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - 6) < 0.01);
+  check(!!(tall && tall._pathRect && tall._pathRect[3] > 150), "island ring path follows the taller battery HUD");
+  const volume = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", thickness: 6, stateColors: false });
+  volume.advance(50);
+  volume.state.curtain._frame = [36, 11, 348, 52];
+  volume.state.gain._frame = [0, 0, 348, 52];
+  volume.advance(5100);
+  const wide = (volume.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - 6) < 0.01);
+  check(!!(wide && wide._pathRect && wide._pathRect[2] > 320), "island ring path follows the wider volume HUD");
+  const split = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", thickness: 6, stateColors: false });
+  split.advance(50);
+  split.state.curtain._frame = [48, 20, 84, 36.67];
+  split.state.gain._frame = [0, 0, 84, 36.67];
+  split.advance(5100);
+  const splitPath = (split.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - 6) < 0.01);
+  check(!!(splitPath && splitPath._pathRect && splitPath._pathRect[2] < 100 && splitPath._pathRect[0] < 60), "island ring path follows the split capsule");
   check(follow.state.logs.some((line) => line.indexOf("جزيرةإطار=") !== -1 && line.indexOf("مسار=") !== -1), "island ring log includes the island frame and the path");
   const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "أبيض", thickness: 2.5, stateColors: false, glowPower: 40 });
   live.advance(50);

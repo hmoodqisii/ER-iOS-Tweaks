@@ -603,11 +603,15 @@ function createBridge(options = {}) {
     const curtain = makeObj("_SBSystemApertureMagiciansCurtainView").__raw;
     curtain._frame = island._frame.slice();
     curtain._superview = islandWin;
+    islandWin._subs.push(curtain);
     state.views.push(curtain);
     const gain = makeObj("_SBGainMapView").__raw;
-    gain._frame = island._frame.slice();
+    gain._frame = [0, 0, island._frame[2], island._frame[3]];
     gain._superview = curtain;
+    curtain._subs.push(gain);
     state.views.push(gain);
+    state.curtain = curtain;
+    state.gain = gain;
     if (options.powerSaver) seedPowerSaver();
   }
   function seedPowerSaver() {
