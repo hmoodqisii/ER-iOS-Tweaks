@@ -46,7 +46,9 @@ function apply() {
     const locks = boolPref("hideLock") || !hide ? find("CSHomeAffordanceView") : [];
     let hiddenBars = 0;
     let hiddenLocks = 0;
-    for (let i = 0; i < bars.length; i++) if (hideGrabber(bars[i], hide)) hiddenBars++;
+    for (let i = 0; i < bars.length; i++) {
+        try { if (hideGrabber(bars[i], hide)) hiddenBars++; } catch (e) {}
+    }
     for (let i = 0; i < locks.length; i++) {
         try { locks[i].setHidden_(hide && boolPref("hideLock")); hiddenLocks++; } catch (e) {}
     }
@@ -75,7 +77,7 @@ function sync() {
 try {
     hook("SBHomeGrabberView", "didMoveToWindow", function (self, orig) {
         orig();
-        if (live()) hideGrabber(self, true);
+        try { if (live()) hideGrabber(self, true); } catch (e) {}
     });
 } catch (e) { log("[" + NAME + "] hook didMoveToWindow غير موجود"); }
 

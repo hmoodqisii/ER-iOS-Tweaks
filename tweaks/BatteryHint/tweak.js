@@ -11,6 +11,7 @@ let switchOn = true;
 let batteryHeld = false;
 let batteryWasOn = null;
 let logged = false;
+let lastText = "";
 
 function boolPref(key) {
     const v = pref(key);
@@ -55,6 +56,7 @@ function hide() {
     if (win) { try { win.setHidden_(true); } catch (e) {} }
     win = null;
     label = null;
+    lastText = "";
     releaseBattery();
 }
 function show() {
@@ -62,6 +64,7 @@ function show() {
     const w = Number(device.width) || 420;
     const host = scene();
     const Window = cls("UIWindow");
+    if (!Window) { log("[" + NAME + "] ما لقيت UIWindow"); return; }
     win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 40]);
     win.setFrame_([w - 78, 16, 70, 18]);
     win.call("setWindowLevel:", 100000000);
@@ -78,10 +81,18 @@ function show() {
 }
 function tick() {
     if (!live()) { hide(); return; }
-    show();
+    try { show(); } catch (e) {
+        log("[" + NAME + "] نافذة " + String(e));
+        hide();
+        return;
+    }
+    if (!win || !label) return;
     const info = reading();
     const text = info.pct + "%" + (info.charging ? " +" : "");
-    try { label.setText_(text); } catch (e) {}
+    if (text !== lastText) {
+        lastText = text;
+        try { label.setText_(text); } catch (e) {}
+    }
     if (!logged) {
         logged = true;
         log("[" + NAME + "] نسبة=" + info.pct + " شحن=" + (info.charging ? "نعم" : "لا") + " واط=غير مقروء نافذة=UIWindow");

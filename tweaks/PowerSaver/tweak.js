@@ -4,7 +4,7 @@
 // معدل التحديث ما يتغير. التفعيل مطفي من البداية.
 
 const NAME = "موفر الطاقة";
-const POLL = 5;
+const POLL = 8;
 const RECOMMENDED = {
     wallpaperParallax: true,
     wallpaperBlur: true,
@@ -381,7 +381,7 @@ function applyAll(reason) {
         applyWallpaperFlags(true);
         applyIcons(true);
         applyDock(true);
-        reportStats(reason || "apply");
+        if (reason !== "poll") reportStats(reason || "apply");
     } catch (e) {
         logOnce("apply", "apply " + String(e));
     }
@@ -404,18 +404,7 @@ function startTimer() {
 function installHooks() {
     if (hooksReady) return;
     hooksReady = true;
-    try {
-        hook("UIView", "addMotionEffect:", function (self, orig, effect) {
-            try {
-                if (live() && want("wallpaperParallax")) {
-                    const host = className(self);
-                    const kind = className(effect);
-                    if (host.indexOf("Wallpaper") !== -1 && kind.indexOf("MotionEffect") !== -1) return;
-                }
-            } catch (e) { logOnce("hookMotion", String(e)); }
-            return orig(effect);
-        });
-    } catch (e) { logOnce("hook-addMotion", "hook addMotionEffect " + String(e)); }
+    // خطاف UIView.addMotionEffect انشال: يمر على كل عرض في SpringBoard ويكلف الخيط الرئيسي.
     try {
         hook("SBFWallpaperView", "setParallaxEnabled:", function (self, orig, on) {
             if (want("wallpaperParallax")) return orig(false);

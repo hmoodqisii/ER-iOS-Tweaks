@@ -44,6 +44,7 @@ for (const entry of repo.packages) {
     check(hosts.length > 0 && hosts.every((v) => v._user === false), "island ring overlay ignores touches");
     const windows = live.state.views.filter((v) => v.__cls === "UIWindow" && v._user === false);
     check(windows.length > 0 && windows.every((v) => v._level === 100000000), "island ring window sits above the island");
+    check(windows.every((v) => v._frame && v._frame[3] === 120), "island ring window is a top strip");
     check(live.state.logs.some((line) => line.indexOf("ظاهرة=نعم") !== -1), "island ring logs that it is visible");
     check(live.liveTimers().every((t) => t.interval >= 5000), "island ring has no per-frame timer");
     live.state.lowPower = true;

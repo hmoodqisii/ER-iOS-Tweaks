@@ -89,12 +89,15 @@ def main():
             check("lowPulse" in script and "بطارية منخفضة" in script, "island ring can pulse when the battery is low")
             check("ما لقيت عرض الجزيرة" in script, "island ring logs the geometry fallback")
             check("every(0." not in script, "island ring has no sub-second timer")
+            check("setFrame_([0, 0, s.w, HOST_H])" in script, "island ring window is a top strip, not the full screen")
+            check("s.h]" not in script.split("passWindow.setFrame_")[1][:80], "island ring window frame is not full screen height")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
             movie = ROOT / "previews" / "er-island-ring.mp4"
             check(movie.is_file() and movie.stat().st_size > 100, "island ring mp4 preview")
         if pkg["id"] == "er-net-speed":
             check("traffic()" in script and "every(POLL" in script, "network speed reads traffic on a slow poll")
+            check("const POLL = 3" in script, "network speed polls every 3 seconds")
             check("every(0." not in script, "network speed has no sub-second timer")
         if pkg["id"] == "er-status-date":
             check("STUIStatusBarStringView" in script and "setText_" in script, "status date uses the proven clock view")
@@ -115,6 +118,8 @@ def main():
             check("setParallaxEnabled_" in script and "sbh_removeGlass" in script, "power saver applies live wallpaper and dock changes")
             check("walkMatch" in script and "أصناف" in script, "power saver walks the window tree and logs class names")
             check("iconParallax" not in script, "power saver dropped the icon tilt switch that changed nothing")
+            check('hook("UIView", "addMotionEffect:"' not in script, "power saver does not hook every UIView motion effect")
+            check("const POLL = 8" in script, "power saver polls every 8 seconds")
             preview = ROOT / "previews" / "er-power-saver-settings.png"
             check(preview.is_file() and preview.stat().st_size > 100, "power saver settings preview")
         src = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")
@@ -131,6 +136,10 @@ def main():
     device_test = (ROOT / "docs" / "DEVICE_TEST.md").read_text(encoding="utf-8")
     check(arabic(device_test), "device test checklist is Arabic")
     check("er-icon-clean" in device_test and "er-no-home-bar" in device_test, "device test covers the new packages")
+    safety = (ROOT / "docs" / "SAFETY.md").read_text(encoding="utf-8")
+    check(arabic(safety), "safety audit is Arabic")
+    check("setPref" in safety and "respring" in safety, "safety audit documents the real off switch")
+    check("addMotionEffect" in safety and "HOST_H" in safety, "safety audit records the hook and window fixes")
     print(f"\n{len(passed)} passed, {len(failures)} failed")
     return 1 if failures else 0
 

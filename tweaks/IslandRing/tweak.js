@@ -282,8 +282,9 @@ function attachHost() {
     // NetHUD يثبت نافذة على مشهد الواجهة بمستوى عال واللمس مطفي.
     const scene = foregroundScene();
     const Window = cls("UIWindow");
-    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, s.h]);
-    passWindow.setFrame_([0, 0, s.w, s.h]);
+    passWindow = scene ? Window.alloc().initWithWindowScene_(scene) : Window.alloc().initWithFrame_([0, 0, s.w, HOST_H]);
+    // نافذة بعرض الشاشة وارتفاع الشريط فقط. النافذة الكاملة بمستوى عال كانت خطر حادثة الدلة.
+    passWindow.setFrame_([0, 0, s.w, HOST_H]);
     passWindow.call("setWindowLevel:", 100000000);
     passWindow.setUserInteractionEnabled_(false);
     passWindow.setBackgroundColor_(clearColor());
@@ -517,11 +518,14 @@ function sync() {
 function armPoll() {
     if (stopPoll) return;
     stopPoll = every(POLL, function () {
+        try {
         if (!userOn()) { stopWatch(); removeRing(); return; }
         const want = shouldShow();
         if (want && !shape) sync();
         if (!want && shape) removeRing();
-        if (shape && boolPref("lowPulse") && !charging() && batteryLevel() > 0 && batteryLevel() < 0.2) {
+        const levelNow = batteryLevel();
+        const chargingNow = charging();
+        if (shape && boolPref("lowPulse") && !chargingNow && levelNow > 0 && levelNow < 0.2) {
             if (!lowPulseOn) {
                 lowPulseOn = true;
                 try {
@@ -539,7 +543,7 @@ function armPoll() {
             sync();
             return;
         }
-        if (shape && boolPref("fullGlow") && batteryLevel() >= 0.995) {
+        if (shape && boolPref("fullGlow") && levelNow >= 0.995) {
             try {
                 if (glow) {
                     glow.setShadowOpacity_(1);
@@ -549,11 +553,10 @@ function armPoll() {
             logOnce("full", "الشحن مكتمل، التوهج اشتغل");
         }
         if (shape && strPref("style", "ثعبان") === "شحن") {
-            const level = batteryLevel();
-            try { shape.setStrokeEnd_(level); } catch (e) {}
-            try { if (highlight) highlight.setStrokeEnd_(level); } catch (e) {}
-            setPercent(level);
-            lastLevel = level;
+            try { shape.setStrokeEnd_(levelNow); } catch (e) {}
+            try { if (highlight) highlight.setStrokeEnd_(levelNow); } catch (e) {}
+            setPercent(levelNow);
+            lastLevel = levelNow;
         }
         if (shape && notifyUntil && Date.now() > notifyUntil) {
             notifyUntil = 0;
@@ -564,6 +567,7 @@ function armPoll() {
                 }
             } catch (e) {}
         }
+        } catch (e) { logOnce("poll", "فحص " + String(e)); }
     });
 }
 

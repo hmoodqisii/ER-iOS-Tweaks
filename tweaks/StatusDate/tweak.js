@@ -7,6 +7,8 @@ const NAME = "تاريخ الساعة";
 let stopPoll = null;
 let switchOn = true;
 let logged = false;
+let painting = false;
+let lastStamp = "";
 const saved = [];
 
 function boolPref(key) {
@@ -27,14 +29,19 @@ function stamp() {
 }
 function remember(view, text) {
     for (let i = 0; i < saved.length; i++) if (saved[i].view === view) return;
+    if (saved.length >= 12) saved.shift();
     saved.push({ view: view, text: text });
 }
 function paint(view, original) {
     if (!view) return;
     remember(view, original);
+    const next = stamp();
+    painting = true;
     try { view.setNumberOfLines_(2); } catch (e) {}
     try { view.setTextAlignment_(1); } catch (e) {}
-    try { view.setText_(stamp()); } catch (e) {}
+    try { view.setText_(next); } catch (e) {}
+    painting = false;
+    lastStamp = next;
 }
 function clocks() {
     try { return views("STUIStatusBarStringView") || []; } catch (e) {
@@ -43,11 +50,14 @@ function clocks() {
     }
 }
 function refresh() {
+    const next = stamp();
+    if (next === lastStamp && logged) return;
     const list = clocks();
     let n = 0;
     for (let i = 0; i < list.length; i++) {
         let text = "";
         try { text = String(list[i].text() || ""); } catch (e) {}
+        if (text === next) { n++; continue; }
         if (!isClock(text.split("\n")[0]) && text.indexOf("\n") === -1) continue;
         paint(list[i], text.split("\n")[0]);
         n++;
@@ -86,11 +96,13 @@ function sync() {
 
 try {
     hook("STUIStatusBarStringView", "setText:", function (self, orig, text) {
-        if (live() && isClock(text)) {
-            remember(self, String(text));
-            try { self.setNumberOfLines_(2); } catch (e) {}
-            return orig(stamp());
-        }
+        try {
+            if (!painting && live() && isClock(text)) {
+                remember(self, String(text));
+                try { self.setNumberOfLines_(2); } catch (e) {}
+                return orig(stamp());
+            }
+        } catch (e) {}
         return orig(text);
     });
 } catch (e) { log("[" + NAME + "] hook setText " + String(e)); }
@@ -98,12 +110,16 @@ try {
     hook("STUIStatusBarStringView", "setAttributedText:", function (self, orig, text) {
         let plain = "";
         try { plain = String(text.string() || ""); } catch (e) { plain = ""; }
-        if (live() && isClock(plain)) {
-            remember(self, plain);
-            try { self.setNumberOfLines_(2); } catch (e) {}
-            try { self.setText_(stamp()); } catch (e) {}
-            return;
-        }
+        try {
+            if (!painting && live() && isClock(plain)) {
+                remember(self, plain);
+                painting = true;
+                try { self.setNumberOfLines_(2); } catch (e) {}
+                try { self.setText_(stamp()); } catch (e) {}
+                painting = false;
+                return;
+            }
+        } catch (e) { painting = false; }
         return orig(text);
     });
 } catch (e) { log("[" + NAME + "] hook setAttributedText غير موجود"); }

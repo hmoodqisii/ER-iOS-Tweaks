@@ -1,0 +1,39 @@
+{
+ "id": "er-status-date",
+ "name": "تاريخ الساعة",
+ "version": "1.0.2",
+ "author": "ER iOS Tweaks",
+ "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
+ "section": "الحالة",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "شغّل تاريخ الساعة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "seconds",
+   "title": "أظهر الثواني",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع الساعة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. تعدّل عرض الساعة STUIStatusBarStringView كما يفعل تعديل 2nd في jinsb. السجل يكتب كم ساعة لقى. الأرقام غربية."
+  }
+ ],
+ "script": "// تاريخ الساعة\n// نفس عرض الساعة الذي يعدّله 2nd: STUIStatusBarStringView.\n// الخطاف يلتقط setText و setAttributedText. التحديث كل 5 ثواني، أو كل ثانية إذا الثواني شغالة.\n\nconst NAME = \"تاريخ الساعة\";\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\nlet painting = false;\nlet lastStamp = \"\";\nconst saved = [];\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction pad(n) { return (n < 10 ? \"0\" : \"\") + n; }\nfunction isClock(text) {\n    return /^[\\u0600-\\u06FFa-zA-Z.\\s]{0,8}\\d{1,2}[:.]\\d{2}([:.]\\d{2})?([\\u0600-\\u06FFa-zA-Z.\\s]{0,8})$/.test(String(text || \"\"));\n}\nfunction stamp() {\n    const d = new Date();\n    let time = pad(d.getHours()) + \":\" + pad(d.getMinutes());\n    if (boolPref(\"seconds\")) time += \":\" + pad(d.getSeconds());\n    const date = d.getFullYear() + \"-\" + pad(d.getMonth() + 1) + \"-\" + pad(d.getDate());\n    return time + \"\\n\" + date;\n}\nfunction remember(view, text) {\n    for (let i = 0; i < saved.length; i++) if (saved[i].view === view) return;\n    if (saved.length >= 12) saved.shift();\n    saved.push({ view: view, text: text });\n}\nfunction paint(view, original) {\n    if (!view) return;\n    remember(view, original);\n    const next = stamp();\n    painting = true;\n    try { view.setNumberOfLines_(2); } catch (e) {}\n    try { view.setTextAlignment_(1); } catch (e) {}\n    try { view.setText_(next); } catch (e) {}\n    painting = false;\n    lastStamp = next;\n}\nfunction clocks() {\n    try { return views(\"STUIStatusBarStringView\") || []; } catch (e) {\n        log(\"[\" + NAME + \"] views \" + String(e));\n        return [];\n    }\n}\nfunction refresh() {\n    const next = stamp();\n    if (next === lastStamp && logged) return;\n    const list = clocks();\n    let n = 0;\n    for (let i = 0; i < list.length; i++) {\n        let text = \"\";\n        try { text = String(list[i].text() || \"\"); } catch (e) {}\n        if (text === next) { n++; continue; }\n        if (!isClock(text.split(\"\\n\")[0]) && text.indexOf(\"\\n\") === -1) continue;\n        paint(list[i], text.split(\"\\n\")[0]);\n        n++;\n    }\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] ساعات=\" + list.length + \" معدّلة=\" + n + (list.length ? \"\" : \" ما لقيت STUIStatusBarStringView\"));\n    }\n}\nfunction restore() {\n    for (let i = 0; i < saved.length; i++) {\n        try {\n            saved[i].view.setNumberOfLines_(1);\n            saved[i].view.setText_(saved[i].text);\n        } catch (e) {}\n    }\n    saved.length = 0;\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (!live()) return;\n    const sec = boolPref(\"seconds\") ? 1 : 5;\n    stopPoll = every(sec, refresh);\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        restore();\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    refresh();\n    arm();\n}\n\ntry {\n    hook(\"STUIStatusBarStringView\", \"setText:\", function (self, orig, text) {\n        try {\n            if (!painting && live() && isClock(text)) {\n                remember(self, String(text));\n                try { self.setNumberOfLines_(2); } catch (e) {}\n                return orig(stamp());\n            }\n        } catch (e) {}\n        return orig(text);\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook setText \" + String(e)); }\ntry {\n    hook(\"STUIStatusBarStringView\", \"setAttributedText:\", function (self, orig, text) {\n        let plain = \"\";\n        try { plain = String(text.string() || \"\"); } catch (e) { plain = \"\"; }\n        try {\n            if (!painting && live() && isClock(plain)) {\n                remember(self, plain);\n                painting = true;\n                try { self.setNumberOfLines_(2); } catch (e) {}\n                try { self.setText_(stamp()); } catch (e) {}\n                painting = false;\n                return;\n            }\n        } catch (e) { painting = false; }\n        return orig(text);\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook setAttributedText غير موجود\"); }\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

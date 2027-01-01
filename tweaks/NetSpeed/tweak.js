@@ -3,7 +3,7 @@
 // النافذة مثل NetHUD: مشهد الواجهة، مستوى عال، اللمس مطفي.
 
 const NAME = "سرعة الشبكة";
-const POLL = 2;
+const POLL = 3;
 
 let win = null;
 let label = null;
@@ -49,6 +49,7 @@ function show() {
     const w = Number(device.width) || 420;
     const host = scene();
     const Window = cls("UIWindow");
+    if (!Window) { log("[" + NAME + "] ما لقيت UIWindow"); return; }
     win = host ? Window.alloc().initWithWindowScene_(host) : Window.alloc().initWithFrame_([0, 0, w, 80]);
     win.setFrame_([0, 0, w, 78]);
     win.call("setWindowLevel:", 100000000);
@@ -65,7 +66,12 @@ function show() {
 }
 function tick() {
     if (!live()) { hide(); return; }
-    show();
+    try { show(); } catch (e) {
+        log("[" + NAME + "] نافذة " + String(e));
+        hide();
+        return;
+    }
+    if (!win || !label) return;
     let pair = null;
     try { pair = traffic(); } catch (e) {
         if (!logged) { logged = true; log("[" + NAME + "] traffic غير موجودة: " + String(e)); }

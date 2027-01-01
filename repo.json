@@ -6,73 +6,73 @@
   {
    "id": "er-power-saver",
    "name": "موفر الطاقة (ER Power Saver)",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "يطفي زخرفة ظاهرة في SpringBoard على العروض الموجودة. معدل التحديث يبقى كما ضبطه النظام.",
    "section": "الأدوات",
-   "file": "packages/er-power-saver-1.0.2.json",
-   "sha256": "714262eddd71abfa27667550d95f263751fc4f5cf715761664f1c8e95dbec7f5",
+   "file": "packages/er-power-saver-1.0.3.json",
+   "sha256": "72f5390e2632c2d410826d0eca5cc53eb7b5bcc9993fb62ba0d68352159e95c9",
    "icon": "icons/er-power-saver.png"
   },
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.4",
+   "version": "1.0.5",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.4.json",
-   "sha256": "cc3a0044088e915805a1361b2617d2add9ddaead976eaa20446df94e265b947e"
+   "file": "packages/er-island-ring-1.0.5.json",
+   "sha256": "3c97f1201aa9fbc1ce5cf5333be837035b70f7e2046d4390b8b3450d9de61181"
   },
   {
    "id": "er-net-speed",
    "name": "سرعة الشبكة",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
-   "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل ثانيتين.",
+   "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
    "section": "الحالة",
-   "file": "packages/er-net-speed-1.0.0.json",
-   "sha256": "2523656f85c2111a48b392c66471890996c4058e0c2ba234ebce5e2d01b90137"
+   "file": "packages/er-net-speed-1.0.1.json",
+   "sha256": "19b50371b667e5a5b33aedfb64659ffafaac56fcdeb8476539c6d6c8c1af1812"
   },
   {
    "id": "er-status-date",
    "name": "تاريخ الساعة",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
    "section": "الحالة",
-   "file": "packages/er-status-date-1.0.1.json",
-   "sha256": "b0dafb81b714ba6891781cedf666e9418cda54335fb939cd8b0a5038f3b5ebce"
+   "file": "packages/er-status-date-1.0.2.json",
+   "sha256": "e231f92bebf882082ade4a7b7d8d79d948451b996c5a725e8f79b7ac6592f0ce"
   },
   {
    "id": "er-battery-hint",
    "name": "نسبة البطارية",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
-   "file": "packages/er-battery-hint-1.0.0.json",
-   "sha256": "0449b6731bc04095a32902d771b16e512728a1abc6713148384003b49145351c"
+   "file": "packages/er-battery-hint-1.0.1.json",
+   "sha256": "ec7ccd0fc193e090dd5c2d60ce9902600378c85c42f86458b9a81cea91a22d80"
   },
   {
    "id": "er-icon-clean",
    "name": "تنظيف الأيقونات",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
    "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-icon-clean-1.0.0.json",
-   "sha256": "00e24122aa77754ca79c0f4eb7a5288ed429087d5d64bb0c580257334ecdd0f5"
+   "file": "packages/er-icon-clean-1.0.1.json",
+   "sha256": "e9b47487a59205915bd10d4c1dd0e2ddaca669395af2abcf05bfffb2f924c8e3"
   },
   {
    "id": "er-no-home-bar",
    "name": "إخفاء شريط الهوم",
-   "version": "1.0.0",
+   "version": "1.0.1",
    "author": "ER iOS Tweaks",
    "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-no-home-bar-1.0.0.json",
-   "sha256": "9b704e3c6460519c6b235dde6d9e373735ab6e7b6ae8e62f82a1a5a872d709bc"
+   "file": "packages/er-no-home-bar-1.0.1.json",
+   "sha256": "03f76ec88c5f739d16bd4cf6ac052ece9c034c7cc703e4504fec18a2aa52fade"
   }
  ]
 }

@@ -43,6 +43,7 @@ function icons() {
 }
 function rememberBadge(badge) {
     for (let i = 0; i < savedBadges.length; i++) if (savedBadges[i].badge === badge) return savedBadges[i];
+    if (savedBadges.length >= 256) savedBadges.shift();
     let hidden = false;
     let alpha = 1;
     try { hidden = !!badge.isHidden(); } catch (e) {}
@@ -64,7 +65,9 @@ function apply() {
     let badges = 0;
     for (let i = 0; i < list.length; i++) {
         const icon = list[i];
-        setLabel(icon, live() ? scale : 1);
+        let current = null;
+        try { current = Number(icon.iconLabelAlpha()); } catch (e) { current = null; }
+        if (current === null || Math.abs(current - (live() ? scale : 1)) > 0.01) setLabel(icon, live() ? scale : 1);
         labels++;
         let badge = null;
         try { badge = icon.accessoryView(); } catch (e) { badge = null; }
@@ -72,8 +75,12 @@ function apply() {
         rememberBadge(badge);
         try {
             if (hideBadges) {
-                badge.setHidden_(true);
-                badge.setAlpha_(0);
+                let hidden = false;
+                try { hidden = !!badge.isHidden(); } catch (e) {}
+                if (!hidden) {
+                    badge.setHidden_(true);
+                    badge.setAlpha_(0);
+                }
             } else {
                 const row = rememberBadge(badge);
                 badge.setHidden_(row.hidden);
@@ -119,7 +126,7 @@ function sync() {
 try {
     hook("SBIconView", "setIconLabelAlpha:", function (self, orig, alpha) {
         if (applying || !live()) return orig(alpha);
-        return orig(Number(alpha) * labelScale());
+        try { return orig(Number(alpha) * labelScale()); } catch (e) { return orig(alpha); }
     });
 } catch (e) { log("[" + NAME + "] hook setIconLabelAlpha غير موجود"); }
 

@@ -26,7 +26,7 @@ PACKAGES = [
         "id": "er-net-speed",
         "name": "سرعة الشبكة",
         "section": "الحالة",
-        "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل ثانيتين.",
+        "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
         "frames": {},
         "embedRuntime": False,
         "prefs": None,
