@@ -1,4 +1,5 @@
-/* ER runtime. tools/build.py prepends this to every package script.
+/* وقت تشغيل ER. ملف tools/build.py يضيف هذا النص قبل سكربت كل حزمة.
+ * الأرقام على الشاشة غربية (0-9) عشان القراءة. محاذاة النص طبيعية للعربية.
  * Uses only the jinsb JS API: cls, views, hook, after, every, pref, onPrefs,
  * onSwitch, whenGone, log, device.
  * SPRITES is filled by the build from the package PNG frames.
@@ -485,7 +486,7 @@ const ER = (function () {
         const v = cls("UILabel").alloc().initWithFrame_(frame);
         v.setUserInteractionEnabled_(false);
         v.setText_(String(text || ""));
-        v.setTextAlignment_(1);
+        v.setTextAlignment_(4);
         try { v.setTextColor_(color(1, 1, 1, 1)); } catch (_) {}
         try { v.setFont_(cls("UIFont").boldSystemFontOfSize_(size || 14)); } catch (_) {}
         try { v.setBackgroundColor_(color(0, 0, 0, 0.35)); } catch (_) {}

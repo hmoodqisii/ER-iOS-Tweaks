@@ -18,7 +18,7 @@ function stopGame(api) {
     api.stopMotion();
     const best = Number(api.storeGet(KEY)) || 0;
     if (score > best) api.storeSet(KEY, score);
-    if (scoreLabel) scoreLabel.setText_("Score " + score);
+    if (scoreLabel) scoreLabel.setText_("النتيجة " + score);
 }
 
 function ensurePool(api) {
@@ -43,15 +43,15 @@ function startGame(api) {
 }
 
 ER.start({
-    name: "Date Catch",
+    name: "التقاط التمر",
     prefix: P,
     interval: 0.05,
     onStart: function (api) {
         const s = api.screen();
         if (api.prefBool("clearBest")) api.storeDel(KEY);
         basket = api.image([bx, s.h - 150, 56, 28], "basket", true);
-        scoreLabel = api.label([16, 64, s.w - 32, 22], "Date Catch", 14);
-        exitBtn = api.label([s.w - 80, 90, 64, 26], "Exit", 13);
+        scoreLabel = api.label([16, 64, s.w - 32, 22], "التقاط التمر", 14);
+        exitBtn = api.label([s.w - 80, 90, 64, 26], "خروج", 13);
         exitBtn.setUserInteractionEnabled_(true);
         basket.setHidden_(true);
         api.add(api.root(), basket); api.add(api.root(), scoreLabel); api.add(api.root(), exitBtn);
@@ -106,7 +106,7 @@ ER.start({
                 it.view.setHidden_(true);
             }
         }
-        scoreLabel.setText_("Score " + score);
+        scoreLabel.setText_("النتيجة " + score);
     },
     onStop: function () { clearItems(); basket = scoreLabel = exitBtn = null; running = false; }
 });

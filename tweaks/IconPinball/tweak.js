@@ -35,7 +35,7 @@ function stopRound(api, why) {
     restoreOriginals();
     api.stopMotion();
     if (basket) basket.setHidden_(true);
-    if (scoreLabel) scoreLabel.setText_("Pinball ended: " + score);
+    if (scoreLabel) scoreLabel.setText_("انتهت الجولة: " + score);
     api.log("pinball stop", why, score);
 }
 
@@ -66,7 +66,7 @@ function startRound(api) {
 }
 
 ER.start({
-    name: "Icon Pinball",
+    name: "بينبول الأيقونات",
     prefix: P,
     interval: 0.05,
     onStart: function (api) {
@@ -74,8 +74,8 @@ ER.start({
         const s = api.screen();
         basket = api.image([s.w / 2 - 36, s.h - 150, 72, 36], "basket", true);
         api.tap(basket, P + "basket");
-        scoreLabel = api.label([16, 64, s.w - 32, 24], "Icon Pinball", 14);
-        exitBtn = api.label([s.w - 84, 92, 68, 28], "Stop", 14);
+        scoreLabel = api.label([16, 64, s.w - 32, 24], "بينبول الأيقونات", 14);
+        exitBtn = api.label([s.w - 84, 92, 68, 28], "إيقاف", 14);
         exitBtn.setUserInteractionEnabled_(true);
         basket.setHidden_(true);
         api.add(root, basket); api.add(root, scoreLabel); api.add(root, exitBtn);
@@ -123,7 +123,7 @@ ER.start({
             b.view.setFrame_([b.x, b.y, bs, bs]);
             try { api.setSprite(b.view, "ball", frame + b.spin); } catch (_) {}
         }
-        scoreLabel.setText_("Score " + score);
+        scoreLabel.setText_("النتيجة " + score);
     },
     onHot: function (api) { if (running) stopRound(api, "hot"); },
     onStop: function () {

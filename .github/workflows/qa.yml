@@ -17,9 +17,11 @@ jobs:
           node-version: "22"
       - run: python3 -m pip install pillow
       - run: python3 tools/generate_assets.py
+      - run: python3 tools/make_power_saver_preview.py
       - run: python3 tools/build.py
       - run: python3 tools/qa.py
       - run: node tools/mock_runtime.js
+      - run: node tests/power_saver/run.js
       - run: node --expose-gc tests/perf/run.js
       - name: Confirm rebuild did not change committed package hashes
         run: git diff --exit-code -- repo.json packages dist

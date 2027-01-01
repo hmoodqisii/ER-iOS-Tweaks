@@ -22,7 +22,7 @@ ER.start({
         label.setHidden_(false);
         if (phase === "count") {
             const n = 3 - Math.floor(elapsed);
-            label.setText_(n > 0 ? String(n) : "Go");
+            label.setText_(n > 0 ? String(n) : "يلا");
             if (elapsed >= 3) { phase = "name"; mark = Date.now(); }
         } else if (phase === "name") {
             const handle = api.prefStr("handle", "");

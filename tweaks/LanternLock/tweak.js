@@ -33,7 +33,7 @@ ER.start({
         if (name === "erll-moon") frame += 4;
     },
     onDoubleTap: function (name) {
-        if (name === "erll-moon" && label) label.setText_("فانوس / lantern");
+        if (name === "erll-moon" && label) label.setText_("فانوس");
     },
     onTick: function (api) {
         frame++;
@@ -41,10 +41,10 @@ ER.start({
         moon.setHidden_(!onLock);
         label.setHidden_(!onLock);
         const left = daysLeft(api.prefStr("eventDate", "2027-02-08"));
-        const name = api.prefStr("eventName", "Ramadan");
+        const name = api.prefStr("eventName", "رمضان");
         if (left === null) label.setText_(name);
-        else if (left > 0) label.setText_(name + " · " + left + " days");
-        else label.setText_(name + " mubarak");
+        else if (left > 0) label.setText_(name + " · " + left + " يوم");
+        else label.setText_(name + " مبارك");
         for (let i = 0; i < lanterns.length; i++) {
             lanterns[i].setHidden_(!onLock);
             const sway = api.reduceMotion() ? 0 : Math.sin((frame + i) / 3) * 4;

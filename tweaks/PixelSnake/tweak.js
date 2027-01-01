@@ -37,7 +37,7 @@ ER.start({
         const s = api.screen();
         board = api.view([boardX(api) - 6, boardY(api) - 6, COLS * CELL + 12, ROWS * CELL + 12], false);
         board.setBackgroundColor_(api.color(0, 0, 0, 0.35));
-        label = api.label([16, boardY(api) - 32, s.w - 32, 22], "Snake", 14);
+        label = api.label([16, boardY(api) - 32, s.w - 32, 22], "الثعبان", 14);
         api.add(api.root(), board); api.add(api.root(), label);
         for (let i = 0; i < COLS * ROWS; i++) {
             const v = api.image([boardX(api) + (i % COLS) * CELL, boardY(api) + Math.floor(i / COLS) * CELL, CELL, CELL], "snake", false);
@@ -47,9 +47,9 @@ ER.start({
         }
         food = api.image([0, 0, CELL, CELL], "apple", false);
         api.add(api.root(), food);
-        const names = [["L", -1, 0], ["R", 1, 0], ["U", 0, -1], ["D", 0, 1]];
+        const names = [["يسار", -1, 0], ["يمين", 1, 0], ["فوق", 0, -1], ["تحت", 0, 1]];
         names.forEach(function (n, i) {
-            const b = api.label([s.w / 2 - 80 + i * 40, boardY(api) + ROWS * CELL + 12, 36, 28], n[0], 14);
+            const b = api.label([s.w / 2 - 110 + i * 56, boardY(api) + ROWS * CELL + 12, 52, 28], n[0], 14);
             b.setUserInteractionEnabled_(true);
             api.add(api.root(), b);
             api.tap(b, P + n[0]);
@@ -76,7 +76,7 @@ ER.start({
         const head = [snake[0][0] + dir[0], snake[0][1] + dir[1]];
         if (head[0] < 0 || head[1] < 0 || head[0] >= COLS || head[1] >= ROWS || snake.some(function (p) { return p[0] === head[0] && p[1] === head[1]; })) {
             alive = false;
-            label.setText_("Score " + score);
+            label.setText_("النتيجة " + score);
             const best = Number(api.storeGet(KEY)) || 0;
             if (score > best) api.storeSet(KEY, score);
             const d = new Date();
@@ -89,7 +89,7 @@ ER.start({
                 api.storeSet(KEY + ".streak", streak);
             }
             const goal = 3 + (d.getDate() % 5);
-            label.setText_("Score " + score + " · best " + Math.max(best, score) + " · day " + goal + " · streak " + streak);
+            label.setText_("النتيجة " + score + " · الأفضل " + Math.max(best, score) + " · هدف اليوم " + goal + " · السلسلة " + streak);
             return;
         }
         snake.unshift(head);
@@ -97,7 +97,7 @@ ER.start({
             score++;
             foodAt = [Math.floor(Math.random() * COLS), Math.floor(Math.random() * ROWS)];
         } else snake.pop();
-        label.setText_("Score " + score);
+        label.setText_("النتيجة " + score);
         draw(api);
     },
     onStop: function () { cells = []; buttons = []; food = label = board = null; alive = false; }

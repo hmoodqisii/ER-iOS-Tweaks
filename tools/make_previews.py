@@ -28,6 +28,8 @@ def frames_for(pkg_id: str) -> list[Image.Image]:
 def main():
     OUT.mkdir(exist_ok=True)
     for pkg in PACKAGES:
+        if not pkg.get("frames"):
+            continue
         frames = frames_for(pkg["id"])
         canvas = []
         for frame in frames:

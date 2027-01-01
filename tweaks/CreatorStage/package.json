@@ -1,32 +1,32 @@
 {
   "id": "er-creator-stage",
-  "name": "Creator Stage",
+  "name": "منصة التصوير (Creator Stage)",
   "version": "1.3.0",
   "author": "ER iOS Tweaks",
-  "description": "A 3-2-1 countdown, an optional name, then confetti. It does not record the screen. / عد تنازلي ثم قصاصات. ما يسجّل الشاشة.",
-  "section": "Tools",
+  "description": "عد تنازلي ثم قصاصات. ما يسجّل الشاشة.",
+  "section": "الأدوات",
   "prefs": [
     {
       "key": "enabled",
-      "title": "Enable this tweak / تفعيل هذا التعديل",
+      "title": "تفعيل هذا التعديل",
       "kind": "switch",
       "default": false
     },
     {
       "key": "resumeAfterInject",
-      "title": "Show again after Inject / respring / الظهور بعد الحقن",
+      "title": "الظهور بعد الحقن",
       "kind": "switch",
       "default": false
     },
     {
       "key": "panic",
-      "title": "Panic — stop now and remove every overlay / إيقاف فوري وإزالة الطبقة",
+      "title": "إيقاف فوري وإزالة الطبقة",
       "kind": "switch",
       "default": false
     },
     {
       "key": "opacity",
-      "title": "Overlay opacity / شفافية الطبقة",
+      "title": "شفافية الطبقة",
       "kind": "slider",
       "default": 100,
       "min": 40,
@@ -35,13 +35,13 @@
     },
     {
       "key": "reduceMotion",
-      "title": "Respect Reduce Motion / احترام تقليل الحركة",
+      "title": "احترام تقليل الحركة",
       "kind": "switch",
       "default": true
     },
     {
       "key": "preset",
-      "title": "Preset / النمط",
+      "title": "النمط",
       "kind": "choice",
       "default": "playful",
       "options": [
@@ -52,37 +52,37 @@
     },
     {
       "key": "dayNight",
-      "title": "Day and night palette / ألوان النهار والليل",
+      "title": "ألوان النهار والليل",
       "kind": "switch",
       "default": true
     },
     {
       "key": "occasions",
-      "title": "Occasion skins / ثيمات المناسبات",
+      "title": "ثيمات المناسبات",
       "kind": "switch",
       "default": true
     },
     {
       "key": "pauseOnLowPower",
-      "title": "Pause in Low Power Mode / إيقاف مؤقت مع توفير الطاقة",
+      "title": "إيقاف مؤقت مع توفير الطاقة",
       "kind": "switch",
       "default": true
     },
     {
       "key": "haptic",
-      "title": "Light haptic on tap / اهتزاز خفيف عند اللمس",
+      "title": "اهتزاز خفيف عند اللمس",
       "kind": "switch",
       "default": false
     },
     {
       "key": "handle",
-      "title": "Name on screen / الاسم على الشاشة",
+      "title": "الاسم على الشاشة",
       "kind": "text",
       "default": ""
     },
     {
       "key": "holdSec",
-      "title": "Name seconds / ثواني الاسم",
+      "title": "ثواني الاسم",
       "kind": "slider",
       "default": 4,
       "min": 2,
@@ -91,13 +91,13 @@
     },
     {
       "key": "startShow",
-      "title": "Start the countdown / ابدأ العد",
+      "title": "ابدأ العد",
       "kind": "switch",
       "default": false
     },
     {
       "kind": "note",
-      "title": "Off until you enable it. Five taps on the × chip or a pet stops it. Nothing starts after reboot unless Show again is on. / مطفي لين تشغّله. خمس ضغطات توقفّه. ما يبدأ بعد إعادة التشغيل إلا إذا فعّلت الظهور بعد الحقن."
+      "title": "مطفي لين تشغّله. خمس ضغطات توقفّه. ما يبدأ بعد إعادة التشغيل إلا إذا فعّلت الظهور بعد الحقن."
     }
   ]
 }
