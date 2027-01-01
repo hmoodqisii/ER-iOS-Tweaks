@@ -36,7 +36,7 @@ for (const entry of repo.packages) {
   if (entry.id === "er-island-ring") {
     check((live.state.animations || []).length > 0, "island ring starts a Core Animation");
     check(live.state.views.every((v) => v.__cls !== "UIView" || v._user === false || v.__cls !== "UIView"), "island ring host does not take touches");
-    const hosts = live.state.views.filter((v) => v.__cls === "UIView" && v._user === false && v._frame && v._frame[3] === 80);
+    const hosts = live.state.views.filter((v) => v.__cls === "UIView" && v._user === false && v._frame && v._frame[3] === 120);
     check(hosts.length > 0 && hosts.every((v) => v._user === false), "island ring overlay ignores touches");
     check(live.liveTimers().every((t) => t.interval >= 5000), "island ring has no per-frame timer");
     live.state.lowPower = true;

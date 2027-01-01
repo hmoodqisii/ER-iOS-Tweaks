@@ -15,7 +15,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-      - run: python3 -m pip install pillow
+      - run: python3 -m pip install pillow numpy
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
       - run: python3 tools/make_ring_preview.py
       - run: python3 tools/make_power_saver_preview.py
       - run: python3 tools/build.py

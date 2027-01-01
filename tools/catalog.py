@@ -16,7 +16,7 @@ PACKAGES = [
         "id": "er-island-ring",
         "name": "حلقة الجزيرة",
         "section": "الجزيرة",
-        "description": "خط خفيف يدور حول الجزيرة. الحركة من النظام، واللمس يمر.",
+        "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
         "frames": {},
         "embedRuntime": False,
         "prefs": None,

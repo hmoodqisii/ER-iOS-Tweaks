@@ -119,8 +119,12 @@ function createBridge(options = {}) {
     "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
     "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
     "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
-    "setLineDashPattern:", "setStrokeEnd:", "setShadowOpacity:", "setShadowRadius:",
-    "setShadowOffset:", "addSublayer:", "removeFromSuperlayer", "removeAllAnimations",
+    "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
+    "setShadowOpacity:", "setShadowRadius:", "setShadowOffset:", "setShadowColor:",
+    "setShadowPath:", "setContentsScale:", "setAllowsEdgeAntialiasing:", "setOpacity:",
+    "setMask:", "setColors:", "setLocations:", "setStartPoint:", "setEndPoint:", "setType:",
+    "setTimingFunction:", "functionWithName:", "scale",
+    "addSublayer:", "removeFromSuperlayer", "removeAllAnimations",
     "animationWithKeyPath:", "setFromValue:", "setToValue:", "setDuration:",
     "setRepeatCount:", "setRemovedOnCompletion:", "setAutoreverses:", "addAnimation:forKey:",
   ]);
@@ -276,6 +280,7 @@ function createBridge(options = {}) {
     if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
     if (s === "bounds") return [0, 0, state.device.width, state.device.height];
     if (s === "isReduceMotionEnabled") return !!state.reduceMotion;
+    if (s === "scale") return state.device.scale;
     if (s === "class" || s === "className") return t.__cls;
     if (s === "subviews") return (t._subs || []).map(wrap);
     if (s === "motionEffects") return (t._motion || []).slice();
@@ -322,6 +327,7 @@ function createBridge(options = {}) {
       return wrap(t);
     }
     if (s === "CGPath" || s === "CGColor") return makeObj(s);
+    if (s === "functionWithName:") return makeObj("CAMediaTimingFunction");
     if (s === "animationWithKeyPath:") {
       t._keyPath = a[0];
       state.animations = state.animations || [];
@@ -329,29 +335,46 @@ function createBridge(options = {}) {
     }
     if (
       s === "setPath:" || s === "setFillColor:" || s === "setStrokeColor:" || s === "setLineWidth:" ||
-      s === "setLineCap:" || s === "setLineDashPattern:" || s === "setStrokeEnd:" ||
+      s === "setLineCap:" || s === "setLineJoin:" || s === "setLineDashPattern:" ||
+      s === "setLineDashPhase:" || s === "setStrokeEnd:" ||
       s === "setShadowOpacity:" || s === "setShadowRadius:" || s === "setShadowOffset:" ||
+      s === "setShadowColor:" || s === "setShadowPath:" || s === "setContentsScale:" ||
+      s === "setAllowsEdgeAntialiasing:" || s === "setOpacity:" || s === "setMask:" ||
+      s === "setColors:" || s === "setLocations:" || s === "setStartPoint:" ||
+      s === "setEndPoint:" || s === "setType:" || s === "setTimingFunction:" ||
       s === "setFromValue:" || s === "setToValue:" || s === "setDuration:" ||
       s === "setRepeatCount:" || s === "setRemovedOnCompletion:" || s === "setAutoreverses:"
     ) {
       t._last = a[0];
       if (s === "setRepeatCount:") state.repeatCount = a[0];
       if (s === "setStrokeEnd:") state.strokeEnd = a[0];
+      if (s === "setContentsScale:") state.contentsScale = a[0];
+      if (s === "setType:") state.gradientType = a[0];
+      if (s === "setMask:") state.masked = true;
       return;
     }
     if (s === "addSublayer:") {
       state.layers = state.layers || [];
-      state.layers.push(rawOf(a[0]));
+      const layer = rawOf(a[0]);
+      if (layer) {
+        layer._removedLayer = false;
+        state.layers.push(layer);
+      }
       return;
     }
     if (s === "addAnimation:forKey:") {
       state.animations = state.animations || [];
-      state.animations.push({ key: a[1], repeat: state.repeatCount });
+      state.animations.push({ key: a[1], repeat: state.repeatCount, layer: t.__id });
       return;
     }
     if (s === "removeFromSuperlayer" || s === "removeAllAnimations") {
-      if (s === "removeFromSuperlayer") state.layers = [];
-      if (s === "removeAllAnimations") state.animations = [];
+      if (s === "removeFromSuperlayer") {
+        t._removedLayer = true;
+        state.layers = (state.layers || []).filter((layer) => layer !== t && !layer._removedLayer);
+      }
+      if (s === "removeAllAnimations") {
+        state.animations = (state.animations || []).filter((anim) => anim.layer !== t.__id);
+      }
       return;
     }
     throw new Error("no method " + s);

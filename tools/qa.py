@@ -66,10 +66,14 @@ def main():
                 check(arabic(title), f"{pkg['id']} Arabic pref {title[:32]}")
         if pkg["id"] == "er-island-ring":
             check("CABasicAnimation" in script and "lineDashPhase" in script, "island ring animates with Core Animation")
+            check("CAGradientLayer" in script and "setMask_" in script, "island ring uses a masked gradient")
+            check("setContentsScale_" in script and "setLineCap_(\"round\")" in script, "island ring uses anti-aliased round strokes")
             check("setUserInteractionEnabled_(false)" in script, "island ring view ignores touches")
             check("every(0." not in script, "island ring has no sub-second timer")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
+            movie = ROOT / "previews" / "er-island-ring.mp4"
+            check(movie.is_file() and movie.stat().st_size > 100, "island ring mp4 preview")
         if pkg["id"] == "er-power-saver":
             check("restoreAll" in script, "power saver restores saved flags")
             preview = ROOT / "previews" / "er-power-saver-settings.png"

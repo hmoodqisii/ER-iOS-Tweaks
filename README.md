@@ -8,6 +8,8 @@
 
 المعرّفات وأسماء الملفات واسم المصدر والرابط تبقى إنجليزي. النصوص الظاهرة عربي. الأرقام غربية.
 
+حلقة الجزيرة خط ناعم بتدرج وتوهج. المعاينة رسم بمقاس 3x، مو تصوير من جوال.
+
 الهدف: jinsb على iOS 27.0–27.2.1. السلوك على الجهاز مو مجرب في هالجولة.
 
 الرابط، بعد ما Pages يقدّم `main`:
@@ -27,7 +29,7 @@
 ## البناء
 
 ```
-python3 -m pip install pillow
+python3 -m pip install pillow numpy
 python3 tools/make_ring_preview.py
 python3 tools/make_power_saver_preview.py
 python3 tools/build.py
