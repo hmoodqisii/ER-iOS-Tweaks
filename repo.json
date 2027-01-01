@@ -37,22 +37,22 @@
   {
    "id": "er-status-date",
    "name": "تاريخ الساعة",
-   "version": "1.0.4",
+   "version": "1.0.5",
    "author": "ER iOS Tweaks",
    "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
    "section": "الحالة",
-   "file": "packages/er-status-date-1.0.4.json",
-   "sha256": "a47916c9dd3e598523c3fab83399aea70bda1d945c1f8106a6a15dde21fed5fd"
+   "file": "packages/er-status-date-1.0.5.json",
+   "sha256": "2173ef96e255b5ffbdde85daed8f70913afe6adec60944f76ebfeae717ee7eb6"
   },
   {
    "id": "er-battery-hint",
    "name": "نسبة البطارية",
-   "version": "1.0.6",
+   "version": "1.0.7",
    "author": "ER iOS Tweaks",
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
-   "file": "packages/er-battery-hint-1.0.6.json",
-   "sha256": "873ae85be0693c0839888966c866dc360ed1ea2cd862cc558ce78cb014ac64d1"
+   "file": "packages/er-battery-hint-1.0.7.json",
+   "sha256": "86fb539e1e469daa9939251ffaa38a6ace78adbb071b8c9b5d6e3c836a030163"
   },
   {
    "id": "er-icon-clean",

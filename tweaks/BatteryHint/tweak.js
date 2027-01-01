@@ -21,6 +21,7 @@ let rootMiss = false;
 let rebuildMiss = false;
 let levelMiss = false;
 let stateMiss = false;
+let textMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -182,8 +183,15 @@ function tick() {
     const info = reading();
     const text = info.pct + "%" + (info.charging ? " +" : "");
     if (text !== lastText) {
-        lastText = text;
-        try { label.setText_(text); } catch (e) {}
+        try {
+            label.setText_(text);
+            lastText = text;
+        } catch (e) {
+            if (!textMiss) {
+                textMiss = true;
+                log("[" + NAME + "] كتابة النسبة " + String(e));
+            }
+        }
     }
     if (!logged) {
         logged = true;
