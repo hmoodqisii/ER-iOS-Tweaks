@@ -1,0 +1,289 @@
+"use strict";
+
+/** Mock of the jinsb SpringBoard JS bridge. Not an iPhone. */
+
+function createBridge(options = {}) {
+  const state = {
+    now: 0,
+    hour: options.hour ?? 14,
+    batteryLevel: options.batteryLevel ?? 0.82,
+    batteryState: options.batteryState ?? 1,
+    batteryMonitoring: false,
+    mediaPlaying: !!options.mediaPlaying,
+    thermal: options.thermal ?? 0,
+    tilt: options.tilt || { x: 0, y: -0.2, z: -0.9 },
+    store: {},
+    prefs: Object.assign(
+      { enabled: false, resumeAfterInject: false, panic: false },
+      options.prefs || {}
+    ),
+    device: {
+      model: options.model || "iPhone18,4",
+      system: "27.0.1",
+      width: options.width || 420,
+      height: options.height || 912,
+      scale: options.scale || 3,
+      duo: false,
+    },
+    logs: [],
+    hooks: [],
+    timers: [],
+    gone: [],
+    views: [],
+    recognizers: [],
+    prefsFns: [],
+    switchFns: [],
+    bridgeCalls: 0,
+    imageDecodes: 0,
+    nextId: 1,
+    transforms: [],
+  };
+
+  function nid() { return state.nextId++; }
+  function rawOf(v) { return v && v.__raw ? v.__raw : v; }
+
+  function makeObj(cls, extra = {}) {
+    return wrap({
+      __id: nid(),
+      __cls: cls,
+      _hidden: false,
+      _frame: [0, 0, 0, 0],
+      _subs: [],
+      _alpha: 1,
+      _name: "",
+      _text: "",
+      _enabled: true,
+      _image: null,
+      _superview: null,
+      _removed: false,
+      _transform: [1, 0, 0, 1, 0, 0],
+      _user: true,
+      ...extra,
+    });
+  }
+
+  function wrap(obj) {
+    return new Proxy(obj, {
+      get(t, k) {
+        if (k === "__h") return t.__cls;
+        if (k === "__raw") return t;
+        if (k === "call") return (sel, ...a) => send(t, String(sel), a);
+        if (typeof k !== "string") return undefined;
+        return (...a) => send(t, k, a);
+      },
+    });
+  }
+
+  const deviceObj = makeObj("UIDevice");
+  const motionData = makeObj("CMAccelerometerData");
+
+  function send(t, sel, a) {
+    state.bridgeCalls++;
+    const s = String(sel).replace(/_/g, ":");
+    if (s === "alloc") return makeObj(t.__cls);
+    if (
+      s === "sharedApplication" || s === "sharedInstance" || s === "currentDevice" ||
+      s === "currentCalendar" || s === "date" || s === "clearColor" ||
+      s === "standardUserDefaults" || s === "processInfo" || s === "mainScreen"
+    ) return makeObj(t.__cls + "." + s);
+    if (s === "windowSceneManager") return makeObj("mgr");
+    if (s === "embeddedDisplayWindowScene") return makeObj("scene");
+    if (s.startsWith("initWithFrame") || s.startsWith("initWithWindowScene") || s === "init" || s.startsWith("initWithTarget:action")) {
+      if (a[0] && Array.isArray(a[0])) t._frame = a[0].slice();
+      if (!state.views.includes(t) && (t.__cls === "UIView" || t.__cls === "UIImageView" || t.__cls === "UILabel" || t.__cls === "UIWindow" || t.__cls === "SBFTouchPassThroughWindow")) {
+        state.views.push(t);
+      }
+      return wrap(t);
+    }
+    if (s.startsWith("setFrame") || s === "setFrame:") { t._frame = (a[0] || []).slice(); return; }
+    if (s === "frame") return t._frame.slice();
+    if (s.startsWith("setHidden")) { t._hidden = !!a[0]; return; }
+    if (s === "hidden" || s === "isHidden") return t._hidden;
+    if (s.startsWith("setAlpha")) { t._alpha = Number(a[0]); return; }
+    if (s.startsWith("setName")) { t._name = String(a[0] || ""); return; }
+    if (s === "name") return t._name;
+    if (s === "view") return t._view ? wrap(t._view) : null;
+    if (s === "state") return t._state || 0;
+    if (s.startsWith("setText:") || s === "setText:") { t._text = String(a[0] || ""); return; }
+    if (s === "text") return t._text;
+    if (s.startsWith("setTransform")) {
+      t._transform = (a[0] || t._transform).slice();
+      state.transforms.push({ id: t.__id, value: t._transform.slice() });
+      return;
+    }
+    if (s === "transform") return t._transform.slice();
+    if (s.startsWith("setUserInteractionEnabled")) { t._user = !!a[0]; return; }
+    if (
+      s.startsWith("setNumberOfTapsRequired") || s.startsWith("setCancelsTouchesInView") ||
+      s.startsWith("setDelaysTouchesEnded") || s.startsWith("setBackgroundColor") ||
+      s.startsWith("setWindowLevel") || s.startsWith("setTextColor") ||
+      s.startsWith("setTextAlignment") || s.startsWith("setFont") ||
+      s.startsWith("setImage") || s.startsWith("synchronize")
+    ) {
+      if (s.startsWith("setImage")) t._image = a[0];
+      return;
+    }
+    if (s.startsWith("setEnabled")) { t._enabled = !!a[0]; return; }
+    if (s === "layer") return makeObj("CALayer");
+    if (s.startsWith("setBorderWidth") || s.startsWith("setCornerRadius") || s.startsWith("setMasksToBounds")) return;
+    if (s === "superview") return t._superview ? wrap(t._superview) : null;
+    if (s === "addSubview:" || s.startsWith("addSubview")) {
+      const child = rawOf(a[0]);
+      if (child) {
+        child._superview = t;
+        t._subs.push(child);
+        child._removed = false;
+        if (!state.views.includes(child)) state.views.push(child);
+      }
+      return;
+    }
+    if (s === "removeFromSuperview") {
+      t._removed = true;
+      t._hidden = true;
+      if (t._superview) t._superview._subs = t._superview._subs.filter((v) => v !== t);
+      t._superview = null;
+      for (const child of t._subs.slice()) {
+        child._removed = true;
+        child._superview = null;
+      }
+      t._subs = [];
+      return;
+    }
+    if (s === "addGestureRecognizer:" || s.startsWith("addGestureRecognizer")) {
+      const rec = rawOf(a[0]);
+      if (rec) {
+        rec._view = t;
+        state.recognizers.push(rec);
+      }
+      return;
+    }
+    if (s.startsWith("locationInView")) return [state.device.width * 0.4, state.device.height * 0.6];
+    if (s.startsWith("convertRect:toView") || s.startsWith("convertRect")) return (a[0] || t._frame).slice();
+    if (s.startsWith("snapshotViewAfterScreenUpdates")) {
+      const snap = makeObj("UIView");
+      snap._frame = t._frame.slice();
+      state.views.push(snap.__raw || snap);
+      return snap;
+    }
+    if (s.startsWith("dataWithBase64EncodedString")) {
+      state.imageDecodes++;
+      return makeObj("NSData", { _b64: a[0] });
+    }
+    if (s.startsWith("imageWithData")) return makeObj("UIImage", { _data: a[0] });
+    if (s.startsWith("component:fromDate") || s.startsWith("component")) return state.hour;
+    if (s.startsWith("setBatteryMonitoringEnabled")) { state.batteryMonitoring = !!a[0]; return; }
+    if (s === "isBatteryMonitoringEnabled") return state.batteryMonitoring;
+    if (s === "batteryLevel") return state.batteryLevel;
+    if (s === "batteryState") return state.batteryState;
+    if (s === "thermalState") return state.thermal;
+    if (s === "isPlaying") return state.mediaPlaying;
+    if (s === "startAccelerometerUpdates" || s === "stopAccelerometerUpdates") return;
+    if (s === "accelerometerData") return motionData;
+    if (s === "acceleration") return [state.tilt.x, state.tilt.y, state.tilt.z];
+    if (s.startsWith("objectForKey")) return state.store[a[0]] ?? null;
+    if (s.startsWith("setObject:forKey")) { state.store[a[1]] = a[0]; return; }
+    if (s.startsWith("removeObjectForKey")) { delete state.store[a[0]]; return; }
+    if (s.startsWith("colorWithRed:green:blue:alpha")) return makeObj("UIColor");
+    if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
+    if (s === "bounds") return [0, 0, state.device.width, state.device.height];
+    return makeObj("ret");
+  }
+
+  function seedHome() {
+    const dock = makeObj("SBFloatingDockPlatterView");
+    dock._frame = [18, state.device.height - 92, state.device.width - 36, 78];
+    state.views.push(dock);
+    for (let i = 0; i < 8; i++) {
+      const icon = makeObj("SBIconView");
+      const col = i % 4;
+      const row = Math.floor(i / 4);
+      icon._frame = [28 + col * 90, 180 + row * 110, 64, 64];
+      state.views.push(icon);
+    }
+    const battery = makeObj("STUIStatusBarBatteryView");
+    battery._frame = [state.device.width - 54, 18, 28, 14];
+    state.views.push(battery);
+    const cover = makeObj("CSCoverSheetView");
+    cover._frame = [0, 0, state.device.width, state.device.height];
+    state.views.push(cover);
+  }
+  if (options.home !== false) seedHome();
+
+  function liveViews() {
+    return state.views.filter((v) => !v._removed && (v._superview || v.__cls === "SBFTouchPassThroughWindow" || v.__cls === "UIWindow") && !v._hidden);
+  }
+  function attachedOverlay() {
+    return state.views.filter((v) => !v._removed && v._superview);
+  }
+  function liveTimers() {
+    return state.timers.filter((t) => !t.cancelled);
+  }
+
+  const api = {
+    state,
+    liveViews,
+    attachedOverlay,
+    liveTimers,
+    setPref(key, value) {
+      state.prefs[key] = value;
+      for (const fn of state.prefsFns) fn();
+    },
+    setSwitch(on) {
+      for (const fn of state.switchFns) fn(!!on);
+    },
+    fireGesture(name, extra = {}) {
+      const rec = state.recognizers.find((r) => r._name === name && !r._removed);
+      if (!rec) throw new Error("missing recognizer " + name);
+      rec._state = extra.state ?? 3;
+      const hook = state.hooks.find((h) => h.sel.indexOf("captureButton") !== -1) || state.hooks[0];
+      if (!hook) throw new Error("no hook");
+      hook.fn(null, () => {}, wrap(rec));
+    },
+    advance(ms, onTick) {
+      const end = state.now + ms;
+      let guard = 0;
+      while (state.now < end && guard++ < 200000) {
+        let next = end;
+        for (const t of state.timers) {
+          if (!t.cancelled && t.next <= next) next = t.next;
+        }
+        state.now = next;
+        for (const t of state.timers) {
+          if (t.cancelled || t.next > state.now) continue;
+          const t0 = process.hrtime.bigint();
+          t.fn();
+          const dt = Number(process.hrtime.bigint() - t0) / 1e6;
+          if (onTick) onTick(dt, t);
+          if (t.repeat) t.next += t.interval;
+          else t.cancelled = true;
+        }
+      }
+    },
+    contextExtras() {
+      return {
+        device: state.device,
+        log: (...a) => state.logs.push(a.map(String).join(" ")),
+        pref: (k) => state.prefs[k],
+        onPrefs: (fn) => state.prefsFns.push(fn),
+        onSwitch: (fn) => state.switchFns.push(fn),
+        after: (sec, fn) => {
+          const interval = Math.max(20, sec * 1000);
+          state.timers.push({ fn, interval, next: state.now + interval, repeat: false, cancelled: false });
+        },
+        every: (sec, fn) => {
+          const interval = Math.max(20, sec * 1000);
+          const timer = { fn, interval, next: state.now + interval, repeat: true, cancelled: false };
+          state.timers.push(timer);
+          return () => { timer.cancelled = true; };
+        },
+        whenGone: (obj, sel, arg) => { state.gone.push({ obj, sel, arg }); },
+        views: (name) => state.views.filter((v) => v.__cls === name && !v._removed).map(wrap),
+        hook: (c, sel, fn) => { state.hooks.push({ c, sel, fn }); return true; },
+        cls: (name) => makeObj(name, { __isClass: true }),
+      };
+    },
+  };
+  return api;
+}
+
+module.exports = { createBridge };
