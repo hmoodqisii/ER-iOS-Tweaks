@@ -20,6 +20,8 @@ function createBridge(options = {}) {
     mediaPlaying: !!options.mediaPlaying,
     hasTrack: !!options.hasTrack || !!options.mediaPlaying,
     captured: !!options.captured,
+    locked: !!options.locked,
+    statusHidden: false,
     thermal: options.thermal ?? 0,
     reduceMotion: !!options.reduceMotion,
     tilt: options.tilt || { x: 0, y: -0.2, z: -0.9 },
@@ -99,12 +101,28 @@ function createBridge(options = {}) {
     "initWithBase64EncodedString:options:", "imageWithData:", "dataWithBase64EncodedString:options:",
     "sharedApplication", "sharedInstance", "currentDevice", "currentCalendar", "date", "clearColor",
     "connectedScenes", "allObjects", "activationState", "session", "role", "windowLevel",
+    "windowScene", "isKindOfClass:",
     "setRootViewController:", "view",
+    "iconManager", "rootFolderController", "rootFolderView",
+    "iconListViewCount", "leadingCustomPageCount", "currentPageIndex",
+    "setCurrentPageIndex:animated:", "_updatePageControlNumberOfPages",
+    "setNeedsLayout", "layoutIfNeeded",
+    "refreshSupportedButtons", "quickActionsViewIfLoaded",
+    "setTimeAlpha:subtitleAlpha:", "_updateLabelAlpha", "setProminentDisplayViewController:", "setDateView:",
+    "isUILocked", "coverSheetContext", "statusBarController", "coverSheetView", "fakeStatusBar",
+    "setStatusBarHidden:forReason:", "setStatusBarAlpha:style:legibilitySettings:",
+    "updateStatusBarForLockScreenComeback", "updateStatusBarForLockScreenTeardown",
+    "_setFakeStatusBarEnabled:", "_updateStatusBar", "_updateLockState", "lockState",
+    "backgroundView", "_applyGlass", "coverSheetViewController", "isMainPageVisible",
+    "mainPageContentViewController", "combinedListViewController", "valueForKey:",
+    "hasVisibleContent", "isEditing", "hitTest:withEvent:", "locationInView:",
+    "_simulateLockButtonPress", "isKindOfClass:",
     "standardUserDefaults", "processInfo", "mainScreen", "windowSceneManager", "embeddedDisplayWindowScene",
     "setFrame:", "frame", "setHidden:", "hidden", "isHidden", "setAlpha:", "alpha", "setName:", "name", "view", "state",
     "setText:", "text", "setTransform:", "transform", "setUserInteractionEnabled:", "setNumberOfTapsRequired:",
     "setCancelsTouchesInView:", "setDelaysTouchesEnded:", "setBackgroundColor:", "setWindowLevel:",
     "setTextColor:", "setTextAlignment:", "textAlignment", "setFont:", "setImage:", "synchronize", "setEnabled:", "layer",
+    "setNumberOfLines:", "numberOfLines",
     "setBorderWidth:", "setCornerRadius:", "setMasksToBounds:", "superview", "addSubview:", "removeFromSuperview",
     "addGestureRecognizer:", "locationInView:", "convertRect:toView:", "snapshotViewAfterScreenUpdates:",
     "component:fromDate:", "setBatteryMonitoringEnabled:", "isBatteryMonitoringEnabled", "batteryLevel",
@@ -119,6 +137,9 @@ function createBridge(options = {}) {
     "continuousColorSamplingEnabled", "setContinuousColorSamplingEnabled:",
     "setGeneratesBlurredImages:", "_stopGeneratingBlurredImages", "_startGeneratingBlurredImages",
     "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
+    "setIconLabelAlpha:", "iconLabelAlpha", "accessoryView",
+    "setHidden:forReason:withAnimationSettings:",
+    "respondsToSelector:",
     "bezierPathWithRoundedRect:cornerRadius:", "CGPath", "CGColor",
     "setPath:", "setFillColor:", "setStrokeColor:", "setLineWidth:", "setLineCap:",
     "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
@@ -164,6 +185,7 @@ function createBridge(options = {}) {
     }
     if (s.startsWith("initWithFrame") || s.startsWith("initWithWindowScene") || s === "init" || s.startsWith("initWithTarget:action")) {
       if (a[0] && Array.isArray(a[0])) t._frame = a[0].slice();
+      if (s.startsWith("initWithWindowScene") && a[0]) t._scene = rawOf(a[0]);
       if (!state.views.includes(t) && (t.__cls === "UIView" || t.__cls === "UIImageView" || t.__cls === "UILabel" || t.__cls === "UIWindow" || t.__cls === "SBFTouchPassThroughWindow" || t.__cls === "UIViewController")) {
         state.views.push(t);
       }
@@ -190,6 +212,8 @@ function createBridge(options = {}) {
     }
     if (s === "state") return t._state || 0;
     if (s.startsWith("setText:") || s === "setText:") { t._text = String(a[0] || ""); return; }
+    if (s === "setNumberOfLines:" || s.startsWith("setNumberOfLines")) { t._lines = Number(a[0]); return; }
+    if (s === "numberOfLines") return t._lines || 1;
     if (s === "text") return t._text;
     if (s.startsWith("setTextAlignment") || s === "setTextAlignment:") { t._align = Number(a[0]); return; }
     if (s === "textAlignment") return t._align;
@@ -203,11 +227,24 @@ function createBridge(options = {}) {
     if (s.startsWith("setWindowLevel")) { t._level = Number(a[0]); return; }
     if (s === "windowLevel") return t._level || 0;
     if (s === "connectedScenes") {
-      const scene = makeObj("UIWindowScene").__raw;
-      return makeObj("NSSet", { _scenes: [scene] });
+      if (!state.scene) state.scene = makeObj("UIWindowScene").__raw;
+      return makeObj("NSSet", { _scenes: [state.scene] });
     }
     if (s === "allObjects") return (t._scenes || []).map((scene) => wrap(scene));
-    if (s === "activationState") return 0;
+    if (s === "activationState") return t._activation == null ? 0 : t._activation;
+    if (s === "windowScene") return t._scene ? wrap(t._scene) : (state.scene ? wrap(state.scene) : null);
+    if (s === "isKindOfClass:" || s.startsWith("isKindOfClass")) {
+      const want = a[0] && (a[0].__cls || (a[0].__raw && a[0].__raw.__cls) || "");
+      return !want || t.__cls === want || (want === "UIWindowScene" && t.__cls === "UIWindowScene");
+    }
+    if (s === "iconManager" || s === "rootFolderController" || s === "rootFolderView") return makeObj(t.__cls + "." + s);
+    if (s === "iconListViewCount") return 3;
+    if (s === "leadingCustomPageCount") return 0;
+    if (s === "currentPageIndex") return state.pageIndex == null ? 3 : state.pageIndex;
+    if (s === "setCurrentPageIndex:animated:" || s.startsWith("setCurrentPageIndex")) { state.pageIndex = Number(a[0]); return; }
+    if (s === "_updatePageControlNumberOfPages" || s === "setNeedsLayout" || s === "layoutIfNeeded") return;
+    if (s === "refreshSupportedButtons") { state.buttonRefresh = (state.buttonRefresh || 0) + 1; return; }
+    if (s === "quickActionsViewIfLoaded") return makeObj("CSQuickActionsView");
     if (s === "session") return makeObj("UISceneSession");
     if (s === "role") return "UIWindowSceneSessionRoleApplication";
     if (s === "setRootViewController:" || s.startsWith("setRootViewController")) {
@@ -348,6 +385,50 @@ function createBridge(options = {}) {
     if (s === "sbh_hasGlass") return !!t._glass;
     if (s === "sbh_removeGlass") { t._glass = false; state.dockCleared = (state.dockCleared || 0) + 1; return; }
     if (s === "sbh_applyDockGlass") { t._glass = true; return; }
+    if (s === "backgroundView") return t._background ? wrap(t._background) : null;
+    if (s === "_applyGlass") {
+      if (t._background) t._background._glass = true;
+      t._glass = true;
+      return;
+    }
+    if (s === "coverSheetViewController" || s === "mainPageContentViewController" || s === "combinedListViewController") return makeObj(t.__cls + "." + s);
+    if (s === "isMainPageVisible") return true;
+    if (s === "isUILocked") return !!state.locked;
+    if (s === "coverSheetContext" || s === "statusBarController" || s === "coverSheetView") return makeObj(t.__cls + "." + s);
+    if (s === "fakeStatusBar") return state.fakeStatusBar ? wrap(state.fakeStatusBar) : null;
+    if (s === "setTimeAlpha:subtitleAlpha:" || s.startsWith("setTimeAlpha")) {
+      t._timeAlpha = Number(a[0]);
+      t._subtitleAlpha = Number(a[1]);
+      return;
+    }
+    if (s === "_updateLabelAlpha" || s === "setProminentDisplayViewController:" || s === "setDateView:" || s === "_updateStatusBar" || s === "updateStatusBarForLockScreenComeback" || s === "updateStatusBarForLockScreenTeardown" || s === "_setFakeStatusBarEnabled:" || s === "_updateLockState" || s === "setStatusBarAlpha:style:legibilitySettings:") return;
+    if (s === "setStatusBarHidden:forReason:" || s.startsWith("setStatusBarHidden")) {
+      state.statusHidden = !!a[0];
+      return;
+    }
+    if (s === "lockState") return state.locked ? 1 : 0;
+    if (s === "valueForKey:" || s.startsWith("valueForKey")) return makeObj("list");
+    if (s === "hasVisibleContent") return !!state.lockNotifications;
+    if (s === "isEditing") return false;
+    if (s === "hitTest:withEvent:" || s.startsWith("hitTest")) return wrap(t);
+    if (s === "_simulateLockButtonPress") { state.lockedByTap = true; return; }
+    if (s === "setIconLabelAlpha:" || s.startsWith("setIconLabelAlpha")) {
+      t._labelAlpha = Number(a[0]);
+      state.labelAlpha = t._labelAlpha;
+      return;
+    }
+    if (s === "iconLabelAlpha") return t._labelAlpha == null ? 1 : t._labelAlpha;
+    if (s === "accessoryView") {
+      if (t._badge) return wrap(t._badge);
+      return null;
+    }
+    if (s === "respondsToSelector:") return true;
+    if (s === "setHidden:forReason:withAnimationSettings:") {
+      t._hidden = !!a[0];
+      t._hideReason = a[1];
+      if (t._hidden) state.homeBarsHidden = (state.homeBarsHidden || 0) + 1;
+      return;
+    }
     if (s === "bezierPathWithRoundedRect:cornerRadius:") {
       t._path = a[0];
       return wrap(t);
@@ -407,16 +488,37 @@ function createBridge(options = {}) {
   }
 
   function seedHome() {
-    const dock = makeObj("SBFloatingDockPlatterView");
-    dock._frame = [18, state.device.height - 92, state.device.width - 36, 78];
-    state.views.push(dock);
+    const dock = makeObj(options.dockClass || "SBFloatingDockPlatterView");
+    const dockRaw = dock.__raw || dock;
+    dockRaw._frame = [18, state.device.height - 92, state.device.width - 36, 78];
+    if ((options.dockClass || "") === "SBDockView") {
+      const glass = makeObj("UIView").__raw;
+      glass._glass = true;
+      glass._frame = dockRaw._frame.slice();
+      dockRaw._background = glass;
+      state.views.push(glass);
+    }
+    state.views.push(dockRaw);
     for (let i = 0; i < 8; i++) {
       const icon = makeObj("SBIconView");
       const col = i % 4;
       const row = Math.floor(i / 4);
       icon._frame = [28 + col * 90, 180 + row * 110, 64, 64];
+      icon._labelAlpha = 1;
+      if (i < 2) {
+        const badge = makeObj("SBIconBadgeView").__raw;
+        badge._frame = [48, -4, 18, 18];
+        badge._hidden = false;
+        badge._alpha = 1;
+        icon._badge = badge;
+        state.views.push(badge);
+      }
       state.views.push(icon);
     }
+    const clock = makeObj("STUIStatusBarStringView");
+    clock._frame = [180, 16, 60, 18];
+    clock._text = "9:41";
+    state.views.push(clock);
     const battery = makeObj("STUIStatusBarBatteryView");
     battery._frame = [state.device.width - 54, 18, 28, 14];
     state.views.push(battery);
@@ -424,9 +526,33 @@ function createBridge(options = {}) {
     cover._frame = [0, 0, state.device.width, state.device.height];
     cover._hidden = !options.locked;
     state.views.push(cover);
+    const lockClock = makeObj("SBFLockScreenDateView");
+    lockClock._frame = [40, 80, state.device.width - 80, 120];
+    lockClock._timeAlpha = 1;
+    lockClock._subtitleAlpha = 1;
+    state.views.push(lockClock);
+    const fakeBar = makeObj("CSCoverSheetFakeStatusBar");
+    fakeBar._frame = [0, 0, state.device.width, 54];
+    fakeBar._hidden = false;
+    state.fakeStatusBar = fakeBar.__raw || fakeBar;
+    state.views.push(fakeBar);
     const home = makeObj("SBHomeScreenWindow");
     home._frame = [0, 0, state.device.width, state.device.height];
     state.views.push(home);
+    state.homeWindow = home.__raw || home;
+    const dots = makeObj("SBIconListPageControl");
+    dots._frame = [160, 780, 100, 20];
+    dots._hidden = false;
+    state.views.push(dots);
+    const grabber = makeObj("SBHomeGrabberView");
+    grabber._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
+    state.views.push(grabber);
+    const lockButtons = makeObj("CSQuickActionsView");
+    lockButtons._frame = [24, state.device.height - 120, state.device.width - 48, 64];
+    state.views.push(lockButtons);
+    const lockBar = makeObj("CSHomeAffordanceView");
+    lockBar._frame = [(state.device.width - 140) / 2, state.device.height - 18, 140, 5];
+    state.views.push(lockBar);
     const island = makeObj("_SBGainMapView");
     const islandW = 125.33;
     island._frame = [(state.device.width - islandW) / 2, 20, islandW, 36.67];
@@ -434,13 +560,17 @@ function createBridge(options = {}) {
     if (options.powerSaver) seedPowerSaver();
   }
   function seedPowerSaver() {
-    const wallRaw = makeObj("SBFWallpaperView").__raw;
+    const wallRaw = makeObj(options.wallpaperClass || "SBFWallpaperView").__raw;
     wallRaw._frame = [0, 0, state.device.width, state.device.height];
     wallRaw._parallax = true;
     wallRaw._wallAnim = true;
     wallRaw._sample = true;
     wallRaw._blurGen = true;
     wallRaw._motion = [makeObj("UIInterpolatingMotionEffect").__raw];
+    if (state.homeWindow) {
+      wallRaw._superview = state.homeWindow;
+      state.homeWindow._subs.push(wallRaw);
+    }
     state.views.push(wallRaw);
     for (const view of state.views) {
       const raw = view.__raw || view;
@@ -449,6 +579,10 @@ function createBridge(options = {}) {
       }
       if (raw.__cls === "SBFloatingDockPlatterView") {
         raw._glass = true;
+        if (state.homeWindow && !raw._superview) {
+          raw._superview = state.homeWindow;
+          state.homeWindow._subs.push(raw);
+        }
         const shadow = makeObj("UIImageView").__raw;
         shadow._superview = raw;
         raw._subs.push(shadow);
@@ -549,9 +683,22 @@ function createBridge(options = {}) {
         whenGone: (obj, sel, arg) => { state.gone.push({ obj, sel, arg }); },
         views: (name) => state.views.filter((v) => {
           const raw = v.__raw || v;
-          return raw.__cls === name && !raw._removed;
+          if (raw._removed) return false;
+          if (name === "UIWindow") return /Window$/.test(raw.__cls);
+          return raw.__cls === name;
         }).map((v) => wrap(v.__raw || v)),
+        traffic: () => {
+          state.trafficGot = (state.trafficGot || 1000) + 4096;
+          state.trafficSent = (state.trafficSent || 500) + 1024;
+          return [state.trafficGot, state.trafficSent];
+        },
         hook: (c, sel, fn) => { state.hooks.push({ c, sel, fn }); return true; },
+        always: (c, sel, val) => {
+          state.always = state.always || [];
+          const row = { c, sel, val, on: true };
+          state.always.push(row);
+          return (on) => { row.on = !!on; };
+        },
         cls: (name) => makeObj(name, { __isClass: true }),
       };
     },

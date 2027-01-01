@@ -1,0 +1,15 @@
+{
+  "id": "er-face-skip",
+  "name": "فتح الوجه بدون سحب",
+  "version": "1.0.2",
+  "author": "ER iOS Tweaks",
+  "description": "بعد نجاح Face ID يفتح الجهاز بدون السحب للأعلى. شاشة القفل تبقى إذا فيه إشعارات.",
+  "section": "شاشة القفل",
+  "prefs": [
+    {"key": "enabled", "title": "افتح بعد Face ID بدون سحب", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع السحب", "kind": "switch", "default": false},
+    {"key": "stayForNotifications", "title": "ابقَ على القفل إذا فيه إشعارات", "kind": "switch", "default": true},
+    {"kind": "note", "title": "مطفية من البداية. نفس خطاف FaceSkip على iOS 27.0.1: SBLockScreenManager و biometricAuthenticationCoordinator:requestsUnlockWithIntent:. الأرقام غربية."}
+  ]
+}

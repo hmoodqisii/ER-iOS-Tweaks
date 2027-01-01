@@ -1,0 +1,14 @@
+{
+  "id": "er-no-camera-swipe",
+  "name": "منع سحب الكاميرا",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "يمنع فتح الكاميرا بالسحب من شاشة القفل. زر الكاميرا يبقى شغال.",
+  "section": "شاشة القفل",
+  "prefs": [
+    {"key": "enabled", "title": "امنع سحب الكاميرا", "kind": "switch", "default": false},
+    {"key": "resumeAfterInject", "title": "التطبيق بعد الحقن", "kind": "switch", "default": false},
+    {"key": "panic", "title": "إيقاف فوري وإرجاع السحب", "kind": "switch", "default": false},
+    {"kind": "note", "title": "مطفية من البداية. شاشة القفل تسأل cameraSwipeBlocked قبل فتح الكاميرا بالسحب. الزر ما يسأل هذا الفحص. الدليل من رموز CoverSheet في iOS 27.0 ومن تعديل No Camera Swipe. الأرقام غربية."}
+  ]
+}
