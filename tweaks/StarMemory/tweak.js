@@ -37,8 +37,8 @@ ER.start({
         const band = api.island();
         const n = count(api);
         face = api.image([band.x + band.w / 2 - 12, band.y + band.h + 8, 24, 24], "face", false);
-        label = api.label([16, band.y + band.h + 70, api.screen().w - 32, 22], "Watch", 14);
-        exitBtn = api.label([api.screen().w - 80, band.y + band.h + 94, 64, 24], "Exit", 13);
+        label = api.label([16, band.y + band.h + 70, api.screen().w - 32, 22], "راقب", 14);
+        exitBtn = api.label([api.screen().w - 80, band.y + band.h + 94, 64, 24], "خروج", 13);
         exitBtn.setUserInteractionEnabled_(true);
         api.add(api.root(), face); api.add(api.root(), label); api.add(api.root(), exitBtn);
         api.tap(exitBtn, P + "exit");
@@ -53,8 +53,14 @@ ER.start({
     },
     onGesture: function (name) {
         const api = ER.api;
-        if (name === P + "exit") { token++; seq = []; label.setText_("Stopped"); return; }
-        if (showing || name.indexOf(P + "s") !== 0) return;
+        if (name === P + "exit") {
+            token++; seq = [];
+            const best = Number(api.storeGet("er.star.best")) || 0;
+            if (round > best) api.storeSet("er.star.best", round);
+            label.setText_("توقفت · الأفضل " + Math.max(best, round));
+            return;
+        }
+        if (showing || !/^ersm-s\d+$/.test(name)) return;
         const idx = Number(name.slice((P + "s").length));
         flash(api, idx, true);
         api.later(0.2, function () { flash(api, idx, false); });
@@ -62,7 +68,7 @@ ER.start({
         const at = input.length - 1;
         if (input[at] !== seq[at]) {
             api.setSprite(face, "face", 0);
-            label.setText_("Try again");
+            label.setText_("حاول مرة ثانية");
             seq = [];
             round = 1;
             playSeq(api);
@@ -71,7 +77,7 @@ ER.start({
         if (input.length === seq.length) {
             round++;
             api.setSprite(face, "face", 1);
-            label.setText_("Round " + round);
+            label.setText_("الجولة " + round);
             playSeq(api);
         }
     },

@@ -1,32 +1,82 @@
 {
   "id": "er-dock-garden",
-  "name": "Dock Garden",
-  "version": "1.0.1",
+  "name": "حديقة الدوك (Dock Garden)",
+  "version": "1.3.0",
   "author": "ER iOS Tweaks",
-  "description": "Plants grow above the Dock during the session. Tap one for a butterfly.",
-  "section": "Home",
+  "description": "نباتات تنمو فوق الدوك. اضغط وحدة تطلع فراشة.",
+  "section": "الشاشة",
   "prefs": [
     {
       "key": "enabled",
-      "title": "Enable this tweak",
+      "title": "تفعيل هذا التعديل",
       "kind": "switch",
       "default": false
     },
     {
       "key": "resumeAfterInject",
-      "title": "Show again after Inject / respring",
+      "title": "الظهور بعد الحقن",
       "kind": "switch",
       "default": false
     },
     {
       "key": "panic",
-      "title": "Panic — stop now and remove every overlay",
+      "title": "إيقاف فوري وإزالة الطبقة",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "opacity",
+      "title": "شفافية الطبقة",
+      "kind": "slider",
+      "default": 100,
+      "min": 40,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "reduceMotion",
+      "title": "احترام تقليل الحركة",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "preset",
+      "title": "النمط",
+      "kind": "choice",
+      "default": "playful",
+      "options": [
+        "calm",
+        "playful",
+        "tiktok"
+      ]
+    },
+    {
+      "key": "dayNight",
+      "title": "ألوان النهار والليل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "occasions",
+      "title": "ثيمات المناسبات",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "pauseOnLowPower",
+      "title": "إيقاف مؤقت مع توفير الطاقة",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "haptic",
+      "title": "اهتزاز خفيف عند اللمس",
       "kind": "switch",
       "default": false
     },
     {
       "key": "theme",
-      "title": "Season",
+      "title": "الموسم",
       "kind": "choice",
       "default": "plain",
       "options": [
@@ -38,13 +88,13 @@
     },
     {
       "key": "fastGrow",
-      "title": "Fast grow for filming",
+      "title": "نمو سريع للتصوير",
       "kind": "switch",
       "default": false
     },
     {
       "kind": "note",
-      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+      "title": "مطفي لين تشغّله. خمس ضغطات توقفّه. ما يبدأ بعد إعادة التشغيل إلا إذا فعّلت الظهور بعد الحقن."
     }
   ]
 }

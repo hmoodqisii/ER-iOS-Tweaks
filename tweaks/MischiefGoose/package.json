@@ -1,38 +1,88 @@
 {
   "id": "er-mischief-goose",
-  "name": "Mischief Goose",
-  "version": "1.0.1",
+  "name": "الوزة المشاغبة (Mischief Goose)",
+  "version": "1.3.0",
   "author": "ER iOS Tweaks",
-  "description": "You start it. A goose walks, leaves cartoon mud, then a broom cleans up.",
-  "section": "Pranks",
+  "description": "تبدأها أنت. الوزة تمشي وتترك أثر، والضغط يخليها تهرب.",
+  "section": "المقالب",
   "prefs": [
     {
       "key": "enabled",
-      "title": "Enable this tweak",
+      "title": "تفعيل هذا التعديل",
       "kind": "switch",
       "default": false
     },
     {
       "key": "resumeAfterInject",
-      "title": "Show again after Inject / respring",
+      "title": "الظهور بعد الحقن",
       "kind": "switch",
       "default": false
     },
     {
       "key": "panic",
-      "title": "Panic — stop now and remove every overlay",
+      "title": "إيقاف فوري وإزالة الطبقة",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "opacity",
+      "title": "شفافية الطبقة",
+      "kind": "slider",
+      "default": 100,
+      "min": 40,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "reduceMotion",
+      "title": "احترام تقليل الحركة",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "preset",
+      "title": "النمط",
+      "kind": "choice",
+      "default": "playful",
+      "options": [
+        "calm",
+        "playful",
+        "tiktok"
+      ]
+    },
+    {
+      "key": "dayNight",
+      "title": "ألوان النهار والليل",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "occasions",
+      "title": "ثيمات المناسبات",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "pauseOnLowPower",
+      "title": "إيقاف مؤقت مع توفير الطاقة",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "haptic",
+      "title": "اهتزاز خفيف عند اللمس",
       "kind": "switch",
       "default": false
     },
     {
       "key": "startPrank",
-      "title": "Start the goose",
+      "title": "ابدأ الوزة",
       "kind": "switch",
       "default": false
     },
     {
       "kind": "note",
-      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+      "title": "مطفي لين تشغّله. خمس ضغطات توقفّه. ما يبدأ بعد إعادة التشغيل إلا إذا فعّلت الظهور بعد الحقن."
     }
   ]
 }

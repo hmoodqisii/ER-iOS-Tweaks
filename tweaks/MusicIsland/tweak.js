@@ -26,10 +26,15 @@ ER.start({
     },
     onTick: function (api) {
         frame++;
-        const on = api.mediaPlaying();
+        const media = api.mediaState();
+        const on = media === "playing" || media === "paused";
         buddy.setHidden_(!on);
         phones.setHidden_(!on);
-        for (const bar of bars) bar.setHidden_(!on);
+        for (const bar of bars) bar.setHidden_(media !== "playing");
+        if (media === "paused") {
+            buddy.setFrame_([api.island().x - 36, api.island().y + 8, 28, 36]);
+            return;
+        }
         if (!on) return;
         const band = api.island();
         const bob = Math.sin(frame / 2) * (style === 1 ? 2 : 5);

@@ -15,9 +15,9 @@ ER.start({
         const s = api.screen();
         wheel = api.image([s.w / 2 - 70, s.h / 2 - 70, 140, 140], "wheel", false);
         pointer = api.image([s.w / 2 - 8, s.h / 2 - 92, 16, 20], "pointer", false);
-        result = api.label([24, s.h / 2 + 80, s.w - 48, 28], "Tap spin", 16);
-        spinBtn = api.label([s.w / 2 - 70, s.h / 2 + 116, 64, 28], "Spin", 14);
-        closeBtn = api.label([s.w / 2 + 8, s.h / 2 + 116, 64, 28], "Close", 14);
+        result = api.label([24, s.h / 2 + 80, s.w - 48, 28], "اضغط لف", 16);
+        spinBtn = api.label([s.w / 2 - 70, s.h / 2 + 116, 64, 28], "لف", 14);
+        closeBtn = api.label([s.w / 2 + 8, s.h / 2 + 116, 64, 28], "إغلاق", 14);
         spinBtn.setUserInteractionEnabled_(true);
         closeBtn.setUserInteractionEnabled_(true);
         api.add(api.root(), wheel); api.add(api.root(), pointer); api.add(api.root(), result); api.add(api.root(), spinBtn); api.add(api.root(), closeBtn);

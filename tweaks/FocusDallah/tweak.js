@@ -16,8 +16,8 @@ ER.start({
         const band = api.island();
         pot = api.image([band.x - 8, band.y + band.h + 8, 32, 32], "dallah", false);
         cup = api.image([band.x + 28, band.y + band.h + 10, 28, 28], "cup", false);
-        label = api.label([band.x - 20, band.y + band.h + 42, 90, 20], "Focus", 12);
-        btn = api.label([band.x + 74, band.y + band.h + 10, 52, 24], "Start", 12);
+        label = api.label([band.x - 20, band.y + band.h + 42, 90, 20], "تركيز", 12);
+        btn = api.label([band.x + 74, band.y + band.h + 10, 52, 24], "ابدأ", 12);
         btn.setUserInteractionEnabled_(true);
         api.add(api.root(), pot); api.add(api.root(), cup); api.add(api.root(), label); api.add(api.root(), btn);
         api.tap(btn, P + "btn");
@@ -46,7 +46,7 @@ ER.start({
     },
     onTick: function (api) {
         if (!running) {
-            label.setText_(pausedLeft ? "Paused" : "Focus");
+            label.setText_(pausedLeft ? "متوقف" : "تركيز");
             return;
         }
         const left = Math.max(0, ends - Date.now());

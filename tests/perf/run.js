@@ -24,7 +24,11 @@ function load(file) {
   return JSON.parse(fs.readFileSync(file, "utf8")).script;
 }
 function boot(file, prefs) {
-  const bridge = createBridge({ prefs: { resumeAfterInject: true, ...prefs } });
+  const id = JSON.parse(fs.readFileSync(file, "utf8")).id;
+  const bridge = createBridge({
+    prefs: { resumeAfterInject: true, recommended: true, ...prefs },
+    powerSaver: id === "er-power-saver",
+  });
   const context = { console, Date, Math, Number, String, JSON, Array, Object, ...bridge.contextExtras() };
   vm.createContext(context);
   const t0 = process.hrtime.bigint();
@@ -38,6 +42,13 @@ function record(name, ok, detail) {
   results.push({ name, ok, detail });
   console.log((ok ? "PASS" : "FAIL") + " " + name + " — " + detail);
 }
+
+const DEVICES = [
+  { name: "SE", width: 375, height: 667, scale: 2 },
+  { name: "standard", width: 393, height: 852, scale: 3 },
+  { name: "Pro Max", width: 430, height: 932, scale: 3 },
+  { name: "Air", width: 420, height: 912, scale: 3 },
+];
 
 const summary = [];
 for (const entry of REPO.packages) {
@@ -70,13 +81,48 @@ for (const entry of REPO.packages) {
   record(entry.id + " long run", endHeap - startHeap <= BUDGETS.heapGrowthMB,
     `heap ${startHeap.toFixed(2)}→${endHeap.toFixed(2)} MB`);
 
+  const stress = boot(file, { enabled: true, resumeAfterInject: true });
+  const stressHeap = heapMB();
+  stress.bridge.advance(2 * 60 * 60 * 1000);
+  const stressEnd = heapMB();
+  record(entry.id + " 2h stress", stressEnd - stressHeap <= BUDGETS.heapGrowthMB,
+    `heap ${stressHeap.toFixed(2)}→${stressEnd.toFixed(2)} MB`);
+  stress.bridge.setPref("panic", true);
+
   live.bridge.setPref("panic", true);
   const timers = live.bridge.liveTimers().length;
-  const views = live.bridge.attachedOverlay().length;
+  const views = entry.id === "er-power-saver"
+    ? live.bridge.state.views.filter((v) => {
+        const raw = v.__raw || v;
+        return raw.__cls === "SBFTouchPassThroughWindow" || raw.__cls === "UIWindow";
+      }).length
+    : live.bridge.attachedOverlay().length;
   record(entry.id + " panic teardown", timers === BUDGETS.teardownTimers && views === BUDGETS.teardownAttachedViews,
     `timers=${timers} attached=${views}`);
 
+  for (const device of DEVICES) {
+    const sized = createBridge({ width: device.width, height: device.height, scale: device.scale, prefs: { enabled: true, resumeAfterInject: true } });
+    const ctx = { console, Date, Math, Number, String, JSON, Array, Object, ...sized.contextExtras() };
+    vm.createContext(ctx);
+    vm.runInContext(load(file), ctx);
+    sized.advance(200);
+    sized.setPref("panic", true);
+    record(entry.id + " " + device.name, sized.liveTimers().length === 0 && sized.attachedOverlay().length === 0,
+      `timers=${sized.liveTimers().length} views=${sized.attachedOverlay().length}`);
+  }
+
   summary.push({ id: entry.id, bytes, bootMs: idle.bootMs, p95, max, maxCalls, heapGrowth: endHeap - startHeap, timers, views });
+}
+
+{
+  const a = boot(path.join(ROOT, REPO.packages[0].file), { enabled: true, resumeAfterInject: true });
+  const b = boot(path.join(ROOT, REPO.packages[1].file), { enabled: true, resumeAfterInject: true });
+  a.bridge.advance(200);
+  b.bridge.advance(200);
+  a.bridge.setPref("panic", true);
+  b.bridge.advance(200);
+  record("isolation panic", a.bridge.liveTimers().length === 0 && b.bridge.liveTimers().length > 0,
+    `a=${a.bridge.liveTimers().length} b=${b.bridge.liveTimers().length}`);
 }
 
 const outDir = path.join(__dirname, "out");

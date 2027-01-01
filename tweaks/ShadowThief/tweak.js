@@ -7,7 +7,8 @@ ER.start({
     prefix: "erst-",
     interval: 0.08,
     onStart: function (api) {
-        thief = api.image([-40, 240, 36, 42], "thief", false);
+        thief = api.image([-40, 240, 36, 42], "thief", true);
+        api.tap(thief, "erst-thief");
         thief.setHidden_(true);
         api.add(api.root(), thief);
         if (api.prefBool("startPrank")) {
@@ -22,6 +23,15 @@ ER.start({
                 thief.setHidden_(false);
             }
         }
+    },
+    onGesture: function (name) {
+        if (name === "erst-thief" && phase === "steal") phase = "back";
+    },
+    onDoubleTap: function (name) {
+        if (name !== "erst-thief") return;
+        if (copy) { try { copy.removeFromSuperview(); } catch (_) {} copy = null; }
+        if (thief) thief.setHidden_(true);
+        phase = "idle";
     },
     onPrefs: function (api) {
         if (api.prefBool("startPrank") && phase === "idle") {
@@ -47,12 +57,12 @@ ER.start({
         }
         api.setSprite(thief, "thief", frame);
         if (phase === "steal") {
-            x += 8;
+            x += 8 * api.preset().speed;
             thief.setFrame_([x, home[1], 36, 42]);
             if (copy) copy.setFrame_([x + 20, home[1], home[2], home[3]]);
             if (x > api.screen().w - 50) phase = "back";
         } else if (phase === "back") {
-            x -= 8;
+            x -= 8 * api.preset().speed;
             thief.setFrame_([x, home[1], 36, 42]);
             if (copy) copy.setFrame_([Math.max(home[0], x + 20), home[1], home[2], home[3]]);
             if (x <= home[0]) {

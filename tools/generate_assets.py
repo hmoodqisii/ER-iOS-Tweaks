@@ -13,7 +13,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "assets" / "sprites"
 ICON_DIR = ROOT / "assets" / "icons"
-SCALE = 3
+SCALE = 4
 
 # Shared palette letters. Packages pick colours; transparent is ".".
 PAL = {
@@ -93,126 +93,180 @@ def icon_from(grid, path: Path):
 # ---------- drawings ----------
 
 def dallah(frame: int, theme: str = "dallah"):
-    g = blank(16, 16)
-    bob = frame % 2
+    g = blank(24, 24)
+    bob = (0, 1, 0, -1, 0, 1, 0, -1)[frame % 8]
+    pour = frame % 8
     if theme == "rocket":
-        rect(g, 6, 3 + bob, 4, 9, "w")
-        rect(g, 7, 2 + bob, 2, 2, "r")
-        put(g, 5, 10 + bob, "o")
-        put(g, 10, 10 + bob, "o")
-        put(g, 7, 13, "y")
-        put(g, 8, 14, "h")
+        rect(g, 9, 4 + bob, 6, 14, "w")
+        rect(g, 10, 2 + bob, 4, 3, "r")
+        put(g, 8, 16 + bob, "o")
+        put(g, 15, 16 + bob, "o")
+        rect(g, 10, 18, 4, 2, "y")
+        put(g, 11, 21, "h")
+        put(g, 12, 22, "o")
         return g
     if theme == "rose":
-        oval(g, 8, 6 + bob, 4, 3, "p")
-        oval(g, 8, 6 + bob, 2, 2, "r")
-        rect(g, 7, 9, 2, 5, "n")
-        put(g, 5, 11, "l")
-        put(g, 10, 12, "l")
+        oval(g, 12, 8 + bob, 6, 5, "p")
+        oval(g, 12, 8 + bob, 3, 3, "r")
+        put(g, 12, 8 + bob, "y")
+        rect(g, 11, 13, 2, 8, "n")
+        oval(g, 8, 16, 3, 2, "l")
+        oval(g, 16, 18, 3, 2, "l")
         return g
-    # dallah
-    oval(g, 8, 8 + bob, 4, 4, "g")
-    rect(g, 7, 3 + bob, 2, 3, "y")
-    put(g, 8, 2 + bob, "g")
-    rect(g, 11, 6 + bob, 3, 2, "g")
-    put(g, 13, 5 + bob, "y")
-    rect(g, 6, 12, 4, 2, "b")
+    # dallah: belly, neck, lid, spout, handle, base
+    oval(g, 11, 13 + bob, 7, 6, "g")
+    oval(g, 11, 13 + bob, 5, 4, "y")
+    rect(g, 9, 5 + bob, 4, 5, "g")
+    rect(g, 8, 3 + bob, 6, 2, "y")
+    put(g, 11, 2 + bob, "g")
+    rect(g, 16, 9 + bob, 5, 2, "g")
+    put(g, 21, 8 + bob, "y")
+    put(g, 22, 9 + bob + (1 if pour > 4 else 0), "c")
+    rect(g, 4, 10 + bob, 2, 6, "b")
+    put(g, 5, 9 + bob, "b")
+    rect(g, 7, 19, 9, 2, "b")
+    rect(g, 8, 21, 7, 1, "q")
+    if pour in (3, 4, 5):
+        put(g, 22, 12 + bob, "c")
+        put(g, 22, 14 + bob, "c")
     return g
 
 
 def cup(fill: int):
-    g = blank(16, 16)
-    rect(g, 4, 6, 8, 7, "w")
-    rect(g, 5, 12, 6, 1, "t")
-    rect(g, 12, 8, 2, 3, "w")
+    g = blank(20, 20)
+    rect(g, 4, 6, 11, 11, "w")
+    rect(g, 5, 7, 9, 9, "i")
+    rect(g, 15, 9, 3, 5, "w")
+    put(g, 17, 10, "t")
+    rect(g, 5, 16, 9, 1, "t")
     level = max(0, min(5, fill))
     if level:
-        rect(g, 5, 12 - level, 6, level, "c")
+        rect(g, 6, 16 - level, 7, level, "c")
+        put(g, 7, 16 - level, "o")
     return g
 
 
 def steam(frame: int):
-    g = blank(8, 10)
-    y = 7 - (frame % 4)
-    put(g, 3, y, "u")
-    put(g, 4, y - 2, "e")
-    put(g, 2, y - 3, "u")
+    g = blank(12, 16)
+    phase = frame % 8
+    y = 12 - phase
+    put(g, 5, y, "u")
+    put(g, 6, y - 1, "e")
+    put(g, 4, y - 2, "u")
+    put(g, 7, y - 3, "e")
+    put(g, 5, y - 4, "u")
+    put(g, 3, y - 5, "e")
     return g
 
 
 def date_fruit():
-    g = blank(10, 10)
-    oval(g, 5, 5, 3, 4, "b")
-    put(g, 5, 2, "n")
+    g = blank(12, 12)
+    oval(g, 6, 7, 4, 5, "b")
+    oval(g, 6, 7, 2, 3, "m")
+    put(g, 6, 2, "n")
+    put(g, 7, 3, "l")
     return g
 
 
-def eye(look: int, blink: bool, sleepy: bool):
-    g = blank(12, 10)
-    if blink or sleepy:
-        rect(g, 2, 5, 8, 1, "k")
+def eye(look: int, blink: int, sleepy: bool):
+    g = blank(20, 16)
+    if sleepy:
+        rect(g, 3, 8, 14, 2, "k")
+        put(g, 4, 7, "k")
+        put(g, 16, 7, "k")
         return g
-    oval(g, 6, 5, 5, 4, "e")
-    oval(g, 6, 5, 5, 4, "e")
-    px = 6 + look
-    oval(g, px, 5, 2, 2, "d")
-    put(g, px, 5, "z")
+    if blink:
+        lid = 6 + min(2, blink)
+        oval(g, 10, 8, 8, 6, "e")
+        rect(g, 2, lid, 16, 3, "w")
+        rect(g, 3, 8, 14, 1, "k")
+        return g
+    oval(g, 10, 8, 8, 6, "e")
+    oval(g, 10, 8, 8, 6, "w")
+    px = 10 + look
+    oval(g, px, 8, 3, 3, "d")
+    oval(g, px, 8, 2, 2, "s")
+    put(g, px, 8, "z")
+    put(g, px - 1, 7, "e")
+    rect(g, 3, 3, 14, 1, "k")
     return g
 
 
 def tear():
-    g = blank(6, 8)
-    oval(g, 3, 4, 2, 3, "s")
-    put(g, 3, 1, "u")
+    g = blank(8, 12)
+    oval(g, 4, 7, 3, 4, "s")
+    put(g, 4, 2, "u")
+    put(g, 3, 6, "e")
     return g
 
 
 def falcon(frame: int, coat: str, flying: bool):
-    g = blank(16, 16)
+    g = blank(24, 24)
     body = "w" if coat == "shaheen" else "m"
     wing = "u" if coat == "shaheen" else "b"
-    flap = 1 if flying and frame % 2 else 0
-    oval(g, 8, 9, 4, 3, body)
-    oval(g, 11, 7, 2, 2, body)
-    put(g, 13, 7, "y")
-    put(g, 12, 6, "k")
+    shade = "t" if coat == "shaheen" else "q"
+    flap = (0, 1, 2, 1, 0, -1, -2, -1)[frame % 8] if flying else 0
+    oval(g, 11, 13, 6, 4, body)
+    oval(g, 11, 14, 4, 2, shade)
+    oval(g, 17, 10, 3, 3, body)
+    put(g, 20, 10, "y")
+    put(g, 21, 10, "o")
+    put(g, 18, 9, "k")
+    put(g, 16, 8, "k")
     if flying:
-        rect(g, 2, 6 - flap, 5, 2, wing)
-        rect(g, 9, 6 + flap, 5, 2, wing)
+        rect(g, 2, 9 - flap, 8, 3, wing)
+        rect(g, 3, 11 - flap, 6, 1, shade)
+        rect(g, 13, 9 + flap, 8, 3, wing)
+        put(g, 4, 8 - flap, "e")
     else:
-        rect(g, 4, 10, 3, 2, wing)
-        rect(g, 9, 12, 2, 2, "y")
-        put(g, 8, 13, "y")
+        rect(g, 6, 15, 4, 3, wing)
+        rect(g, 13, 18, 2, 3, "y")
+        rect(g, 9, 18, 2, 3, "y")
+        put(g, 8, 21, "o")
+        put(g, 14, 21, "o")
     return g
 
 
 def burqa():
-    g = blank(10, 8)
-    rect(g, 2, 2, 6, 4, "f")
-    put(g, 4, 3, "e")
-    put(g, 6, 3, "e")
+    g = blank(14, 10)
+    rect(g, 2, 2, 10, 6, "f")
+    rect(g, 3, 3, 8, 4, "a")
+    put(g, 5, 4, "e")
+    put(g, 9, 4, "e")
+    put(g, 5, 5, "k")
+    put(g, 9, 5, "k")
     return g
 
 
 def bell():
-    g = blank(8, 8)
-    oval(g, 4, 4, 2, 2, "y")
-    put(g, 4, 6, "g")
+    g = blank(10, 10)
+    oval(g, 5, 5, 3, 3, "y")
+    rect(g, 4, 2, 2, 2, "g")
+    put(g, 5, 8, "g")
+    put(g, 4, 4, "e")
     return g
 
 
 def goose(frame: int, flee: bool):
-    g = blank(16, 16)
-    step = frame % 2
-    oval(g, 8, 9, 5, 3, "w")
-    oval(g, 12, 6, 2, 2, "w")
-    put(g, 14, 6, "o")
-    put(g, 13, 5, "k")
-    rect(g, 6, 12, 2, 2 + step, "o")
-    rect(g, 10, 12, 2, 3 - step, "o")
+    g = blank(24, 24)
+    step = (0, 1, 2, 1, 0, -1, -2, -1)[frame % 8]
+    lean = 2 if flee else 0
+    oval(g, 11 + lean, 13, 7, 4, "w")
+    oval(g, 12 + lean, 14, 5, 2, "t")
+    oval(g, 18 + lean, 8, 3, 3, "w")
+    rect(g, 17 + lean, 10, 2, 4, "w")
+    put(g, 21 + lean, 8, "o")
+    put(g, 22 + lean, 8, "h")
+    put(g, 19 + lean, 7, "k")
+    rect(g, 8, 17, 2, 3 + max(0, step), "o")
+    rect(g, 13, 17, 2, 3 + max(0, -step), "o")
+    put(g, 7, 20 + max(0, step), "h")
+    put(g, 14, 20 + max(0, -step), "h")
     if flee:
-        put(g, 3, 8, "u")
-        put(g, 2, 7, "u")
+        put(g, 4, 11, "u")
+        put(g, 2, 10, "u")
+        put(g, 3, 13, "e")
+        put(g, 6, 9, "u")
     return g
 
 
@@ -241,17 +295,25 @@ def sign():
     return g
 
 
-def ball():
-    g = blank(12, 12)
-    oval(g, 6, 6, 5, 5, "s")
-    put(g, 4, 4, "e")
+def ball(frame: int = 0):
+    g = blank(16, 16)
+    oval(g, 8, 8, 6, 6, "s")
+    oval(g, 8, 8, 4, 4, "d")
+    shine = frame % 4
+    put(g, 5 + shine, 5, "e")
+    put(g, 6 + shine, 6, "u")
+    rect(g, 3, 8, 10, 1, "w")
     return g
 
 
-def basket():
-    g = blank(16, 10)
-    rect(g, 2, 3, 12, 6, "o")
-    rect(g, 3, 4, 10, 4, "b")
+def basket(frame: int = 0):
+    g = blank(20, 12)
+    sway = frame % 2
+    rect(g, 2, 3 + sway, 16, 7, "o")
+    rect(g, 3, 4 + sway, 14, 5, "b")
+    rect(g, 4, 5 + sway, 12, 1, "y")
+    put(g, 2, 2 + sway, "h")
+    put(g, 17, 2 + sway, "h")
     return g
 
 
@@ -708,45 +770,45 @@ PACKAGES = [
 def build_all():
     # Charge Brew
     p = "er-charge-brew"
-    write_frames(p, "dallah", [dallah(i, "dallah") for i in range(4)])
-    write_frames(p, "rocket", [dallah(i, "rocket") for i in range(4)])
-    write_frames(p, "rose", [dallah(i, "rose") for i in range(4)])
+    write_frames(p, "dallah", [dallah(i, "dallah") for i in range(8)])
+    write_frames(p, "rocket", [dallah(i, "rocket") for i in range(8)])
+    write_frames(p, "rose", [dallah(i, "rose") for i in range(8)])
     write_frames(p, "cup", [cup(i) for i in range(6)])
-    write_frames(p, "steam", [steam(i) for i in range(4)])
+    write_frames(p, "steam", [steam(i) for i in range(8)])
     write_frames(p, "date", [date_fruit()])
     icon_from(dallah(0), ICON_DIR / f"{p}.png")
 
     p = "er-island-eyes"
     frames = []
-    for look in (-2, 0, 2):
-        frames.append(eye(look, False, False))
+    for look in (-4, -2, 0, 2, 4):
+        frames.append(eye(look, 0, False))
     write_frames(p, "look", frames)
-    write_frames(p, "blink", [eye(0, True, False)])
-    write_frames(p, "sleep", [eye(0, False, True)])
+    write_frames(p, "blink", [eye(0, 1, False), eye(0, 2, False), eye(0, 1, False)])
+    write_frames(p, "sleep", [eye(0, 0, True), eye(0, 0, True)])
     write_frames(p, "tear", [tear()])
-    icon_from(eye(0, False, False), ICON_DIR / f"{p}.png")
+    icon_from(eye(0, 0, False), ICON_DIR / f"{p}.png")
 
     p = "er-screen-falcon"
-    write_frames(p, "shaheen_idle", [falcon(i, "shaheen", False) for i in range(2)])
-    write_frames(p, "shaheen_fly", [falcon(i, "shaheen", True) for i in range(4)])
-    write_frames(p, "hur_idle", [falcon(i, "hur", False) for i in range(2)])
-    write_frames(p, "hur_fly", [falcon(i, "hur", True) for i in range(4)])
+    write_frames(p, "shaheen_idle", [falcon(i, "shaheen", False) for i in range(4)])
+    write_frames(p, "shaheen_fly", [falcon(i, "shaheen", True) for i in range(8)])
+    write_frames(p, "hur_idle", [falcon(i, "hur", False) for i in range(4)])
+    write_frames(p, "hur_fly", [falcon(i, "hur", True) for i in range(8)])
     write_frames(p, "burqa", [burqa()])
     write_frames(p, "bell", [bell()])
     icon_from(falcon(0, "shaheen", True), ICON_DIR / f"{p}.png")
 
     p = "er-mischief-goose"
-    write_frames(p, "walk", [goose(i, False) for i in range(4)])
-    write_frames(p, "flee", [goose(i, True) for i in range(2)])
+    write_frames(p, "walk", [goose(i, False) for i in range(8)])
+    write_frames(p, "flee", [goose(i, True) for i in range(4)])
     write_frames(p, "print", [footprint()])
     write_frames(p, "broom", [broom(i) for i in range(2)])
     write_frames(p, "sign", [sign()])
     icon_from(goose(0, False), ICON_DIR / f"{p}.png")
 
     p = "er-icon-pinball"
-    write_frames(p, "ball", [ball()])
-    write_frames(p, "basket", [basket()])
-    icon_from(ball(), ICON_DIR / f"{p}.png")
+    write_frames(p, "ball", [ball(i) for i in range(4)])
+    write_frames(p, "basket", [basket(i) for i in range(2)])
+    icon_from(ball(0), ICON_DIR / f"{p}.png")
 
     p = "er-dragon-egg"
     write_frames(p, "egg", [egg(i) for i in range(3)])
@@ -791,6 +853,17 @@ def build_all():
     write_frames(p, "star", [star()])
     write_frames(p, "fire", [fire(i) for i in range(2)])
     write_frames(p, "meteor", [meteor()])
+    write_frames(p, "rain", [bubble()])
+    sand = blank(8, 8)
+    oval(sand, 4, 4, 3, 2, "t")
+    put(sand, 2, 3, "y")
+    write_frames(p, "sand", [sand])
+    palm = blank(16, 20)
+    rect(palm, 7, 8, 2, 11, "b")
+    oval(palm, 8, 6, 6, 3, "n")
+    oval(palm, 5, 8, 3, 2, "l")
+    oval(palm, 11, 8, 3, 2, "l")
+    write_frames(p, "palm", [palm])
     icon_from(sun(), ICON_DIR / f"{p}.png")
 
     p = "er-dock-garden"

@@ -35,7 +35,7 @@ ER.start({
     prefix: P,
     interval: 0.5,
     onStart: function (api) {
-        clearBtn = api.label([api.screen().w / 2 - 40, 70, 80, 26], "Clear", 13);
+        clearBtn = api.label([api.screen().w / 2 - 40, 70, 80, 26], "مسح", 13);
         clearBtn.setUserInteractionEnabled_(true);
         clearBtn.setHidden_(true);
         api.add(api.root(), clearBtn);

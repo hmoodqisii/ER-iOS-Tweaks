@@ -1,37 +1,49 @@
-# ER iOS Tweaks
+# تعديلات ER للآيفون
 
-28 SpringBoard tweaks packaged as a **jinsb source**. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified.
+هذا مصدر **jinsb** فيه 29 حزمة. حزم العرض إصدار 1.3.0، وموفر الطاقة إصدار 1.0.0. الملفات JSON وجافاسكربت. مو مستودع Cydia أو Sileo، وjinsb نفسه ما يتغير.
 
-Target: jinsb on **iOS 27.0–27.2.1**. Nothing in this repo has been run on a real iPhone.
+المعرّفات التقنية تبقى بالإنجليزي: أسماء الحزم مثل `er-charge-brew`، وأسماء الملفات، واسم المصدر، ورابط المصدر. كذا التثبيت القديم يظل يشتغل.
 
-Source URL, after GitHub Pages is serving `main`:
+الأرقام على الشاشة وفي الإعدادات أرقام غربية (0-9) عشان القراءة. النصوص عربية، ومحاذاة النص طبيعية من اليمين.
+
+صور المعاينة في `previews/`. هي رسم للإطارات، مو تصوير من جوال.
+
+الهدف: jinsb على **iOS 27.0–27.2.1**. ما انجرّب شي من هذا المستودع على آيفون حقيقي.
+
+رابط المصدر، بعد ما GitHub Pages يقدّم `main`:
 
 `https://hmoodqisii.github.io/ER-iOS-Tweaks`
 
-## Add the source
+## إضافة المصدر
 
-1. Open jinsb → **Sources**.
-2. Add `https://hmoodqisii.github.io/ER-iOS-Tweaks`.
-3. Install one package. Do not turn on several tweaks that draw on the same Dock, Island, or icons at once.
-4. Tap **Inject**.
-5. Open the tweak settings and turn on **Enable this tweak**.
+1. افتح jinsb ثم **المصادر**.
+2. أضف `https://hmoodqisii.github.io/ER-iOS-Tweaks`.
+3. ثبّت حزمة واحدة. لا تشغّل أكثر من حزمة ترسم على نفس الدوك أو الجزيرة أو الأيقونات.
+4. اضغط **Inject**.
+5. افتح إعدادات الحزمة وشغّل **تفعيل هذا التعديل**.
 
-Until **Enable** is on, the package draws nothing. After a new Inject or respring it stays hidden unless **Show again after Inject / respring** is on.
+لين تشغّل التفعيل، الحزمة ما ترسم شي. بعد Inject جديد أو respring تبقى مخفية إلا إذا شغّلت **الظهور بعد الحقن**.
 
-## Panic and recovery
+كل حزمة عرض فيها الشفافية، وتقليل الحركة، والنمط، وألوان النهار والليل، وثيمات المناسبات، والإيقاف مع توفير الطاقة. تقليل الحركة يتبع إعداد الآيفون إذا انقرأ. توفير الطاقة ينقرأ فقط. ما يتغير أي إعداد في النظام.
 
-1. Turn on **Panic — stop now and remove every overlay**.
-2. Or turn off **Enable this tweak**.
-3. Or switch the tweak off in jinsb, or uninstall it.
-4. Close jinsb or respring.
+خمس ضغطات على زر × توقف الحزمة. زر الطوارئ يشيل الطبقة بعد.
 
-Panic stops timers, stops motion updates, restores battery monitoring if this tweak turned it on, and removes the overlay. Icon Dance also puts icon transforms back when Panic, disable, or the tweak switch runs. If jinsb is killed in the middle of Icon Dance, a respring is the recovery path, because `whenGone` can only send a whole-number message.
+موفر الطاقة يوقف زخرفة الحركة والضباب. ما ينقص معدل التحديث. التفاصيل في [docs/POWER_SAVER.md](docs/POWER_SAVER.md).
 
-## Packages
+## الإيقاف والرجوع
 
-See [docs/PACKAGES.md](docs/PACKAGES.md). Build order starts with Charge Brew, Island Eyes, Screen Falcon, Mischief Goose, and Icon Pinball, then the other 23.
+1. شغّل **الطوارئ**.
+2. أو طفّ **تفعيل هذا التعديل**.
+3. أو طفّ الحزمة من jinsb، أو احذفها.
+4. سكّر jinsb أو سوِّ respring.
 
-## Build and QA
+الطوارئ توقف المؤقتات والحركة، وترجع مراقبة البطارية إذا الحزمة شغّلتها، وتشبل الطبقة.
+
+## الحزم
+
+شوف [docs/PACKAGES.md](docs/PACKAGES.md).
+
+## البناء والفحص
 
 ```
 python3 -m pip install pillow
@@ -42,39 +54,10 @@ node tools/mock_runtime.js
 node --expose-gc tests/perf/run.js
 ```
 
-SHA-256 in `repo.json` is the hash of the exact package bytes on disk. Those package files have no trailing newline, matching jinsb `tools/make_source.py`.
+SHA-256 في `repo.json` هو بصمة بايتات الحزمة كما هي على القرص. ملفات الحزم بدون سطر جديد في الآخر.
 
 ## GitHub Pages
 
-This repo is public and Pages was **off** when the source was built. After merge, the owner should open **Settings → Pages** and set:
+المستودع عام. إذا الصفحة مو شغالة، صاحب المستودع يفتح Settings ثم Pages ويختار الفرع `main` والمجلد `/`.
 
-- Source: **Deploy from a branch**
-- Branch: **main**
-- Folder: **/ (root)**
-
-Or set Source to **GitHub Actions** so `.github/workflows/pages.yml` can publish. Until that switch is on, `https://hmoodqisii.github.io/ER-iOS-Tweaks` will not serve `repo.json`.
-
-## العربية
-
-هذا مصدر **jinsb** فيه 28 تعديل لـ SpringBoard. مو مستودع Cydia أو Sileo.
-
-### إضافة المصدر
-
-1. افتح jinsb ثم **Sources**.
-2. أضف `https://hmoodqisii.github.io/ER-iOS-Tweaks`.
-3. ثبّت حزمة واحدة.
-4. اضغط **Inject**.
-5. شغّل **Enable this tweak**.
-
-التعديل يبقى مطفي لين تشغّله. بعد Inject جديد أو respring ما يرجع يبان إلا إذا شغّلت **Show again after Inject / respring**.
-
-### الإيقاف والطوارئ
-
-1. شغّل **Panic**.
-2. أو طفّ **Enable this tweak**.
-3. أو طفّ التعديل من jinsb، أو احذفه.
-4. سكّر jinsb أو سوِّ respring.
-
-ما فيه جهاز آيفون في هالجولة، فالتجربة على الجهاز لسه ما صارت.
-
-إذا الصفحة مو شغالة، صاحب المستودع يفتح Settings → Pages ويختار Deploy from a branch، الفرع main، والمجلد / root.
+إلى أن يصير هذا، الرابط `https://hmoodqisii.github.io/ER-iOS-Tweaks` ما يقدّم `repo.json`.

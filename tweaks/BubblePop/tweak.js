@@ -13,19 +13,42 @@ function startGame(api) {
     for (const b of bubbles) b.view.setHidden_(false);
 }
 
+function dayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function saveScore(api) {
+    const best = Number(api.storeGet("er.bubble.best")) || 0;
+    if (score > best) api.storeSet("er.bubble.best", score);
+    const today = dayKey();
+    const last = String(api.storeGet("er.bubble.day") || "");
+    let streak = Number(api.storeGet("er.bubble.streak")) || 0;
+    if (last !== today) {
+        const prev = new Date(Date.now() - 86400000);
+        const yday = prev.getFullYear() + "-" + (prev.getMonth() + 1) + "-" + prev.getDate();
+        streak = last === yday ? streak + 1 : 1;
+        api.storeSet("er.bubble.day", today);
+        api.storeSet("er.bubble.streak", streak);
+    }
+    const goal = 8 + (new Date().getDate() % 7);
+    if (scoreLabel) scoreLabel.setText_("النتيجة " + score + " · الأفضل " + Math.max(best, score) + " · هدف اليوم " + goal + " · السلسلة " + streak);
+}
+
 function stopGame() {
     running = false;
     for (const b of bubbles) b.view.setHidden_(true);
+    if (ER.api) saveScore(ER.api);
 }
 
 ER.start({
-    name: "Bubble Pop",
+    name: "فرقعة الفقاعات",
     prefix: P,
     interval: 0.08,
     onStart: function (api) {
         const band = api.island();
-        scoreLabel = api.label([16, band.y + band.h + 70, api.screen().w - 32, 22], "Bubble Pop", 14);
-        exitBtn = api.label([api.screen().w - 80, band.y + band.h + 94, 64, 24], "Exit", 13);
+        scoreLabel = api.label([16, band.y + band.h + 70, api.screen().w - 32, 22], "فرقعة الفقاعات", 14);
+        exitBtn = api.label([api.screen().w - 80, band.y + band.h + 94, 64, 24], "خروج", 13);
         exitBtn.setUserInteractionEnabled_(true);
         api.add(api.root(), scoreLabel); api.add(api.root(), exitBtn);
         api.tap(exitBtn, P + "exit");
@@ -54,7 +77,7 @@ ER.start({
             lastColor = b.color;
             break;
         }
-        scoreLabel.setText_("Score " + score);
+        scoreLabel.setText_("النتيجة " + score);
     },
     onPrefs: function (api) {
         if (api.prefBool("startGame") && !running) startGame(api);
@@ -63,7 +86,12 @@ ER.start({
     onTick: function (api) {
         frame++;
         if (!running) return;
-        if (Date.now() >= ends) { stopGame(); return; }
+        if (Date.now() >= ends) {
+            const goal = 8 + (new Date().getDate() % 7);
+            stopGame();
+            if (scoreLabel && score >= goal) scoreLabel.setText_(scoreLabel.text() + " · التحدي");
+            return;
+        }
         const band = api.island();
         const s = api.screen();
         for (const b of bubbles) {
@@ -78,7 +106,7 @@ ER.start({
                 b.view.setBackgroundColor_(api.color(c[0], c[1], c[2], 0.85));
             }
             if (!b.live) continue;
-            b.y += 3.2;
+            b.y += 3.2 * api.preset().speed;
             b.view.setFrame_([b.x, b.y, 28, 28]);
             if (b.y > s.h - 80) { b.live = false; b.view.setHidden_(true); }
         }

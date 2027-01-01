@@ -22,7 +22,7 @@ ER.start({
         label.setHidden_(false);
         if (phase === "count") {
             const n = 3 - Math.floor(elapsed);
-            label.setText_(n > 0 ? String(n) : "Go");
+            label.setText_(n > 0 ? String(n) : "يلا");
             if (elapsed >= 3) { phase = "name"; mark = Date.now(); }
         } else if (phase === "name") {
             const handle = api.prefStr("handle", "");
@@ -37,7 +37,7 @@ ER.start({
                 bits.push(v);
             }
             if (elapsed >= 2) {
-                for (const b of bits) { try { b.removeFromSuperview(); } catch (_) {} }
+                for (const b of bits) { try { b.setHidden_(true); } catch (_) {} }
                 bits = [];
                 label.setHidden_(true);
                 phase = "idle";
