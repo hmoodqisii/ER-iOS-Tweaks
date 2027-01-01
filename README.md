@@ -1,6 +1,6 @@
 # ER iOS Tweaks
 
-28 SpringBoard tweaks packaged as a **jinsb source**. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified.
+29 SpringBoard tweaks packaged as a **jinsb source**. This is JSON + JavaScript. It is not a Cydia or Sileo repo, and jinsb itself is not modified. The extra package is **ER Power Saver · موفر الطاقة**. See [docs/POWER_SAVER.md](docs/POWER_SAVER.md).
 
 Target: jinsb on **iOS 27.0–27.2.1**. Nothing in this repo has been run on a real iPhone.
 
@@ -36,9 +36,11 @@ See [docs/PACKAGES.md](docs/PACKAGES.md). Build order starts with Charge Brew, I
 ```
 python3 -m pip install pillow
 python3 tools/generate_assets.py
+python3 tools/make_power_saver_preview.py
 python3 tools/build.py
 python3 tools/qa.py
 node tools/mock_runtime.js
+node tests/power_saver/run.js
 node --expose-gc tests/perf/run.js
 ```
 
@@ -56,7 +58,7 @@ Or set Source to **GitHub Actions** so `.github/workflows/pages.yml` can publish
 
 ## العربية
 
-هذا مصدر **jinsb** فيه 28 تعديل لـ SpringBoard. مو مستودع Cydia أو Sileo.
+هذا مصدر **jinsb** فيه 29 تعديل لـ SpringBoard. مو مستودع Cydia أو Sileo. الحزمة الزايدة **موفر الطاقة**.
 
 ### إضافة المصدر
 

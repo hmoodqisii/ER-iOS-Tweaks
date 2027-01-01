@@ -1,6 +1,6 @@
 {
  "name": "ER iOS Tweaks",
- "description": "28 SpringBoard tweaks for jinsb. Each package stays off until you enable it.",
+ "description": "29 SpringBoard tweaks for jinsb. Each package stays off until you enable it.",
  "icon": "icon.png",
  "packages": [
   {
@@ -310,6 +310,17 @@
    "file": "packages/er-pixel-snake-1.0.1.json",
    "sha256": "1d889e398211260f75559040bfcdba7f28ffe53b7d330bda9eb9bf2089e76174",
    "icon": "icons/er-pixel-snake.png"
+  },
+  {
+   "id": "er-power-saver",
+   "name": "ER Power Saver · موفر الطاقة",
+   "version": "1.0.0",
+   "author": "ER iOS Tweaks",
+   "description": "Turns off decorative SpringBoard motion and blur to save power. Frame rate stays as iOS set it. Each effect has its own switch.",
+   "section": "Tools",
+   "file": "packages/er-power-saver-1.0.0.json",
+   "sha256": "cab65270de2623a21ce59a6f5afbf52de3ec603abff89676c0cfbded5f16b265",
+   "icon": "icons/er-power-saver.png"
   }
  ]
 }

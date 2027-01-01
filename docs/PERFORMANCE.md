@@ -4,7 +4,7 @@ Measured on the Linux mock bridge, Node v24.24.0, 2027-01-01. This is not an iPh
 
 Budgets that fail the run: tick p95 ≤ 2.5 ms, tick max ≤ 12 ms, boot ≤ 80 ms, panic leaves 0 timers and 0 attached overlay views, 20 s simulated long run heap growth ≤ 30 MB, package < 2 MB.
 
-Result: **140 / 140 passed**. Worst tick p95 was **0.416 ms** (`er-lantern-lock`). Largest package was **27654 bytes** (`er-charge-brew`).
+Result on this Power Saver run: **145 / 145 passed**. Worst tick p95 among the original 28 stayed in the same budget. `er-power-saver` tick p95 was **0.140 ms**. Package size **20175 bytes**.
 
 | Package | Bytes | Boot ms | Tick p95 ms | Tick max ms | Max bridge calls | Heap growth MB |
 |---|---:|---:|---:|---:|---:|---:|
@@ -36,5 +36,6 @@ Result: **140 / 140 passed**. Worst tick p95 was **0.416 ms** (`er-lantern-lock`
 | er-bubble-pop | 21591 | 1.18 | 0.006 | 0.009 | 2 | 0.01 |
 | er-star-memory | 21841 | 1.17 | 0.065 | 0.065 | 2 | 0.00 |
 | er-pixel-snake | 22682 | 1.23 | 0.006 | 0.007 | 2 | 0.01 |
+| er-power-saver | 20175 | 1.17 | 0.140 | 0.140 | 20 | -0.20 |
 
 Heat, battery drain, and real SpringBoard timing still need a phone.

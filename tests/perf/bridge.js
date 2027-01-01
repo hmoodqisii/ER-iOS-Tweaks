@@ -58,6 +58,12 @@ function createBridge(options = {}) {
       _removed: false,
       _transform: [1, 0, 0, 1, 0, 0],
       _user: true,
+      _motion: [],
+      _parallax: true,
+      _wallAnim: true,
+      _sample: true,
+      _blurGen: true,
+      _glass: true,
       ...extra,
     });
   }
@@ -92,12 +98,24 @@ function createBridge(options = {}) {
     "batteryState", "thermalState", "isPlaying", "startAccelerometerUpdates", "stopAccelerometerUpdates",
     "accelerometerData", "acceleration", "objectForKey:", "setObject:forKey:", "removeObjectForKey:",
     "colorWithRed:green:blue:alpha:", "boldSystemFontOfSize:", "systemFontOfSize:", "bounds",
+    "class", "className", "subviews", "motionEffects", "addMotionEffect:", "removeMotionEffect:",
+    "parallaxEnabled", "setParallaxEnabled:", "_removeParallax", "_addParallax",
+    "wallpaperAnimationEnabled", "setWallpaperAnimationEnabled:",
+    "continuousColorSamplingEnabled", "setContinuousColorSamplingEnabled:",
+    "setGeneratesBlurredImages:", "_stopGeneratingBlurredImages", "_startGeneratingBlurredImages",
+    "sbh_hasGlass", "sbh_removeGlass", "sbh_applyDockGlass",
   ]);
 
   function send(t, sel, a) {
     state.bridgeCalls++;
     const raw = String(sel);
-    const s = raw.includes(":") ? raw : raw.replace(/_/g, ":");
+    // Match jinsb Script.m selector_for: a name with ":" is used as written.
+    // "_" becomes ":" only when the name ends with "_". Own underscores stay
+    // (sbh_removeGlass, _removeParallax).
+    let s = raw;
+    if (!raw.includes(":") && raw.includes("_") && raw.endsWith("_")) {
+      s = raw.replace(/_/g, ":");
+    }
     if (s === "dataWithBase64EncodedString:options:") {
       throw new Error("no method dataWithBase64EncodedString_options:");
     }
@@ -209,6 +227,47 @@ function createBridge(options = {}) {
     if (s.startsWith("colorWithRed:green:blue:alpha")) return makeObj("UIColor");
     if (s.startsWith("boldSystemFontOfSize") || s.startsWith("systemFontOfSize")) return makeObj("UIFont");
     if (s === "bounds") return [0, 0, state.device.width, state.device.height];
+    if (s === "class" || s === "className") return t.__cls;
+    if (s === "subviews") return (t._subs || []).map(wrap);
+    if (s === "motionEffects") return (t._motion || []).slice();
+    if (s === "addMotionEffect:" || s.startsWith("addMotionEffect")) {
+      const effect = rawOf(a[0]);
+      if (effect && !(t._motion || []).includes(effect)) t._motion.push(effect);
+      state.motionAdds = (state.motionAdds || 0) + 1;
+      return;
+    }
+    if (s === "removeMotionEffect:" || s.startsWith("removeMotionEffect")) {
+      const effect = rawOf(a[0]);
+      t._motion = (t._motion || []).filter((item) => item !== effect);
+      state.motionRemoves = (state.motionRemoves || 0) + 1;
+      return;
+    }
+    if (s === "parallaxEnabled") return !!t._parallax;
+    if (s === "setParallaxEnabled:" || s.startsWith("setParallaxEnabled")) {
+      t._parallax = !!a[0];
+      if (!t._parallax) state.parallaxOff = (state.parallaxOff || 0) + 1;
+      return;
+    }
+    if (s === "_removeParallax") { t._parallax = false; return; }
+    if (s === "_addParallax") { t._parallax = true; return; }
+    if (s === "wallpaperAnimationEnabled") return !!t._wallAnim;
+    if (s === "setWallpaperAnimationEnabled:" || s.startsWith("setWallpaperAnimationEnabled")) { t._wallAnim = !!a[0]; return; }
+    if (s === "continuousColorSamplingEnabled") return !!t._sample;
+    if (s === "setContinuousColorSamplingEnabled:" || s.startsWith("setContinuousColorSamplingEnabled")) {
+      t._sample = !!a[0];
+      if (!t._sample) state.samplingOff = (state.samplingOff || 0) + 1;
+      return;
+    }
+    if (s === "setGeneratesBlurredImages:" || s.startsWith("setGeneratesBlurredImages")) {
+      t._blurGen = !!a[0];
+      if (!t._blurGen) state.blurGenOff = (state.blurGenOff || 0) + 1;
+      return;
+    }
+    if (s === "_stopGeneratingBlurredImages") { t._blurGen = false; return; }
+    if (s === "_startGeneratingBlurredImages") { t._blurGen = true; return; }
+    if (s === "sbh_hasGlass") return !!t._glass;
+    if (s === "sbh_removeGlass") { t._glass = false; state.dockCleared = (state.dockCleared || 0) + 1; return; }
+    if (s === "sbh_applyDockGlass") { t._glass = true; return; }
     throw new Error("no method " + s);
   }
 
@@ -229,6 +288,51 @@ function createBridge(options = {}) {
     const cover = makeObj("CSCoverSheetView");
     cover._frame = [0, 0, state.device.width, state.device.height];
     state.views.push(cover);
+    if (options.powerSaver) seedPowerSaver();
+  }
+  function seedPowerSaver() {
+    const wallRaw = makeObj("SBFWallpaperView").__raw;
+    wallRaw._frame = [0, 0, state.device.width, state.device.height];
+    wallRaw._parallax = true;
+    wallRaw._wallAnim = true;
+    wallRaw._sample = true;
+    wallRaw._blurGen = true;
+    wallRaw._motion = [makeObj("UIInterpolatingMotionEffect").__raw];
+    state.views.push(wallRaw);
+    for (const view of state.views) {
+      const raw = view.__raw || view;
+      if (raw.__cls === "SBIconView") {
+        raw._motion = [makeObj("UIInterpolatingMotionEffect").__raw];
+      }
+      if (raw.__cls === "SBFloatingDockPlatterView") {
+        raw._glass = true;
+        const shadow = makeObj("UIImageView").__raw;
+        shadow._superview = raw;
+        raw._subs.push(shadow);
+        state.views.push(shadow);
+      }
+    }
+    const folder = makeObj("SBFolderBackgroundView").__raw;
+    folder._frame = [20, 160, state.device.width - 40, 280];
+    const folderBlur = makeObj("UIVisualEffectView").__raw;
+    folderBlur._superview = folder;
+    folder._subs.push(folderBlur);
+    state.views.push(folder);
+    state.views.push(folderBlur);
+    const iconBlur = makeObj("SBIconBlurryBackgroundView").__raw;
+    iconBlur._frame = [28, 180, 64, 64];
+    state.views.push(iconBlur);
+    const effect = makeObj("SBWallpaperEffectView").__raw;
+    effect._frame = [0, 0, state.device.width, state.device.height];
+    state.views.push(effect);
+    const notes = makeObj("NCNotificationListView").__raw;
+    notes._frame = [0, 80, state.device.width, 400];
+    const noteBlur = makeObj("UIVisualEffectView").__raw;
+    noteBlur._superview = notes;
+    notes._subs.push(noteBlur);
+    state.views.push(notes);
+    state.views.push(noteBlur);
+    state.displayLinkTouched = 0;
   }
   if (options.home !== false) seedHome();
 
@@ -300,7 +404,10 @@ function createBridge(options = {}) {
           return () => { timer.cancelled = true; };
         },
         whenGone: (obj, sel, arg) => { state.gone.push({ obj, sel, arg }); },
-        views: (name) => state.views.filter((v) => v.__cls === name && !v._removed).map(wrap),
+        views: (name) => state.views.filter((v) => {
+          const raw = v.__raw || v;
+          return raw.__cls === name && !raw._removed;
+        }).map((v) => wrap(v.__raw || v)),
         hook: (c, sel, fn) => { state.hooks.push({ c, sel, fn }); return true; },
         cls: (name) => makeObj(name, { __isClass: true }),
       };

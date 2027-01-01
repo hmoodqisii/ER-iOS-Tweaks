@@ -33,6 +33,8 @@ node --expose-gc tests/perf/run.js
 | Perf and teardown budgets | PASS | 140 passed, 0 failed; worst tick p95 0.416 ms |
 | Overlay, charging, Island, Dock, lock, tilt, media | UNTESTED | needs iPhone + jinsb |
 | Live Pages download | blocked | Pages was off; see README |
+| `er-power-saver` QA, strict mock, 4 sizes, isolation | PASS | `tools/qa.py` 819 passed; `tests/power_saver/run.js` 63 passed; mock 236 passed; perf 145 passed |
+| Power Saver battery percent | UNTESTED | mock counts avoided work only; see `docs/POWER_SAVER.md` |
 
 ## On-device checklist
 

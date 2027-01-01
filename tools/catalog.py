@@ -359,4 +359,14 @@ PACKAGES = [
             {"key": "saveBest", "title": "Save best score on this phone", "kind": "switch", "default": False},
         ),
     },
+    {
+        "folder": "PowerSaver",
+        "id": "er-power-saver",
+        "name": "ER Power Saver · موفر الطاقة",
+        "section": "Tools",
+        "description": "Turns off decorative SpringBoard motion and blur to save power. Frame rate stays as iOS set it. Each effect has its own switch.",
+        "frames": {},
+        "embedRuntime": False,
+        "prefs": None,
+    },
 ]

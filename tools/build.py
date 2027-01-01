@@ -70,7 +70,8 @@ def main():
     sums = []
     for pkg in PACKAGES:
         meta = json.loads((ROOT / "tweaks" / pkg["folder"] / "package.json").read_text(encoding="utf-8"))
-        script = embed(pkg, (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8"))
+        raw_script = (ROOT / "tweaks" / pkg["folder"] / "tweak.js").read_text(encoding="utf-8")
+        script = raw_script if pkg.get("embedRuntime") is False else embed(pkg, raw_script)
         body = {k: meta[k] for k in INDEX if k in meta}
         body["prefs"] = meta.get("prefs", [])
         body["script"] = script

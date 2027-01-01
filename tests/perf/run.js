@@ -24,7 +24,11 @@ function load(file) {
   return JSON.parse(fs.readFileSync(file, "utf8")).script;
 }
 function boot(file, prefs) {
-  const bridge = createBridge({ prefs: { resumeAfterInject: true, ...prefs } });
+  const id = JSON.parse(fs.readFileSync(file, "utf8")).id;
+  const bridge = createBridge({
+    prefs: { resumeAfterInject: true, recommended: true, ...prefs },
+    powerSaver: id === "er-power-saver",
+  });
   const context = { console, Date, Math, Number, String, JSON, Array, Object, ...bridge.contextExtras() };
   vm.createContext(context);
   const t0 = process.hrtime.bigint();
@@ -72,7 +76,12 @@ for (const entry of REPO.packages) {
 
   live.bridge.setPref("panic", true);
   const timers = live.bridge.liveTimers().length;
-  const views = live.bridge.attachedOverlay().length;
+  const views = entry.id === "er-power-saver"
+    ? live.bridge.state.views.filter((v) => {
+        const raw = v.__raw || v;
+        return raw.__cls === "SBFTouchPassThroughWindow" || raw.__cls === "UIWindow";
+      }).length
+    : live.bridge.attachedOverlay().length;
   record(entry.id + " panic teardown", timers === BUDGETS.teardownTimers && views === BUDGETS.teardownAttachedViews,
     `timers=${timers} attached=${views}`);
 

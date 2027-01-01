@@ -1,6 +1,6 @@
 # Packages
 
-All 28 research ideas shipped as separate jinsb packages, version `1.0.1`. 1.0.1 changes the shared image loader; see `docs/AUDIT.md`. None were skipped. Closest-safe notes are listed where the original idea asked for something the API cannot do cleanly.
+All 28 research ideas shipped as separate jinsb packages, version `1.0.1`. Package 29 is ER Power Saver `1.0.0`. 1.0.1 changes the shared image loader; see `docs/AUDIT.md`. None were skipped. Closest-safe notes are listed where the original idea asked for something the API cannot do cleanly.
 
 Shared rules: Enable, resume after Inject, and Panic default off. No network. Overlays use a pass-through window. Device behaviour is untested.
 
@@ -34,6 +34,7 @@ Shared rules: Enable, resume after Inject, and Panic default off. No network. Ov
 | 26 | `er-bubble-pop` | Bubble Pop | done | Reuses 8 bubble views. 20 second round. |
 | 27 | `er-star-memory` | Star Memory | done | `after` callbacks carry a generation token so a stopped round ignores old flashes. |
 | 28 | `er-pixel-snake` | Pixel Snake | done | Board and buttons stay inside the panel. Best score save is optional. |
+| 29 | `er-power-saver` | ER Power Saver · موفر الطاقة | done | Turns off decorative parallax, blur generation, Dock glass, and folder blur. Does not change refresh rate. See `docs/POWER_SAVER.md`. |
 
 ## Feasibility
 

@@ -1,0 +1,114 @@
+{
+  "id": "er-power-saver",
+  "name": "ER Power Saver · موفر الطاقة",
+  "version": "1.0.0",
+  "author": "ER iOS Tweaks",
+  "description": "Turns off decorative SpringBoard motion and blur to save power. Frame rate stays as iOS set it. Each effect has its own switch.",
+  "section": "Tools",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak · شغّل التعديل",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Apply again after Inject / respring · طبّق بعد Inject أو respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — restore every effect now · طوارئ — رجّع كل شي الحين",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "recommended",
+      "title": "Recommended preset · الإعداد المقترح",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "Recommended turns on the safe set below. Extra switches stay off until you turn them on. Nothing here lowers refresh rate or changes Reduce Motion, Reduce Transparency, or Low Power Mode."
+    },
+    {
+      "key": "wallpaperParallax",
+      "title": "Stop wallpaper parallax · أوقف حركة الخلفية",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "iconParallax",
+      "title": "Stop icon tilt motion · أوقف ميل الأيقونات",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "wallpaperBlur",
+      "title": "Stop wallpaper blur generation · أوقف توليد ضباب الخلفية",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "colorSampling",
+      "title": "Stop continuous wallpaper colour sampling · أوقف قراءة ألوان الخلفية المستمرة",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "dockGlass",
+      "title": "Remove Dock glass / blur · أزل زجاج الدوك",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "folderBlur",
+      "title": "Hide folder blur · أخفِ ضباب المجلد",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "iconBlur",
+      "title": "Hide icon blurry backgrounds · أخفِ ضباب خلفيات الأيقونات",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "wallpaperAnim",
+      "title": "Freeze live wallpaper animation · جمّد حركة الخلفية الحية",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "dockShadow",
+      "title": "Hide Dock shadow · أخفِ ظل الدوك",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "ccBlur",
+      "title": "Hide wallpaper effect blur views · أخفِ ضباب تأثير الخلفية",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "switcherBlur",
+      "title": "Hide app switcher blur · أخفِ ضباب مبدل التطبيقات",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "notificationBlur",
+      "title": "Hide notification list blur host · أخفِ ضباب قائمة الإشعارات",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Apply again is on. Panic restores every saved flag. Display refresh is never changed. Battery savings need a phone test."
+    }
+  ]
+}
