@@ -223,6 +223,7 @@ for (const entry of repo.packages) {
   const moved = (follow.state.layers || []).find((layer) => layer._pathRect && layer._lineWidth);
   const grown = moved && moved._pathRect && moved._pathRect[2] > 300 && moved._pathRect[3] > 140;
   check(!!grown, "island ring path follows the island when it expands");
+  check(follow.state.logs.some((line) => line.indexOf("جزيرةإطار=") !== -1 && line.indexOf("مسار=") !== -1), "island ring log includes the island frame and the path");
 }
 
 const failed = results.filter((r) => !r.ok);

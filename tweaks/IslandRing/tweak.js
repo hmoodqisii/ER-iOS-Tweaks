@@ -31,6 +31,11 @@ let lastIslandKey = "";
 let hostH = HOST_H;
 let islandHooks = false;
 let followBusy = false;
+let holder = null;
+let lastState = "";
+let lastRawFrame = "";
+let lastIslandRect = null;
+let lastPathRect = null;
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -365,6 +370,14 @@ function inCall() {
     } catch (e) { logOnce("call-center", "TUCallCenter " + String(e)); }
     return false;
 }
+function stateKey() {
+    if (!boolPref("stateColors")) return "لون";
+    if (inCall()) return "مكالمة";
+    if (lowPower() && boolPref("lowPowerColor")) return "توفير";
+    if (charging()) return "شحن";
+    if (musicOn()) return "موسيقى";
+    return "لون";
+}
 function activePalette() {
     if (boolPref("stateColors")) {
         if (inCall()) return palette("مكالمة");
@@ -408,6 +421,7 @@ function removeRing() {
     dropLayer(shape);
     dropLayer(glow);
     dropLayer(gradient);
+    dropLayer(holder);
     dropLayer(highlight);
     dropLayer(track);
     for (let i = 0; i < fadeLayers.length; i++) dropLayer(fadeLayers[i]);
@@ -415,6 +429,7 @@ function removeRing() {
     shape = null;
     glow = null;
     gradient = null;
+    holder = null;
     highlight = null;
     track = null;
     if (percentLabel) {
@@ -432,6 +447,10 @@ function removeRing() {
     lastLevel = -1;
     lowPulseOn = false;
     lastIslandKey = "";
+    lastRawFrame = "";
+    lastIslandRect = null;
+    lastPathRect = null;
+    lastState = "";
     hostH = HOST_H;
     releaseBattery();
 }
@@ -503,7 +522,9 @@ function reportVisible(reason) {
     try { if (hostView) frame = JSON.stringify(hostView.frame()); } catch (e) {}
     try { if (hostView) layers = (hostView.layer().sublayers() || []).length; } catch (e) { layers = shape ? 1 : 0; }
     const visible = !!(shape && passWindow && !hidden && !reason);
-    const line = "تفعيل=" + (userOn() ? "نعم" : "لا") + " جزيرة=" + (islandFrom || "ما انبحث") + " نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : " سبب=ظاهرة");
+    const islandText = lastIslandRect ? JSON.stringify(lastIslandRect) : "لا";
+    const pathText = lastPathRect ? JSON.stringify(lastPathRect) : "لا";
+    const line = "تفعيل=" + (userOn() ? "نعم" : "لا") + " جزيرة=" + (islandFrom || "ما انبحث") + " جزيرةإطار=" + islandText + " مسار=" + pathText + " نافذة=" + win + " مستوى=" + level + " إطار=" + frame + " طبقات=" + layers + " ظاهرة=" + (visible ? "نعم" : "لا") + (reason ? " سبب=" + reason : " سبب=ظاهرة");
     if (line === lastReport) return;
     lastReport = line;
     log("[" + NAME + "] " + line);
@@ -624,6 +645,10 @@ function buildRing() {
     const hostFrame = [0, 0, screen().w, hostH];
     const duration = orbitDuration();
     lastIslandKey = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+    lastIslandRect = rect;
+    lastPathRect = frame;
+    lastState = stateKey();
+    try { if (islandView) lastRawFrame = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(","); } catch (e) { lastRawFrame = ""; }
 
     glow = makeStroke(path, thick, pal.glow);
     glow.setStrokeColor_(pal.glow.CGColor());
@@ -647,14 +672,20 @@ function buildRing() {
     }
 
     try {
+        // القناع على طبقة ثابتة. التدرج يدور داخلها، والمسار ما يدور معه.
+        holder = cls("CALayer").alloc().init();
+        paintLayer(holder);
+        holder.setFrame_(hostFrame);
         gradient = makeGradient(hostFrame, pal, rect);
-        gradient.setMask_(shape);
-        hostView.layer().addSublayer_(gradient);
+        holder.addSublayer_(gradient);
+        holder.setMask_(shape);
+        hostView.layer().addSublayer_(holder);
     } catch (e) {
         logOnce("gradient", String(e));
         shape.setStrokeColor_(pal.core.CGColor());
         hostView.layer().addSublayer_(shape);
         gradient = null;
+        holder = null;
     }
 
     highlight = makeStroke(path, Math.max(0.8, thick * 0.38), pal.highlight);
@@ -719,6 +750,12 @@ function buildRing() {
 }
 function followIsland() {
     if (followBusy || !shape || !hostView) return;
+    if (islandView && lastRawFrame) {
+        try {
+            const raw = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+            if (raw === lastRawFrame) return;
+        } catch (e) {}
+    }
     followBusy = true;
     try {
         const rect = islandRect();
@@ -730,9 +767,10 @@ function followIsland() {
         const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
         const cg = path.CGPath();
         const layers = [shape, glow, highlight, track].concat(fadeLayers);
+        const hostFrame = [0, 0, screen().w, hostH];
         for (let i = 0; i < layers.length; i++) {
             if (!layers[i]) continue;
-            try { layers[i].setFrame_([0, 0, screen().w, hostH]); } catch (e) {}
+            try { layers[i].setFrame_(hostFrame); } catch (e) {}
             try {
                 const anim = cls("CABasicAnimation").animationWithKeyPath_("path");
                 anim.setDuration_(0.28);
@@ -741,7 +779,35 @@ function followIsland() {
             } catch (e) {}
             try { layers[i].setPath_(cg); } catch (e) {}
         }
+        try { if (glow) glow.setShadowPath_(cg); } catch (e) {}
+        try { if (holder) holder.setFrame_(hostFrame); } catch (e) {}
+        try { if (gradient) gradient.setFrame_(hostFrame); } catch (e) {}
+        const style = strPref("style", "ثعبان");
+        const peri = stadiumLength(frame);
+        const snake = Math.max(12, Math.min(peri * 0.42, numPref("snake", 36)));
+        if (style === "ثعبان") {
+            try { shape.setLineDashPattern_([snake, Math.max(24, peri - snake)]); } catch (e) {}
+            try { highlight.setLineDashPattern_([snake * 0.62, Math.max(24, peri - snake * 0.62)]); } catch (e) {}
+            try { glow.setLineDashPattern_([snake, Math.max(24, peri - snake)]); } catch (e) {}
+        }
+        const cx = rect[0] + rect[2] / 2;
+        const cy = rect[1] + rect[3] / 2;
+        if (style === "نبض") {
+            try { shape.setAnchorPoint_([cx / screen().w, cy / hostH]); shape.setPosition_([cx, cy]); } catch (e) {}
+            try { highlight.setAnchorPoint_([cx / screen().w, cy / hostH]); highlight.setPosition_([cx, cy]); } catch (e) {}
+            try { glow.setAnchorPoint_([cx / screen().w, cy / hostH]); glow.setPosition_([cx, cy]); } catch (e) {}
+        }
+        if (gradient) {
+            try { gradient.setAnchorPoint_([cx / screen().w, cy / hostH]); } catch (e) {}
+            try { gradient.setPosition_([cx, cy]); } catch (e) {}
+        }
+        if (percentLabel) {
+            try { percentLabel.setFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]); } catch (e) {}
+        }
         lastIslandKey = key;
+        lastIslandRect = rect;
+        lastPathRect = frame;
+        try { if (islandView) lastRawFrame = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(","); } catch (e) {}
         logOnce("follow", "الحلقة تبعت إطار الجزيرة");
     } catch (e) { logOnce("follow-miss", "متابعة الجزيرة " + String(e)); }
     followBusy = false;
@@ -794,6 +860,7 @@ function armPoll() {
         // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
         if (want && (!shape || lost)) sync();
         if (!want && shape) removeRing();
+        if (want && shape && stateKey() !== lastState) { sync(); return; }
         if (want && shape) followIsland();
         const levelNow = batteryLevel();
         const chargingNow = charging();

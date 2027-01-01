@@ -17,12 +17,12 @@
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.1.0",
+   "version": "1.1.1",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.1.0.json",
-   "sha256": "f8b941cf7dedb2246197b2fd1dbb48c76b1f56f43d1c08c528cac670ca058b04",
+   "file": "packages/er-island-ring-1.1.1.json",
+   "sha256": "d642da66fbf7fb0f8bd63b66b2c88dd8fdabaa27ca64ed1d5f94c10ac22e1553",
    "icon": "icons/er-island-ring.png"
   },
   {
