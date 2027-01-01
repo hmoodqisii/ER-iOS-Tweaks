@@ -1,0 +1,43 @@
+{
+  "id": "er-desert-scene",
+  "name": "Desert Live Scene",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "A drawn desert overlay that follows the clock. It does not replace the wallpaper file.",
+  "section": "Home",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "where",
+      "title": "Show on",
+      "kind": "choice",
+      "default": "home",
+      "options": [
+        "home",
+        "lock",
+        "both"
+      ]
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

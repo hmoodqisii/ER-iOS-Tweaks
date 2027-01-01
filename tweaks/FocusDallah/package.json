@@ -1,0 +1,49 @@
+{
+  "id": "er-focus-dallah",
+  "name": "Focus Dallah",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "A focus timer drawn as a dallah and a filling cup. It does not block apps.",
+  "section": "Tools",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "minutes",
+      "title": "Minutes",
+      "kind": "choice",
+      "default": "25",
+      "options": [
+        "15",
+        "25",
+        "1"
+      ]
+    },
+    {
+      "key": "startTimer",
+      "title": "Start timer",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

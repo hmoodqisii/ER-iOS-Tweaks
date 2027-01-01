@@ -1,0 +1,59 @@
+{
+  "id": "er-pocket-weather",
+  "name": "Pocket Weather",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "Snow, rain, petals, or cartoon paper drift across the screen. Touches pass through.",
+  "section": "Home",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "kind",
+      "title": "Weather",
+      "kind": "choice",
+      "default": "snow",
+      "options": [
+        "rain",
+        "snow",
+        "petal",
+        "leaf"
+      ]
+    },
+    {
+      "key": "seconds",
+      "title": "Seconds (0 = light continuous)",
+      "kind": "slider",
+      "default": 15,
+      "min": 0,
+      "max": 60,
+      "step": 5
+    },
+    {
+      "key": "tilt",
+      "title": "Drift with tilt",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

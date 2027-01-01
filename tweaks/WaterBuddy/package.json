@@ -1,0 +1,62 @@
+{
+  "id": "er-water-buddy",
+  "name": "Water Buddy",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "A water drop reminds you to drink. The count stays on the phone.",
+  "section": "Tools",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "everyMin",
+      "title": "Remind every (minutes)",
+      "kind": "slider",
+      "default": 45,
+      "min": 15,
+      "max": 120,
+      "step": 5
+    },
+    {
+      "key": "goal",
+      "title": "Daily cups",
+      "kind": "slider",
+      "default": 8,
+      "min": 4,
+      "max": 12,
+      "step": 1
+    },
+    {
+      "key": "saveCount",
+      "title": "Save today's count on this phone",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "clearCount",
+      "title": "Clear saved count",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

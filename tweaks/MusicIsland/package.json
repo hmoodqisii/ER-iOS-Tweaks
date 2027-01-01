@@ -1,0 +1,43 @@
+{
+  "id": "er-music-island",
+  "name": "Music Island Buddy",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "A buddy dances beside the Island while media is playing. Bars are decoration, not audio analysis.",
+  "section": "Island",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "style",
+      "title": "Dance",
+      "kind": "choice",
+      "default": "bounce",
+      "options": [
+        "bounce",
+        "sway",
+        "spin"
+      ]
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

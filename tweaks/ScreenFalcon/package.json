@@ -1,0 +1,57 @@
+{
+  "id": "er-screen-falcon",
+  "name": "Screen Falcon",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "A small falcon stands on the Dock and flies between icons.",
+  "section": "Pets",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "coat",
+      "title": "Falcon",
+      "kind": "choice",
+      "default": "shaheen",
+      "options": [
+        "shaheen",
+        "hur"
+      ]
+    },
+    {
+      "key": "bells",
+      "title": "Decorative bells",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "size",
+      "title": "Size",
+      "kind": "slider",
+      "default": 48,
+      "min": 32,
+      "max": 72,
+      "step": 4
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "id": "er-island-portal",
+  "name": "Island Portal",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "Tap the mark under the Island to open a short cartoon portal.",
+  "section": "Island",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "theme",
+      "title": "Theme",
+      "kind": "choice",
+      "default": "space",
+      "options": [
+        "space",
+        "bubbles",
+        "butterflies",
+        "gold"
+      ]
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

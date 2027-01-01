@@ -1,0 +1,47 @@
+{
+  "id": "er-island-eyes",
+  "name": "Island Eyes",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "Cartoon eyes under the Dynamic Island. They blink, look around, and react to a tap.",
+  "section": "Island",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "offsetY",
+      "title": "Vertical offset",
+      "kind": "slider",
+      "default": 0,
+      "min": -20,
+      "max": 40,
+      "step": 1
+    },
+    {
+      "key": "nightSleep",
+      "title": "Sleepy at night",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

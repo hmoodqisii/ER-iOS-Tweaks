@@ -1,0 +1,49 @@
+{
+  "id": "er-icon-dance",
+  "name": "Icon Dance",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "Visible icons bounce for five seconds, then their transforms are restored.",
+  "section": "Pranks",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "pattern",
+      "title": "Pattern",
+      "kind": "choice",
+      "default": "wave",
+      "options": [
+        "wave",
+        "hop",
+        "jelly"
+      ]
+    },
+    {
+      "key": "startDance",
+      "title": "Start the dance",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

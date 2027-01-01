@@ -1,0 +1,11 @@
+{
+  "tickP95Ms": 2.5,
+  "tickMaxMs": 12,
+  "bootMs": 80,
+  "teardownTimers": 0,
+  "teardownAttachedViews": 0,
+  "longRunMs": 20000,
+  "heapGrowthMB": 30,
+  "maxBridgeCallsPerTick": 120,
+  "packageBytes": 2097152
+}

@@ -1,0 +1,50 @@
+{
+  "id": "er-dock-garden",
+  "name": "Dock Garden",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "Plants grow above the Dock during the session. Tap one for a butterfly.",
+  "section": "Home",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "theme",
+      "title": "Season",
+      "kind": "choice",
+      "default": "plain",
+      "options": [
+        "plain",
+        "spring",
+        "ramadan",
+        "national"
+      ]
+    },
+    {
+      "key": "fastGrow",
+      "title": "Fast grow for filming",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

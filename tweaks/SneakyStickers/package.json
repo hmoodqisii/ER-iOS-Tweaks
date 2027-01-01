@@ -1,0 +1,55 @@
+{
+  "id": "er-sneaky-stickers",
+  "name": "Sneaky Stickers",
+  "version": "1.0.1",
+  "author": "ER iOS Tweaks",
+  "description": "Joke stickers on the screen edges. They are not system alerts.",
+  "section": "Pranks",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "Enable this tweak",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "resumeAfterInject",
+      "title": "Show again after Inject / respring",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "panic",
+      "title": "Panic — stop now and remove every overlay",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "pack",
+      "title": "Pack",
+      "kind": "choice",
+      "default": "gulf",
+      "options": [
+        "eyes",
+        "gulf",
+        "monsters"
+      ]
+    },
+    {
+      "key": "phrase",
+      "title": "Gulf phrase",
+      "kind": "text",
+      "default": "قهوتي أول"
+    },
+    {
+      "key": "startStickers",
+      "title": "Drop stickers",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "kind": "note",
+      "title": "Off until you enable it. After Inject it waits unless Show again is on. Panic removes the overlay. Nothing is sent off the phone."
+    }
+  ]
+}

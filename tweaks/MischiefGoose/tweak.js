@@ -1,0 +1,90 @@
+const SPRITES = {};
+const P = "ermg-";
+let goose = null, sign = null, broom = null, label = null;
+let prints = [];
+let phase = "idle", x = -40, frame = 0, started = 0, fleeing = false;
+
+function clearPrints() {
+    for (const p of prints) { try { p.removeFromSuperview(); } catch (_) {} }
+    prints = [];
+}
+
+function startPrank(api) {
+    phase = "walk";
+    x = -40;
+    fleeing = false;
+    started = Date.now();
+    clearPrints();
+    if (goose) goose.setHidden_(false);
+    if (sign) sign.setHidden_(false);
+    if (label) label.setHidden_(false);
+    if (broom) broom.setHidden_(true);
+    api.log("goose start");
+}
+
+ER.start({
+    name: "Mischief Goose",
+    prefix: P,
+    interval: 0.08,
+    onStart: function (api) {
+        const root = api.root();
+        const s = api.screen();
+        goose = api.image([0, s.h * 0.55, 56, 56], "walk", true);
+        sign = api.image([0, s.h * 0.55 - 18, 64, 28], "sign", false);
+        label = api.label([0, s.h * 0.55 - 16, 64, 22], "وين القهوة؟", 11);
+        broom = api.image([0, s.h * 0.55, 56, 40], "broom", false);
+        goose.setHidden_(true); sign.setHidden_(true); label.setHidden_(true); broom.setHidden_(true);
+        api.add(root, goose); api.add(root, sign); api.add(root, label); api.add(root, broom);
+        api.tap(goose, P + "goose");
+        if (api.prefBool("startPrank")) startPrank(api);
+    },
+    onGesture: function (name) {
+        if (name === P + "goose" && phase === "walk") fleeing = true;
+    },
+    onPrefs: function (api) {
+        if (api.prefBool("startPrank") && phase === "idle") startPrank(api);
+    },
+    onTick: function (api) {
+        frame++;
+        if (phase === "idle") return;
+        const s = api.screen();
+        const y = s.h * 0.55;
+        if (phase === "walk") {
+            x += fleeing ? 14 : 5;
+            api.setSprite(goose, fleeing ? "flee" : "walk", frame);
+            goose.setFrame_([x, y, 56, 56]);
+            sign.setFrame_([x, y - 20, 64, 28]);
+            label.setFrame_([x, y - 18, 64, 22]);
+            if (!fleeing && prints.length < 20 && frame % 6 === 0) {
+                const p = api.image([x + 8, y + 44, 16, 16], "print", false);
+                api.add(api.root(), p);
+                prints.push(p);
+            }
+            if (x > s.w + 20 || Date.now() - started > 10000) {
+                phase = "clean";
+                goose.setHidden_(true); sign.setHidden_(true); label.setHidden_(true);
+                broom.setHidden_(false);
+                x = -40;
+            }
+        } else if (phase === "clean") {
+            x += 10;
+            api.setSprite(broom, "broom", frame);
+            broom.setFrame_([x, y + 10, 56, 40]);
+            prints = prints.filter(function (p) {
+                const f = api.frame(p);
+                if (f[0] < x + 20) { try { p.removeFromSuperview(); } catch (_) {} return false; }
+                return true;
+            });
+            if (x > s.w + 20) {
+                clearPrints();
+                broom.setHidden_(true);
+                phase = "idle";
+            }
+        }
+    },
+    onStop: function () {
+        clearPrints();
+        goose = sign = broom = label = null;
+        phase = "idle";
+    }
+});
