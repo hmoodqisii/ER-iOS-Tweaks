@@ -11,6 +11,8 @@ let switchOn = true;
 let logged = false;
 let turn = null;
 let refreshMiss = false;
+let viewsMiss = false;
+let alwaysMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -29,14 +31,22 @@ function listOf(value) {
 }
 function buttons() {
     try { return listOf(views(BUTTONS)); } catch (e) {
-        log("[" + NAME + "] views " + String(e));
+        if (!viewsMiss) {
+            viewsMiss = true;
+            log("[" + NAME + "] views " + String(e));
+        }
         return [];
     }
 }
 function apply() {
     const hide = live();
     if (turn) {
-        try { turn(hide); } catch (e) { log("[" + NAME + "] always " + String(e)); }
+        try { turn(hide); } catch (e) {
+            if (!alwaysMiss) {
+                alwaysMiss = true;
+                log("[" + NAME + "] always " + String(e));
+            }
+        }
     }
     const list = buttons();
     let n = 0;

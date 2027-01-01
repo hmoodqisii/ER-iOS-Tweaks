@@ -10,6 +10,7 @@ let stopPoll = null;
 let switchOn = true;
 let logged = false;
 let alphaMiss = false;
+let viewsMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -35,7 +36,10 @@ function listOf(value) {
 }
 function clocks() {
     try { return listOf(views(CLOCK)); } catch (e) {
-        log("[" + NAME + "] views " + String(e));
+        if (!viewsMiss) {
+            viewsMiss = true;
+            log("[" + NAME + "] views " + String(e));
+        }
         return [];
     }
 }

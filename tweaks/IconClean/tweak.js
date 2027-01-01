@@ -11,6 +11,7 @@ let switchOn = true;
 let applying = false;
 let logged = false;
 let badgeMiss = false;
+let viewsMiss = false;
 const savedBadges = [];
 
 function boolPref(key) {
@@ -38,7 +39,10 @@ function listOf(value) {
 }
 function icons() {
     try { return listOf(views("SBIconView")); } catch (e) {
-        log("[" + NAME + "] views SBIconView " + String(e));
+        if (!viewsMiss) {
+            viewsMiss = true;
+            log("[" + NAME + "] views SBIconView " + String(e));
+        }
         return [];
     }
 }

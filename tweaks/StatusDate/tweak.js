@@ -9,6 +9,7 @@ let switchOn = true;
 let logged = false;
 let painting = false;
 let lastStamp = "";
+let viewsMiss = false;
 const saved = [];
 
 function boolPref(key) {
@@ -45,7 +46,10 @@ function paint(view, original) {
 }
 function clocks() {
     try { return views("STUIStatusBarStringView") || []; } catch (e) {
-        log("[" + NAME + "] views " + String(e));
+        if (!viewsMiss) {
+            viewsMiss = true;
+            log("[" + NAME + "] views " + String(e));
+        }
         return [];
     }
 }

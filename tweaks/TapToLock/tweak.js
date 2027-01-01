@@ -16,6 +16,7 @@ let target = null;
 let tap = null;
 let managerMiss = false;
 let rootMiss = false;
+let addMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -66,7 +67,12 @@ function install() {
         tap.setDelaysTouchesEnded_(false);
         whenGone(tap, "setEnabled:", 0);
     }
-    try { view.addGestureRecognizer_(tap); } catch (e) { log("[" + NAME + "] إضافة النقر " + String(e)); }
+    try { view.addGestureRecognizer_(tap); } catch (e) {
+        if (!addMiss) {
+            addMiss = true;
+            log("[" + NAME + "] إضافة النقر " + String(e));
+        }
+    }
     try { tap.setEnabled_(live()); } catch (e) {}
     if (!logged) {
         logged = true;

@@ -1,0 +1,45 @@
+{
+ "id": "er-hide-lock-clock",
+ "name": "إخفاء ساعة القفل",
+ "version": "1.0.2",
+ "author": "ER iOS Tweaks",
+ "description": "يخفي الوقت أو التاريخ في شاشة القفل. ساعة شريط الحالة ما تتغير.",
+ "section": "شاشة القفل",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "أخفِ ساعة شاشة القفل",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع الساعة",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideTime",
+   "title": "أخفِ الوقت",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "hideDate",
+   "title": "أخفِ التاريخ",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. نفس طريقة CleanLock على iOS 27.0.1: SBFLockScreenDateView و setTimeAlpha:subtitleAlpha:. التحديث كل 5 ثواني. الأرقام غربية."
+  }
+ ],
+ "script": "// إخفاء ساعة القفل\n// CleanLock على iOS 27.0.1 يخفي الوقت والتاريخ عبر SBFLockScreenDateView.setTimeAlpha:subtitleAlpha:\n// النظام يرجع الشفافية عند تغيّر شاشة القفل، لذلك الخطاف يثبّت الإخفاء والتحديث كل 5 ثواني.\n\nconst NAME = \"إخفاء ساعة القفل\";\nconst POLL = 5;\nconst CLOCK = \"SBFLockScreenDateView\";\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\nlet alphaMiss = false;\nlet viewsMiss = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction onPref(key) {\n    const v = pref(key);\n    if (v === undefined || v === null) return true;\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction hideTime() { return live() && onPref(\"hideTime\"); }\nfunction hideDate() { return live() && onPref(\"hideDate\"); }\nfunction listOf(value) {\n    if (!value) return [];\n    if (Array.isArray(value)) return value;\n    try {\n        const n = Number(value.count());\n        const out = [];\n        for (let i = 0; i < n && i < 16; i++) out.push(value.objectAtIndex_(i));\n        return out;\n    } catch (e) { return []; }\n}\nfunction clocks() {\n    try { return listOf(views(CLOCK)); } catch (e) {\n        if (!viewsMiss) {\n            viewsMiss = true;\n            log(\"[\" + NAME + \"] views \" + String(e));\n        }\n        return [];\n    }\n}\nfunction apply() {\n    const time = hideTime() ? 0 : 1;\n    const date = hideDate() ? 0 : 1;\n    const list = clocks();\n    let n = 0;\n    for (let i = 0; i < list.length; i++) {\n        try {\n            list[i].call(\"setTimeAlpha:subtitleAlpha:\", time, date);\n            list[i].call(\"_updateLabelAlpha\");\n            n++;\n        } catch (e) {\n            if (!alphaMiss) {\n                alphaMiss = true;\n                log(\"[\" + NAME + \"] setTimeAlpha غير موجود \" + String(e));\n            }\n        }\n    }\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] تفعيل=\" + (live() ? \"نعم\" : \"لا\") + \" ساعات=\" + list.length + \" محدّثة=\" + n + \" وقت=\" + (hideTime() ? \"مخفي\" : \"ظاهر\") + \" تاريخ=\" + (hideDate() ? \"مخفي\" : \"ظاهر\") + \" سبب=\" + (live() ? \"طُبّق\" : \"التفعيل مطفي\") + (list.length ? \"\" : \" ما لقيت SBFLockScreenDateView\"));\n    }\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (!live()) return;\n    stopPoll = every(POLL, apply);\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        apply();\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    apply();\n    arm();\n}\n\ntry {\n    hook(CLOCK, \"setTimeAlpha:subtitleAlpha:\", function (self, orig, time, date) {\n        if (!live()) return orig(time, date);\n        return orig(hideTime() ? 0 : time, hideDate() ? 0 : date);\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook setTimeAlpha غير موجود \" + String(e)); }\ntry {\n    hook(CLOCK, \"setProminentDisplayViewController:\", function (self, orig, controller) {\n        orig(controller);\n        if (hideTime() || hideDate()) {\n            try { self.call(\"_updateLabelAlpha\"); } catch (e) {}\n        }\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook setProminentDisplay غير موجود \" + String(e)); }\ntry {\n    hook(\"CSCoverSheetView\", \"setDateView:\", function (self, orig, view) {\n        orig(view);\n        if (view && (hideTime() || hideDate())) {\n            try { view.call(\"setTimeAlpha:subtitleAlpha:\", hideTime() ? 0 : 1, hideDate() ? 0 : 1); } catch (e) {}\n        }\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook setDateView غير موجود \" + String(e)); }\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

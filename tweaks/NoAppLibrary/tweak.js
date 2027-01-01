@@ -13,6 +13,7 @@ let rootMiss = false;
 let pageMiss = false;
 let lastHide = null;
 let lastCount = -1;
+let alwaysMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -33,7 +34,12 @@ function root() {
 function refresh() {
     const hide = live();
     if (none) {
-        try { none(hide); } catch (e) { log("[" + NAME + "] always " + String(e)); }
+        try { none(hide); } catch (e) {
+            if (!alwaysMiss) {
+                alwaysMiss = true;
+                log("[" + NAME + "] always " + String(e));
+            }
+        }
     }
     const controller = root();
     if (!controller) {

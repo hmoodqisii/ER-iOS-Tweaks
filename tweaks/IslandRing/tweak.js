@@ -545,7 +545,7 @@ function sync() {
         buildRing();
         reportVisible("");
     } catch (e) {
-        log("[" + NAME + "] فشل البناء " + String(e));
+        logOnce("build", "فشل البناء " + String(e));
         removeRing();
         reportVisible("فشل البناء");
     }

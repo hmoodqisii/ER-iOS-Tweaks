@@ -11,6 +11,7 @@ let stopPoll = null;
 let switchOn = true;
 let logged = false;
 let reasonMiss = false;
+let viewsMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -29,7 +30,10 @@ function listOf(value) {
 }
 function find(name) {
     try { return listOf(views(name)); } catch (e) {
-        log("[" + NAME + "] views " + name + " " + String(e));
+        if (!viewsMiss) {
+            viewsMiss = true;
+            log("[" + NAME + "] views " + name + " " + String(e));
+        }
         return [];
     }
 }

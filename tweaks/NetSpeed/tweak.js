@@ -14,6 +14,7 @@ let last = null;
 let logged = false;
 let rooted = false;
 let sceneFound = false;
+let windowMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -97,8 +98,14 @@ function show() {
 function tick() {
     if (!live()) { hide(); return; }
     try { show(); } catch (e) {
-        log("[" + NAME + "] نافذة " + String(e));
-        hide();
+        if (!windowMiss) {
+            windowMiss = true;
+            log("[" + NAME + "] نافذة " + String(e));
+        }
+        // الخطأ المؤقت ما يوقف المؤقت. النبضة الجاية تعيد المحاولة.
+        if (win) { try { win.setHidden_(true); } catch (e2) {} }
+        win = null;
+        label = null;
         return;
     }
     try {

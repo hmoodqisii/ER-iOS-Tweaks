@@ -8,6 +8,7 @@ const POLL = 5;
 let stopPoll = null;
 let switchOn = true;
 let logged = false;
+let viewsMiss = false;
 
 function boolPref(key) {
     const v = pref(key);
@@ -16,7 +17,10 @@ function boolPref(key) {
 function live() { return boolPref("enabled") && !boolPref("panic") && switchOn; }
 function dots() {
     try { return views("SBIconListPageControl") || []; } catch (e) {
-        log("[" + NAME + "] views " + String(e));
+        if (!viewsMiss) {
+            viewsMiss = true;
+            log("[" + NAME + "] views " + String(e));
+        }
         return [];
     }
 }

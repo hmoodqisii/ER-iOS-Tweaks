@@ -1,0 +1,33 @@
+{
+ "id": "er-hide-lock-buttons",
+ "name": "إخفاء أزرار القفل",
+ "version": "1.0.2",
+ "author": "ER iOS Tweaks",
+ "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
+ "section": "شاشة القفل",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "أخفِ أزرار شاشة القفل",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "resumeAfterInject",
+   "title": "التطبيق بعد الحقن",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "panic",
+   "title": "إيقاف فوري وإرجاع الأزرار",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "مطفية من البداية. نفس طريقة CleanLock على iOS 27.0.1: CSQuickActionsView و refreshSupportedButtons. التحديث كل 5 ثواني. الأرقام غربية."
+  }
+ ],
+ "script": "// إخفاء أزرار القفل\n// CleanLock على iOS 27.0.1 يخفي الأزرار عبر CSQuickActionsView._hidesButtonsForWidgetControls\n// ثم refreshSupportedButtons. الساعة والتاريخ وشريط الحالة ما نلمسهم هنا.\n\nconst NAME = \"إخفاء أزرار القفل\";\nconst POLL = 5;\nconst BUTTONS = \"CSQuickActionsView\";\n\nlet stopPoll = null;\nlet switchOn = true;\nlet logged = false;\nlet turn = null;\nlet refreshMiss = false;\nlet viewsMiss = false;\nlet alwaysMiss = false;\n\nfunction boolPref(key) {\n    const v = pref(key);\n    return v === true || v === 1 || v === \"1\";\n}\nfunction live() { return boolPref(\"enabled\") && !boolPref(\"panic\") && switchOn; }\nfunction listOf(value) {\n    if (!value) return [];\n    if (Array.isArray(value)) return value;\n    try {\n        const n = Number(value.count());\n        const out = [];\n        for (let i = 0; i < n && i < 32; i++) out.push(value.objectAtIndex_(i));\n        return out;\n    } catch (e) { return []; }\n}\nfunction buttons() {\n    try { return listOf(views(BUTTONS)); } catch (e) {\n        if (!viewsMiss) {\n            viewsMiss = true;\n            log(\"[\" + NAME + \"] views \" + String(e));\n        }\n        return [];\n    }\n}\nfunction apply() {\n    const hide = live();\n    if (turn) {\n        try { turn(hide); } catch (e) {\n            if (!alwaysMiss) {\n                alwaysMiss = true;\n                log(\"[\" + NAME + \"] always \" + String(e));\n            }\n        }\n    }\n    const list = buttons();\n    let n = 0;\n    for (let i = 0; i < list.length; i++) {\n        try { list[i].refreshSupportedButtons(); n++; } catch (e) {\n            if (!refreshMiss) {\n                refreshMiss = true;\n                log(\"[\" + NAME + \"] refreshSupportedButtons غير موجود \" + String(e));\n            }\n        }\n    }\n    if (!logged) {\n        logged = true;\n        log(\"[\" + NAME + \"] تفعيل=\" + (hide ? \"نعم\" : \"لا\") + \" أزرار=\" + list.length + \" محدّثة=\" + n + \" إخفاء=\" + (hide ? \"نعم\" : \"لا\") + \" سبب=\" + (hide ? \"طُبّق\" : \"التفعيل مطفي\") + (list.length ? \"\" : \" ما لقيت CSQuickActionsView\"));\n    }\n}\nfunction arm() {\n    if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n    if (!live()) return;\n    stopPoll = every(POLL, apply);\n}\nfunction sync() {\n    logged = false;\n    if (!live()) {\n        if (stopPoll) { try { stopPoll(); } catch (e) {} stopPoll = null; }\n        apply();\n        log(\"[\" + NAME + \"] ظاهرة=لا سبب=التفعيل مطفي\");\n        return;\n    }\n    apply();\n    arm();\n}\n\ntry {\n    turn = always(BUTTONS, \"_hidesButtonsForWidgetControls\", 1);\n} catch (e) { log(\"[\" + NAME + \"] always غير موجود \" + String(e)); }\ntry {\n    hook(\"CSQuickActionsViewController\", \"viewWillAppear:\", function (self, orig) {\n        orig();\n        try {\n            const view = self.quickActionsViewIfLoaded();\n            if (view) view.refreshSupportedButtons();\n        } catch (e) {}\n    });\n} catch (e) { log(\"[\" + NAME + \"] hook viewWillAppear غير موجود \" + String(e)); }\n\nonPrefs(sync);\nonSwitch(function (on) { switchOn = !!on; sync(); });\nsync();\nlog(\"[\" + NAME + \"] جاهز\");\n"
+}

@@ -17,72 +17,72 @@
   {
    "id": "er-island-ring",
    "name": "حلقة الجزيرة",
-   "version": "1.0.9",
+   "version": "1.0.10",
    "author": "ER iOS Tweaks",
    "description": "حلقة واقعية بتدرج وتوهج حول الجزيرة. الحركة من النظام، واللمس يمر.",
    "section": "الجزيرة",
-   "file": "packages/er-island-ring-1.0.9.json",
-   "sha256": "a43d2e31a443b1fd0ee9959ab75f07fc52ebf9d373dad9226261ab7e5711d818"
+   "file": "packages/er-island-ring-1.0.10.json",
+   "sha256": "c59a17eb0a40ae7d5ec3e967ccfd8050ea5bbdf3949b572cf0e0d04f5e87c9bf"
   },
   {
    "id": "er-net-speed",
    "name": "سرعة الشبكة",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "ER iOS Tweaks",
    "description": "يعرض سرعة التنزيل والرفع قرب الجزيرة. القراءة من عدّاد jinsb، والتحديث كل 3 ثواني.",
    "section": "الحالة",
-   "file": "packages/er-net-speed-1.0.2.json",
-   "sha256": "71a289470c2508dc72648fbc60f7d554f265b9601b6aeaa049b7db59f8e7bb35"
+   "file": "packages/er-net-speed-1.0.3.json",
+   "sha256": "81366506911ca75c59406b7e83753171e91085652e7ba63a181123a0851626a6"
   },
   {
    "id": "er-status-date",
    "name": "تاريخ الساعة",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "ER iOS Tweaks",
    "description": "يضع التاريخ تحت ساعة شريط الحالة، والثواني اختيارية.",
    "section": "الحالة",
-   "file": "packages/er-status-date-1.0.3.json",
-   "sha256": "56054aa3e4226280788dc7bdbe0d7d5a3ed38a31660e0953b9d868d9d0c23583"
+   "file": "packages/er-status-date-1.0.4.json",
+   "sha256": "a47916c9dd3e598523c3fab83399aea70bda1d945c1f8106a6a15dde21fed5fd"
   },
   {
    "id": "er-battery-hint",
    "name": "نسبة البطارية",
-   "version": "1.0.4",
+   "version": "1.0.5",
    "author": "ER iOS Tweaks",
    "description": "يعرض نسبة البطارية، ويكتب إن كان الجهاز على الشاحن. الواط غير مقروء من الجسر.",
    "section": "الحالة",
-   "file": "packages/er-battery-hint-1.0.4.json",
-   "sha256": "8bdf51b40fccd5a84ecc73b8675b52524dfc04200dae65541ae613195cd6cd56"
+   "file": "packages/er-battery-hint-1.0.5.json",
+   "sha256": "8d86a25bf7fd3651e3fce48b889eaed740643115bc9c42ad0c058c9ef17cbc5e"
   },
   {
    "id": "er-icon-clean",
    "name": "تنظيف الأيقونات",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "ER iOS Tweaks",
    "description": "يخفي أو يخفف أسماء الأيقونات، ويقدر يخفي الشارات الحمراء. الأسماء من SBIconView والشارات من accessoryView.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-icon-clean-1.0.3.json",
-   "sha256": "0ad6dd33056f69a0b346e4e59b1ddb12788944ff3bc10ec7cb71fda00456b12b"
+   "file": "packages/er-icon-clean-1.0.4.json",
+   "sha256": "ce855f8186d5918f29e50891a29024359c1b4f9024e101077ce25560004fc0f0"
   },
   {
    "id": "er-no-home-bar",
    "name": "إخفاء شريط الهوم",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "ER iOS Tweaks",
    "description": "يخفي شريط الهوم أسفل الشاشة. السحب للأعلى يبقى شغال.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-no-home-bar-1.0.3.json",
-   "sha256": "15004611b696b0b94fd85557b79389e1010ef15a97f7f0d375af985ede3bb5a9"
+   "file": "packages/er-no-home-bar-1.0.4.json",
+   "sha256": "c4cb684b0bb172ad516d626bfa1d105c8b3f24ab45361733470a132bb68d449e"
   },
   {
    "id": "er-no-page-dots",
    "name": "إخفاء نقاط الصفحات",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يخفي نقاط صفحات الشاشة الرئيسية. زر البحث يبقى كما هو.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-no-page-dots-1.0.1.json",
-   "sha256": "43c57fc982344c3e5255e921ff25c9f2561b834ca7a4bc9ca7716e4bd3c4947f"
+   "file": "packages/er-no-page-dots-1.0.2.json",
+   "sha256": "b9f9905804c7ef7f08a2fa8833eb7b658d07191f8c95744b97c854214f406494"
   },
   {
    "id": "er-no-camera-swipe",
@@ -97,22 +97,22 @@
   {
    "id": "er-hide-lock-buttons",
    "name": "إخفاء أزرار القفل",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يخفي زري الكشاف والكاميرا في شاشة القفل. السحب والزر الجانبي يبقيان كما هما.",
    "section": "شاشة القفل",
-   "file": "packages/er-hide-lock-buttons-1.0.1.json",
-   "sha256": "a368f6728a3b3a09974a2ce25783c4a1580d1e0de41ced2ed3780935e8b8df41"
+   "file": "packages/er-hide-lock-buttons-1.0.2.json",
+   "sha256": "32a2949cdab64cbe5944fca4aa0f7500330bf184ce76334a2c5d082a057d16e1"
   },
   {
    "id": "er-no-app-library",
    "name": "إخفاء مكتبة التطبيقات",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "توقف الشاشة الرئيسية عند آخر صفحة، بدون مكتبة التطبيقات.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-no-app-library-1.0.1.json",
-   "sha256": "ea2e7a5428d30443b1f9cbf4e5c48fe9f68e22a530bd0a8a704dae8441af2ff6"
+   "file": "packages/er-no-app-library-1.0.2.json",
+   "sha256": "56809e7b43074bc571254ee5f540f40598e9c08d3295a4bccde41dc86f260620"
   },
   {
    "id": "er-face-skip",
@@ -127,22 +127,22 @@
   {
    "id": "er-tap-to-lock",
    "name": "قفل بنقرتين",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "نقرتان على مكان فاضي في الشاشة الرئيسية تقفل الجهاز. اللمس على الأيقونات يبقى كما هو.",
    "section": "الشاشة الرئيسية",
-   "file": "packages/er-tap-to-lock-1.0.1.json",
-   "sha256": "34c0e7ed63a56878654e69a02c207f38c3ca8a510ca85f8818ec5ecb88e01320"
+   "file": "packages/er-tap-to-lock-1.0.2.json",
+   "sha256": "98e1bc97346d6ca41674f001bb017e43524678c854f048c55fdbdf48c6d07400"
   },
   {
    "id": "er-hide-lock-clock",
    "name": "إخفاء ساعة القفل",
-   "version": "1.0.1",
+   "version": "1.0.2",
    "author": "ER iOS Tweaks",
    "description": "يخفي الوقت أو التاريخ في شاشة القفل. ساعة شريط الحالة ما تتغير.",
    "section": "شاشة القفل",
-   "file": "packages/er-hide-lock-clock-1.0.1.json",
-   "sha256": "698bc69f39f2fc2d8023409dcb247cfec2caa144563b298baf4423af9933c668"
+   "file": "packages/er-hide-lock-clock-1.0.2.json",
+   "sha256": "7987f3ddfe5013d9917ec0d59ae2490eee856f681854a85271249fe35db3dc70"
   },
   {
    "id": "er-hide-lock-status",
