@@ -18,6 +18,8 @@ function createBridge(options = {}) {
     batteryState: options.batteryState ?? 1,
     batteryMonitoring: false,
     mediaPlaying: !!options.mediaPlaying,
+    hasTrack: !!options.hasTrack || !!options.mediaPlaying,
+    captured: !!options.captured,
     thermal: options.thermal ?? 0,
     reduceMotion: !!options.reduceMotion,
     tilt: options.tilt || { x: 0, y: -0.2, z: -0.9 },
@@ -98,7 +100,7 @@ function createBridge(options = {}) {
     "setBorderWidth:", "setCornerRadius:", "setMasksToBounds:", "superview", "addSubview:", "removeFromSuperview",
     "addGestureRecognizer:", "locationInView:", "convertRect:toView:", "snapshotViewAfterScreenUpdates:",
     "component:fromDate:", "setBatteryMonitoringEnabled:", "isBatteryMonitoringEnabled", "batteryLevel",
-    "batteryState", "thermalState", "isPlaying", "startAccelerometerUpdates", "stopAccelerometerUpdates",
+    "batteryState", "thermalState", "isPlaying", "hasTrack", "isCaptured", "startAccelerometerUpdates", "stopAccelerometerUpdates",
     "accelerometerData", "acceleration", "objectForKey:", "setObject:forKey:", "removeObjectForKey:",
     "colorWithRed:green:blue:alpha:", "boldSystemFontOfSize:", "systemFontOfSize:", "bounds",
     "isReduceMotionEnabled", "isLowPowerModeEnabled", "initWithCalendarIdentifier:",
@@ -236,6 +238,8 @@ function createBridge(options = {}) {
     if (s === "batteryState") return state.batteryState;
     if (s === "thermalState") return state.thermal;
     if (s === "isPlaying") return state.mediaPlaying;
+    if (s === "hasTrack") return !!state.hasTrack;
+    if (s === "isCaptured") return !!state.captured;
     if (s === "startAccelerometerUpdates" || s === "stopAccelerometerUpdates") return;
     if (s === "accelerometerData") return motionData;
     if (s === "acceleration") return [state.tilt.x, state.tilt.y, state.tilt.z];

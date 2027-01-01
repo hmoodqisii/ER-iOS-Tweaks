@@ -13,9 +13,32 @@ function startGame(api) {
     for (const b of bubbles) b.view.setHidden_(false);
 }
 
+function dayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+}
+
+function saveScore(api) {
+    const best = Number(api.storeGet("er.bubble.best")) || 0;
+    if (score > best) api.storeSet("er.bubble.best", score);
+    const today = dayKey();
+    const last = String(api.storeGet("er.bubble.day") || "");
+    let streak = Number(api.storeGet("er.bubble.streak")) || 0;
+    if (last !== today) {
+        const prev = new Date(Date.now() - 86400000);
+        const yday = prev.getFullYear() + "-" + (prev.getMonth() + 1) + "-" + prev.getDate();
+        streak = last === yday ? streak + 1 : 1;
+        api.storeSet("er.bubble.day", today);
+        api.storeSet("er.bubble.streak", streak);
+    }
+    const goal = 8 + (new Date().getDate() % 7);
+    if (scoreLabel) scoreLabel.setText_("Score " + score + " · best " + Math.max(best, score) + " · day " + goal + " · streak " + streak);
+}
+
 function stopGame() {
     running = false;
     for (const b of bubbles) b.view.setHidden_(true);
+    if (ER.api) saveScore(ER.api);
 }
 
 ER.start({
@@ -63,7 +86,12 @@ ER.start({
     onTick: function (api) {
         frame++;
         if (!running) return;
-        if (Date.now() >= ends) { stopGame(); return; }
+        if (Date.now() >= ends) {
+            const goal = 8 + (new Date().getDate() % 7);
+            stopGame();
+            if (scoreLabel && score >= goal) scoreLabel.setText_(scoreLabel.text() + " · challenge");
+            return;
+        }
         const band = api.island();
         const s = api.screen();
         for (const b of bubbles) {

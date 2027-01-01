@@ -1,7 +1,7 @@
 {
   "id": "er-creator-stage",
   "name": "Creator Stage",
-  "version": "1.2.0",
+  "version": "1.3.0",
   "author": "ER iOS Tweaks",
   "description": "A 3-2-1 countdown, an optional name, then confetti. It does not record the screen. / عد تنازلي ثم قصاصات. ما يسجّل الشاشة.",
   "section": "Tools",

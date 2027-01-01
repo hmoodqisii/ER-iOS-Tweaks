@@ -853,6 +853,17 @@ def build_all():
     write_frames(p, "star", [star()])
     write_frames(p, "fire", [fire(i) for i in range(2)])
     write_frames(p, "meteor", [meteor()])
+    write_frames(p, "rain", [bubble()])
+    sand = blank(8, 8)
+    oval(sand, 4, 4, 3, 2, "t")
+    put(sand, 2, 3, "y")
+    write_frames(p, "sand", [sand])
+    palm = blank(16, 20)
+    rect(palm, 7, 8, 2, 11, "b")
+    oval(palm, 8, 6, 6, 3, "n")
+    oval(palm, 5, 8, 3, 2, "l")
+    oval(palm, 11, 8, 3, 2, "l")
+    write_frames(p, "palm", [palm])
     icon_from(sun(), ICON_DIR / f"{p}.png")
 
     p = "er-dock-garden"

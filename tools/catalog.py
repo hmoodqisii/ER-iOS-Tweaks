@@ -162,9 +162,10 @@ PACKAGES = [
         "name": "Desert Live Scene",
         "section": "Home",
         "description": "A drawn desert overlay that follows the clock. It does not replace the wallpaper file. / طبقة صحراء مرسومة تتبع الساعة. ما تستبدل ملف الخلفية.",
-        "frames": {"dune": 1, "sun": 1, "star": 1, "fire": 2, "meteor": 1},
+        "frames": {"dune": 1, "sun": 1, "star": 1, "fire": 2, "meteor": 1, "rain": 1, "sand": 1, "palm": 1},
         "prefs": prefs(
             {"key": "where", "title": "Show on / يظهر على", "kind": "choice", "default": "home", "options": ["home", "lock", "both"]},
+            {"key": "weather", "title": "Time weather / طقس حسب الوقت", "kind": "switch", "default": True},
         ),
     },
     {

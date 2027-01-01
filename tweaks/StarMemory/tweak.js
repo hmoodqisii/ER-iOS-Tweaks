@@ -53,7 +53,13 @@ ER.start({
     },
     onGesture: function (name) {
         const api = ER.api;
-        if (name === P + "exit") { token++; seq = []; label.setText_("Stopped"); return; }
+        if (name === P + "exit") {
+            token++; seq = [];
+            const best = Number(api.storeGet("er.star.best")) || 0;
+            if (round > best) api.storeSet("er.star.best", round);
+            label.setText_("Stopped · best " + Math.max(best, round));
+            return;
+        }
         if (showing || !/^ersm-s\d+$/.test(name)) return;
         const idx = Number(name.slice((P + "s").length));
         flash(api, idx, true);

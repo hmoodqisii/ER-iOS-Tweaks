@@ -50,6 +50,11 @@ ER.start({
     onDoubleTap: function (name) {
         if (name === P + "bird") dockPerch(ER.api);
     },
+    onBanner: function (api) {
+        const move = api.mood("falcon-banner", ["perch", "dock"]);
+        if (move === "dock") dockPerch(api);
+        else perch(api);
+    },
     onTick: function (api) {
         frame++;
         const s = size(api);

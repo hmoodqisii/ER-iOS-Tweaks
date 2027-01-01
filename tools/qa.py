@@ -49,8 +49,8 @@ def main():
         check(len(data) < 1024 * 1024, f"{pkg['id']} under 1 MB target ({len(data)} bytes)")
         body = json.loads(data)
         check(body.get("id") == pkg["id"], f"{pkg['id']} id")
-        check(body.get("version") == "1.2.0", f"{pkg['id']} version 1.2.0")
-        check(entry.get("version") == "1.2.0", f"{pkg['id']} repo version 1.2.0")
+        check(body.get("version") == "1.3.0", f"{pkg['id']} version 1.3.0")
+        check(entry.get("version") == "1.3.0", f"{pkg['id']} repo version 1.3.0")
         script = body.get("script") or ""
         check("ER.start" in script, f"{pkg['id']} starts through ER runtime")
         check("full stop" in script or "fullStopNow" in script, f"{pkg['id']} has a stop path")
@@ -73,6 +73,8 @@ def main():
         check("islamic-umalqura" in script, f"{pkg['id']} can ask for the Umm al-Qura calendar")
         check("isLowPowerModeEnabled" in script, f"{pkg['id']} reads Low Power Mode")
         check("UIImpactFeedbackGenerator" in script, f"{pkg['id']} haptic call is present and off by default")
+        check("isCaptured" in script, f"{pkg['id']} reads screen capture state")
+        check("postNotificationRequest:forCoalescedNotification:" in script, f"{pkg['id']} banner hook calls through")
         check("/" in str(body.get("description") or "") , f"{pkg['id']} bilingual description")
         preview = ROOT / "previews" / f"{pkg['id']}.gif"
         check(preview.is_file() and preview.stat().st_size > 100, f"{pkg['id']} gif preview")

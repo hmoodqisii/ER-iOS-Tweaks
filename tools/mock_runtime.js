@@ -126,6 +126,31 @@ for (const entry of repo.packages) {
   const chip2 = buzz.state.recognizers.find((r) => String(r._name || "").endsWith("haltchip"));
   if (chip2) buzz.fireGesture(chip2._name);
   check(buzz.state.hapticCalls > 0, "haptic fires only when the pref is on");
+
+  const filmed = createBridge({
+    prefs: { enabled: true, resumeAfterInject: true },
+    captured: true,
+  });
+  const filmedCtx = { console, Date, Math, Number, String, JSON, Array, Object, ...filmed.contextExtras() };
+  vm.createContext(filmedCtx);
+  vm.runInContext(JSON.parse(fs.readFileSync(file, "utf8")).script, filmedCtx);
+  filmed.advance(200);
+  const chipHidden = filmed.state.views.some((v) => String(v._text || "") === "×" && v._hidden);
+  check(chipHidden, "TikTok capture hides the stop chip");
+  filmed.state.captured = false;
+  filmed.advance(200);
+  const chipShown = filmed.state.views.some((v) => String(v._text || "") === "×" && !v._hidden && !v._removed);
+  check(chipShown, "stop chip returns after capture ends");
+
+  const banner = boot(file, { enabled: true, resumeAfterInject: true });
+  banner.advance(80);
+  const hook = banner.state.hooks.find((h) => String(h.sel).indexOf("postNotificationRequest") !== -1);
+  check(!!hook, "banner presentation hook is installed");
+  if (hook) {
+    let passed = false;
+    hook.fn(null, () => { passed = true; }, null, null);
+    check(passed, "banner hook calls the original presentation");
+  }
 }
 
 const failed = results.filter((r) => !r.ok);

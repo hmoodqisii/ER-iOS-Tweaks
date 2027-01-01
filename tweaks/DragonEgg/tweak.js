@@ -54,7 +54,9 @@ ER.start({
             }
             draw(api);
         } else if (name === P + "pet" && stage > 0) {
-            api.setSprite(pet, "spark", 0);
+            const mood = api.mood("dragon-pet", ["spark", "heart", "idle"]);
+            if (mood === "heart") api.setSprite(heart, "heart", 0);
+            else api.setSprite(pet, "dragon", stage);
         }
     },
     onTick: function (api) { frame++; draw(api); },

@@ -28,10 +28,18 @@ const ER = (function () {
     let wash = null;
     let badge = null;
     let stopChip = null;
+    let ornaments = [];
     let haptic = null;
     let hapticFailed = false;
     let tapBurst = 0;
     let tapBurstAt = 0;
+    let bannerHooked = false;
+    let bannerErrorLogged = false;
+    let captureErrorLogged = false;
+    let capturedNow = false;
+    let capturedWas = false;
+    let fading = false;
+    const moodLast = {};
     const timers = [];
 
     // Fallback Hijri windows if NSCalendar islamic-umalqura cannot be created.
@@ -92,9 +100,34 @@ const ER = (function () {
     }
     function preset() {
         const name = strPref("preset", "playful");
-        if (name === "calm") return { name: "calm", size: 0.86, speed: 0.7, intensity: 0.55 };
-        if (name === "tiktok") return { name: "tiktok", size: 1.18, speed: 1.35, intensity: 1.4 };
-        return { name: "playful", size: 1, speed: 1, intensity: 1 };
+        let out = { name: "playful", size: 1, speed: 1, intensity: 1 };
+        if (name === "calm") out = { name: "calm", size: 0.86, speed: 0.7, intensity: 0.55 };
+        if (name === "tiktok") out = { name: "tiktok", size: 1.18, speed: 1.35, intensity: 1.4 };
+        if (capturedNow) {
+            out = { name: out.name, size: out.size, speed: out.speed * 1.15, intensity: out.intensity * 1.35 };
+        }
+        return out;
+    }
+    function screenCaptured() {
+        try {
+            capturedNow = !!cls("UIScreen").mainScreen().isCaptured();
+            return capturedNow;
+        } catch (e) {
+            if (!captureErrorLogged) {
+                captureErrorLogged = true;
+                logMsg("capture", String(e));
+            }
+            capturedNow = false;
+            return false;
+        }
+    }
+    function pickMood(key, choices) {
+        const list = choices && choices.length ? choices : ["idle"];
+        if (list.length === 1) return list[0];
+        let choice = list[Math.floor(Math.random() * list.length)];
+        if (choice === moodLast[key]) choice = list[(list.indexOf(choice) + 1) % list.length];
+        moodLast[key] = choice;
+        return choice;
     }
     function ymdNow() {
         try {
@@ -192,8 +225,15 @@ const ER = (function () {
         const text = skinLabel(occ);
         try {
             badge.setText_(text);
-            badge.setHidden_(!text);
+            badge.setHidden_(!text || capturedNow);
         } catch (_) {}
+        if (stopChip) {
+            try { stopChip.setHidden_(!!capturedNow); } catch (_) {}
+        }
+        const showGulf = !!occ && !capturedNow;
+        for (let i = 0; i < ornaments.length; i++) {
+            try { ornaments[i].setHidden_(!showGulf); } catch (_) {}
+        }
     }
     function applyChrome() {
         if (!root) return;
@@ -333,6 +373,38 @@ const ER = (function () {
             if (!C) return false;
             return !!C.sharedInstance().isPlaying();
         } catch (e) { return false; }
+    }
+    function mediaState() {
+        try {
+            const C = cls("SBMediaController");
+            if (!C) return "idle";
+            const media = C.sharedInstance();
+            if (media.isPlaying()) return "playing";
+            try { if (media.hasTrack()) return "paused"; } catch (_) {}
+            return "idle";
+        } catch (e) { return "idle"; }
+    }
+    function ensureBannerHook() {
+        if (bannerHooked) return;
+        bannerHooked = true;
+        try {
+            hook("SBNotificationBannerDestination", "postNotificationRequest:forCoalescedNotification:", function (self, orig, request, coalesced) {
+                try {
+                    if (mayShow() && spec && spec.onBanner) spec.onBanner(api);
+                } catch (e) {
+                    if (!bannerErrorLogged) {
+                        bannerErrorLogged = true;
+                        logMsg("banner", String(e));
+                    }
+                }
+                return orig(request, coalesced);
+            });
+        } catch (e) {
+            if (!bannerErrorLogged) {
+                bannerErrorLogged = true;
+                logMsg("banner hook", String(e));
+            }
+        }
     }
 
     function defaults() {
@@ -512,9 +584,19 @@ const ER = (function () {
         root.addSubview_(wash);
         root.addSubview_(badge);
         root.addSubview_(stopChip);
+        ornaments = [];
+        const gulfColors = [[0.55, 0.18, 0.16], [0.86, 0.72, 0.32], [0.12, 0.38, 0.28], [0.55, 0.18, 0.16]];
+        for (let i = 0; i < 4; i++) {
+            const piece = makeView([10 + i * 14, s.h - 78, 10, 10], false);
+            piece.setBackgroundColor_(color(gulfColors[i][0], gulfColors[i][1], gulfColors[i][2], 0.85));
+            piece.setHidden_(true);
+            root.addSubview_(piece);
+            ornaments.push(piece);
+        }
         addTap(stopChip, spec.prefix + "haltchip");
         applyChrome();
         ensureGestureHook();
+        ensureBannerHook();
     }
 
     function clearTimers() {
@@ -538,11 +620,14 @@ const ER = (function () {
         if (root) { try { root.setHidden_(true); root.removeFromSuperview(); } catch (_) {} root = null; }
         if (host) { try { host.setHidden_(true); host.removeFromSuperview(); } catch (_) {} host = null; }
         wash = badge = stopChip = null;
+        ornaments = [];
         haptic = null;
         pausedPower = false;
         tapBurst = 0;
         gestureTarget = null;
         running = false;
+        fading = false;
+        capturedNow = false;
         if (reason) logMsg("teardown", reason);
     }
 
@@ -552,6 +637,11 @@ const ER = (function () {
         host.setHidden_(false);
         root.setHidden_(false);
         running = true;
+        screenCaptured();
+        if (!reduceMotion()) {
+            try { root.setAlpha_(0.15); } catch (_) {}
+            fading = true;
+        }
         try { if (spec.onStart) spec.onStart(api); } catch (e) { logMsg("start", String(e)); }
         if (!stopTick && spec.interval) {
             stopTick = every(spec.interval, function () {
@@ -565,6 +655,15 @@ const ER = (function () {
                 if (pausedPower) {
                     pausedPower = false;
                     if (root) { try { root.setHidden_(false); } catch (_) {} }
+                    applyChrome();
+                }
+                screenCaptured();
+                if (capturedNow !== capturedWas) {
+                    capturedWas = capturedNow;
+                    applySkin();
+                }
+                if (fading && root) {
+                    fading = false;
                     applyChrome();
                 }
                 if (thermalHot() && spec.onHot) {
@@ -625,6 +724,9 @@ const ER = (function () {
         stopMotion: stopMotion,
         tilt: tilt,
         mediaPlaying: mediaPlaying,
+        mediaState: mediaState,
+        captured: screenCaptured,
+        mood: pickMood,
         storeGet: storeGet,
         storeSet: storeSet,
         storeDel: storeDel,

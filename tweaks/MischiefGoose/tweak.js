@@ -47,6 +47,11 @@ ER.start({
     onGesture: function (name) {
         if (name === P + "goose" && phase === "walk") fleeing = true;
     },
+    onBanner: function (api) {
+        if (phase !== "walk") return;
+        const move = api.mood("goose-banner", ["flee", "look"]);
+        if (move === "flee") fleeing = true;
+    },
     onDoubleTap: function (name) {
         if (name !== P + "goose" || phase !== "walk") return;
         fleeing = true;

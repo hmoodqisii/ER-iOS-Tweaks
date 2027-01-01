@@ -60,6 +60,21 @@ def main():
     dest = OUT / "skins-contact-sheet.png"
     sheet.save(dest)
     print(dest.relative_to(ROOT))
+    for name, pkg_id, tint in (
+        ("tiktok-mode", "er-island-eyes", (28, 18, 36)),
+        ("charging-preview", "er-charge-brew", (36, 28, 16)),
+    ):
+        frames = frames_for(pkg_id)
+        canvas = []
+        for frame in frames[:8]:
+            bg = Image.new("RGBA", (180, 180), tint + (255,))
+            fitted = frame.copy()
+            fitted.thumbnail((140, 140), Image.NEAREST)
+            bg.paste(fitted, ((180 - fitted.width) // 2, (180 - fitted.height) // 2), fitted)
+            canvas.append(bg.convert("P", palette=Image.ADAPTIVE))
+        gif = OUT / f"{name}.gif"
+        canvas[0].save(gif, save_all=True, append_images=canvas[1:], duration=90, loop=0)
+        print(gif.relative_to(ROOT))
 
 
 if __name__ == "__main__":

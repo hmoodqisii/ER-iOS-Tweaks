@@ -1,7 +1,7 @@
 const SPRITES = {};
 const P = "ercb-";
 let dallah = null, cup = null, steam = null, dateView = null;
-let playing = false, t0 = 0, lastState = null, frame = 0;
+let playing = false, celebrate = false, unplugUntil = 0, lastState = null, frame = 0;
 
 function themeName(api) {
     const t = api.prefStr("theme", "dallah");
@@ -18,12 +18,17 @@ function place(api) {
     if (dateView) dateView.setFrame_([band.x + band.w / 2 - 10, y + 62, 24, 24]);
 }
 
+function showScene(on) {
+    if (dallah) dallah.setHidden_(!on);
+    if (cup) cup.setHidden_(!on);
+    if (steam) steam.setHidden_(!on);
+    if (!on && dateView) dateView.setHidden_(true);
+}
+
 function begin(api) {
     playing = true;
-    t0 = Date.now();
-    if (dallah) dallah.setHidden_(false);
-    if (cup) cup.setHidden_(false);
-    if (steam) steam.setHidden_(false);
+    celebrate = false;
+    showScene(true);
     api.log("scene start");
 }
 
@@ -37,13 +42,13 @@ ER.start({
         cup = api.image([0, 0, 40, 40], "cup", true);
         steam = api.image([0, 0, 22, 28], "steam", false);
         dateView = api.image([0, 0, 24, 24], "date", false);
-        dallah.setHidden_(true); cup.setHidden_(true); steam.setHidden_(true); dateView.setHidden_(true);
+        showScene(false);
         api.add(root, dallah); api.add(root, cup); api.add(root, steam); api.add(root, dateView);
         api.tap(dallah, P + "pot");
         api.tap(cup, P + "cup");
         place(api);
         lastState = api.battery().state;
-        if (api.prefBool("preview")) begin(api);
+        if (api.prefBool("preview") || api.charging(lastState)) begin(api);
     },
     onGesture: function (name) {
         if (name === P + "pot" || name === P + "cup") begin(ER.api);
@@ -56,22 +61,37 @@ ER.start({
     onTick: function (api) {
         frame++;
         const bat = api.battery();
-        if (lastState !== null && !api.charging(lastState) && api.charging(bat.state)) begin(api);
+        const charging = api.charging(bat.state);
+        if (lastState !== null && !api.charging(lastState) && charging) begin(api);
+        if (lastState !== null && api.charging(lastState) && !charging) {
+            unplugUntil = Date.now() + 1600;
+            playing = true;
+            showScene(true);
+            api.log("unplug");
+        }
         lastState = bat.state;
-        if (api.prefBool("preview") && !playing) begin(api);
+        if (api.prefBool("preview") && !playing && !charging) begin(api);
+        if (charging) playing = true;
+        if (!playing && Date.now() > unplugUntil) {
+            showScene(false);
+            return;
+        }
         if (!playing) return;
         place(api);
-        const elapsed = (Date.now() - t0) / 1000;
-        const pace = Math.max(1, Math.round(frame * api.preset().speed));
+        const pace = Math.max(1, Math.round(frame * api.preset().speed * (celebrate ? 1.6 : 1)));
         api.setSprite(dallah, themeName(api), pace);
-        const fill = Math.max(0, Math.min(5, Math.round((bat.level < 0 ? 0.5 : bat.level) * 5)));
+        const level = bat.level < 0 ? 0.5 : bat.level;
+        const fill = Math.max(0, Math.min(5, Math.round(level * 5)));
         api.setSprite(cup, "cup", fill);
         api.setSprite(steam, "steam", pace);
-        if (bat.level >= 0.99) dateView.setHidden_(false);
-        const life = 5 / Math.max(0.6, api.preset().speed);
-        if (elapsed > life) {
+        if (charging && level >= 0.99) {
+            celebrate = true;
+            dateView.setHidden_(false);
+        }
+        if (!charging && Date.now() > unplugUntil && !api.prefBool("preview")) {
             playing = false;
-            dallah.setHidden_(true); cup.setHidden_(true); steam.setHidden_(true); dateView.setHidden_(true);
+            celebrate = false;
+            showScene(false);
         }
     },
     onPrefs: function (api) {
@@ -80,6 +100,7 @@ ER.start({
     onStop: function () {
         dallah = cup = steam = dateView = null;
         playing = false;
+        celebrate = false;
         lastState = null;
     }
 });

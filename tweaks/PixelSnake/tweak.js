@@ -77,10 +77,19 @@ ER.start({
         if (head[0] < 0 || head[1] < 0 || head[0] >= COLS || head[1] >= ROWS || snake.some(function (p) { return p[0] === head[0] && p[1] === head[1]; })) {
             alive = false;
             label.setText_("Score " + score);
-            if (api.prefBool("saveBest")) {
-                const best = Number(api.storeGet(KEY)) || 0;
-                if (score > best) api.storeSet(KEY, score);
+            const best = Number(api.storeGet(KEY)) || 0;
+            if (score > best) api.storeSet(KEY, score);
+            const d = new Date();
+            const today = d.getFullYear() + "-" + (d.getMonth() + 1) + "-" + d.getDate();
+            const last = String(api.storeGet(KEY + ".day") || "");
+            let streak = Number(api.storeGet(KEY + ".streak")) || 0;
+            if (last !== today) {
+                streak = last ? streak + 1 : 1;
+                api.storeSet(KEY + ".day", today);
+                api.storeSet(KEY + ".streak", streak);
             }
+            const goal = 3 + (d.getDate() % 5);
+            label.setText_("Score " + score + " · best " + Math.max(best, score) + " · day " + goal + " · streak " + streak);
             return;
         }
         snake.unshift(head);

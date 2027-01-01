@@ -61,6 +61,12 @@ ER.start({
         blinkUntil = frame + 4;
         mood = 0;
     },
+    onBanner: function (api) {
+        const look = api.mood("eyes-banner", [0, 1, 3, 4]);
+        lookHold = look;
+        moodUntil = frame + 14;
+        blinkUntil = frame + 2;
+    },
     onTick: function (api) {
         frame++;
         place(api);

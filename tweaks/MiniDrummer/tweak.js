@@ -27,10 +27,12 @@ ER.start({
     },
     onTick: function (api) {
         frame++;
-        const dancing = !api.prefBool("silent") && api.prefBool("danceWithMedia") && api.mediaPlaying();
+        const media = api.mediaState();
+        const dancing = !api.prefBool("silent") && api.prefBool("danceWithMedia") && media === "playing";
         api.setSprite(camel, "camel", dancing || bounce ? frame : 0);
         if (bounce > 0) bounce--;
         else if (!dancing) note.setHidden_(true);
+        if (media === "paused") note.setHidden_(false);
         if (hits >= 16) api.setSprite(hat, "hat", 1);
         else if (hits >= 8) api.setSprite(hat, "hat", 0);
         if (hits >= 24) api.setSprite(hat, "hat", 2);
