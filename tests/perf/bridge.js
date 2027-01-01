@@ -13,6 +13,7 @@ function createBridge(options = {}) {
     hijriDay: options.hijriDay ?? 22,
     hijriOK: options.hijriOK !== false,
     lowPower: !!options.lowPower,
+    screenOn: options.screenOn !== false,
     hapticCalls: 0,
     batteryLevel: options.batteryLevel ?? 0.82,
     batteryState: options.batteryState ?? 1,
@@ -146,7 +147,7 @@ function createBridge(options = {}) {
     "setLineJoin:", "setLineDashPattern:", "setLineDashPhase:", "setStrokeEnd:",
     "setShadowOpacity:", "setShadowRadius:", "setShadowOffset:", "setShadowColor:",
     "setShadowPath:", "setContentsScale:", "setAllowsEdgeAntialiasing:", "setOpacity:",
-    "setShouldRasterize:", "setRasterizationScale:", "begin", "commit", "setDisableActions:",
+    "setShouldRasterize:", "setRasterizationScale:", "begin", "commit", "setDisableActions:", "screenIsOn",
     "emitterCell", "setBirthRate:", "setLifetime:", "setVelocity:", "setScale:", "setColor:",
     "setEmitterCells:", "setEmitterPosition:", "setEmitterShape:", "setEmitterSize:",
     "setMask:", "setColors:", "setLocations:", "setStartPoint:", "setEndPoint:", "setType:",
@@ -348,6 +349,7 @@ function createBridge(options = {}) {
       return state.hour;
     }
     if (s === "isLowPowerModeEnabled") return !!state.lowPower;
+    if (s === "screenIsOn") return state.screenOn !== false;
     if (s === "prepare") return;
     if (s === "impactOccurred") { state.hapticCalls++; return; }
     if (s.startsWith("setBatteryMonitoringEnabled")) { state.batteryMonitoring = !!a[0]; return; }
@@ -481,6 +483,7 @@ function createBridge(options = {}) {
       s === "setLineDashPhase:" || s === "setStrokeEnd:" ||
       s === "setShadowOpacity:" || s === "setShadowRadius:" || s === "setShadowOffset:" ||
       s === "setShadowColor:" || s === "setShadowPath:" || s === "setContentsScale:" ||
+      s === "setShouldRasterize:" || s === "setRasterizationScale:" ||
       s === "setAllowsEdgeAntialiasing:" || s === "setOpacity:" || s === "setMask:" ||
       s === "setColors:" || s === "setLocations:" || s === "setStartPoint:" ||
       s === "setEndPoint:" || s === "setType:" || s === "setTimingFunction:" ||
@@ -492,7 +495,9 @@ function createBridge(options = {}) {
       if (s === "setStrokeEnd:") state.strokeEnd = a[0];
       if (s === "setContentsScale:") state.contentsScale = a[0];
       if (s === "setType:") state.gradientType = a[0];
-      if (s === "setMask:") state.masked = true;
+      if (s === "setMask:") { state.masked = true; t._mask = a[0]; }
+      if (s === "setShadowRadius:") t._shadowRadius = Number(a[0]);
+      if (s === "setShouldRasterize:") t._raster = !!a[0];
       if (s === "setColors:") t._colors = a[0];
       if (s === "setStrokeColor:") t._stroke = a[0];
       if (s === "setPath:") {

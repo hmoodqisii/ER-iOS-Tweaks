@@ -39,9 +39,13 @@ for (const entry of REPO.packages) {
   const live = boot(file, { enabled: true });
   live.advance(100);
   if (entry.id === "er-island-ring") {
-    const fast = live.state.timers.filter((t) => !t.cancelled && t.interval < 500);
+    const fast = live.state.timers.filter((t) => !t.cancelled && t.repeat && t.interval < 1000);
+    const animated = new Set((live.state.animations || []).map((anim) => anim.layer));
+    const mixed = (live.state.layers || []).filter((layer) => layer._mask && Number(layer._shadowRadius || 0) > 0);
     record(entry.id + " zero per-frame JS", fast.length === 0 && (live.state.animations || []).length > 0,
       `fastTimers=${fast.length} animations=${(live.state.animations || []).length}`);
+    record(entry.id + " frame budget", fast.length === 0 && animated.size <= 2 && mixed.length === 0,
+      `fastTimers=${fast.length} animatedLayers=${animated.size} maskAndShadow=${mixed.length}`);
   }
   const start = heapMB();
   live.advance(2 * 60 * 60 * 1000);
