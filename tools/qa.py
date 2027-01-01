@@ -95,6 +95,9 @@ def main():
             check("holder.setMask_(shape)" in script and "gradient.setMask_" not in script, "island ring keeps the mask off the rotating gradient")
             check("جزيرةإطار=" in script and "مسار=" in script, "island ring logs the converted island frame and the path")
             check("expandBurst" in script and "burstGlow" in script, "island ring bursts with Core Animation when the island grows")
+            check("glowPower" in script and "قوة النور" in (ROOT / "tweaks" / "IslandRing" / "package.json").read_text(encoding="utf-8"), "island ring has an Arabic glow strength slider")
+            check("إعدادات تغيرت" in script and "applyLivePrefs" in script, "island ring applies settings on the existing layers")
+            check("const POLL = 5" in script and "setFrame:" in script, "island ring follows from the island frame hook and a 5 second tick")
             check("transform.rotation.z" not in script or "spinGradient" in script, "island ring spins the gradient around the island center")
             preview = ROOT / "previews" / "er-island-ring.gif"
             check(preview.is_file() and preview.stat().st_size > 100, "island ring gif preview")
