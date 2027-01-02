@@ -204,9 +204,18 @@ for (const entry of repo.packages) {
         const view = ring.state.curtain;
         let ok = !!(shape && view && shape._pathRect);
         if (ok) {
-          // 1.5.0: المسار محلي والطبقة بإطار صندوق الحلقة. نرجع المسار لإحداثيات النافذة.
-          const layerFrame = shape._frame || [0, 0, 0, 0];
-          const rect = [shape._pathRect[0] + layerFrame[0], shape._pathRect[1] + layerFrame[1], shape._pathRect[2], shape._pathRect[3]];
+          // المسار محلي داخل الطبقة، والطبقة قد تكون داخل holder. نجمع أصول الأب لحد النافذة.
+          const absOrigin = (layer) => {
+            let x = 0, y = 0, node = layer;
+            while (node) {
+              const f = node._frame || [0, 0, 0, 0];
+              x += f[0]; y += f[1];
+              node = node._parent;
+            }
+            return [x, y];
+          };
+          const layerOrigin = absOrigin(shape);
+          const rect = [shape._pathRect[0] + layerOrigin[0], shape._pathRect[1] + layerOrigin[1], shape._pathRect[2], shape._pathRect[3]];
           const stroke = Number(shape._lineWidth) || 0;
           const islandFrame = view._frame;
           const expect = [islandFrame[0] - stroke / 2, islandFrame[1] - stroke / 2, islandFrame[2] + stroke, islandFrame[3] + stroke];
@@ -259,8 +268,16 @@ for (const entry of repo.packages) {
   split.state.gain._frame = [0, 0, 84, 36.67];
   split.advance(5100);
   const splitPath = (split.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - 6) < 0.01);
-  const splitFrame = (splitPath && splitPath._frame) || [0, 0];
-  check(!!(splitPath && splitPath._pathRect && splitPath._pathRect[2] < 100 && splitPath._pathRect[0] + splitFrame[0] < 60), "island ring path follows the split capsule");
+  let splitOrigin = [0, 0];
+  {
+    let node = splitPath;
+    while (node) {
+      const f = node._frame || [0, 0, 0, 0];
+      splitOrigin = [splitOrigin[0] + f[0], splitOrigin[1] + f[1]];
+      node = node._parent;
+    }
+  }
+  check(!!(splitPath && splitPath._pathRect && splitPath._pathRect[2] < 100 && splitPath._pathRect[0] + splitOrigin[0] < 60), "island ring path follows the split capsule");
   check(follow.state.logs.some((line) => line.indexOf("جزيرةإطار=") !== -1 && line.indexOf("مسار=") !== -1), "island ring log includes the island frame and the path");
   const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "أبيض", thickness: 2.5, stateColors: false, glowPower: 40 });
   live.advance(50);
@@ -352,6 +369,23 @@ for (const entry of repo.packages) {
   touch.fireTouch("began", cx, cy);
   touch.fireTouch("ended", cx + 2, cy + 1);
   check(keysOf(touch.state).some((key) => key === "touchTap"), "island ring flashes a ripple on a tap");
+
+  // شريط اللمس: الدوران على التدرج، مو على طبقة الشكل. تدوير الطبقة كان يطلّع قوس برا الحلقة.
+  const spin = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true, touchStrength: 80 });
+  spin.advance(60);
+  const spinFrame = spin.state.curtain._frame;
+  const spinX = spinFrame[0] + spinFrame[2] / 2;
+  const spinY = spinFrame[1] + spinFrame[3] / 2;
+  spin.fireTouch("began", spinX, spinY);
+  spin.fireTouch("moved", spinX + 70, spinY);
+  spin.fireTouch("ended", spinX + 70, spinY);
+  const rotated = (spin.state.animations || [])
+    .filter((anim) => anim.keyPath === "transform.rotation.z")
+    .map((anim) => (spin.state.layers || []).find((layer) => layer.__id === anim.layer))
+    .filter(Boolean);
+  check(rotated.length > 0 && rotated.every((layer) => layer.__cls === "CAGradientLayer"),
+    "island ring rotates the streak gradient, not a shape layer");
+  check((spin.state.animations || []).some((anim) => anim.key === "touchSwipeOp"), "island ring fades the touch streak out on release");
 
   const quiet = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true });
   quiet.advance(60);

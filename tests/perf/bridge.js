@@ -502,6 +502,7 @@ function createBridge(options = {}) {
         // القناع طبقة في الشجرة، والتests تحتاج تشوفها.
         const mask = rawOf(a[0]);
         state.layers = state.layers || [];
+        if (mask) mask._parent = t;
         if (mask && !state.layers.includes(mask)) state.layers.push(mask);
       }
       if (s === "setColors:") t._colors = a[0];
@@ -511,6 +512,8 @@ function createBridge(options = {}) {
         t._pathRect = path && path._path ? path._path.slice() : null;
       }
       if (s === "setLineWidth:") t._lineWidth = Number(a[0]);
+      if (s === "setLineDashPattern:") t._dash = a[0] ? a[0].slice() : null;
+      if (s === "setOpacity:") t._opacity = Number(a[0]);
       return;
     }
     if (s === "addSublayer:") {
@@ -518,6 +521,7 @@ function createBridge(options = {}) {
       const layer = rawOf(a[0]);
       if (layer) {
         layer._removedLayer = false;
+        layer._parent = t;
         state.layers.push(layer);
       }
       return;

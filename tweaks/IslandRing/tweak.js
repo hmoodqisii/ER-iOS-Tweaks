@@ -1,7 +1,11 @@
-// حلقة الجزيرة 1.5.0
+// حلقة الجزيرة 1.5.1
 // خط واقعي يدور حول الجزيرة. الرسم من Core Animation على كرت الشاشة.
 // ما فيه نبضة جافاسكربت لكل إطار. الطبقة ما تستقبل لمس، واللمس يمر للجزيرة.
-// 1.5.0: طبقات الحركة صارت بإطار صندوق الحلقة بدل عرض الشاشة، والحركة على ثلاث طبقات بدل ست.
+// 1.5.0: طبقات الحركة صارت بإطار صندوق الحلقة بدل عرض الشاشة.
+// 1.5.1: الحركة على طبقة واحدة (القناع). شريط اللمس يدور تدرجه داخل القناع، مو الطبقة.
+// التفعيل ما يوقف المؤقت نهائياً، وإعادة البناء لها سقف زمني.
+// القناع بإطاره الصغير (55 ألف بكسل بدل 98). ما نمشي على شجرة الجزيرة إلا إذا تغير إطارها.
+// فحص الإعدادات ياخذ عينة كل ثانيتين، والمؤقت يبقى نص ثانية.
 // الحلقة تستجيب للمس والحركات من خطافات سلبية ترجع الأصل، وتحرك طبقات جاهزة.
 // التفعيل مطفي من البداية.
 
@@ -67,6 +71,8 @@ let ringCG = null;
 let lastGeomKey = "";
 let lastMotion = "";
 let decorStale = false;
+let lostCount = 0;
+let lastBuildAt = 0;
 let pressed = false;
 let pressAt = 0;
 let pressX = 0;
@@ -384,6 +390,18 @@ function ringPath(g) {
     const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(g.rect, Math.max(1, g.rect[3] / 2));
     return path.CGPath();
 }
+function maskGeom(g, thick) {
+    // القناع بحجم الحلقة نفسها. هو الطبقة الوحيدة اللي تعيد الرسم كل إطار، فمساحتها تفرق.
+    const mp = thick / 2 + 2;
+    const host = g.host;
+    const x0 = Math.max(0, host[0] - mp);
+    const y0 = Math.max(0, host[1] - mp);
+    const x1 = Math.min(screen().w, host[0] + host[2] + mp);
+    const y1 = Math.min(hostH, host[1] + host[3] + mp);
+    const frame = [x0, y0, Math.max(2, x1 - x0), Math.max(2, y1 - y0)];
+    const rect = [host[0] - x0, host[1] - y0, host[2], host[3]];
+    return { frame: frame, rect: rect };
+}
 function rectKey(rect) {
     if (!rect) return "";
     return rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
@@ -639,8 +657,12 @@ function stopPrefsWatch() {
 function armPrefsWatch() {
     if (stopPrefs) return;
     // jinsb يستدعي onPrefs فور التغيير. الفحص الخفيف احتياط إذا النداء ما وصل.
+    let tick = 0;
     stopPrefs = every(0.5, function () {
         if (!live() || !shape) return;
+        // العينة كل ثانيتين بدل كل نص ثانية. كل قراءة إعداد نداء جسر، ونداءات كثيرة تعني تقطيع.
+        tick = (tick + 1) % 4;
+        if (tick !== 0) return;
         if (prefsSnapshot() !== lastPrefs) schedulePrefs();
     });
 }
@@ -956,8 +978,13 @@ function applyRingGeometry(g, cg, thick, full) {
         try { layer.setPath_(cg); } catch (e) {}
     }
     if (shape) {
-        try { shape.setFrame_(localFrame); } catch (e) {}
-        try { shape.setPath_(cg); } catch (e) {}
+        const mg = maskGeom(g, thick);
+        const mf = [mg.frame[0] - g.frame[0], mg.frame[1] - g.frame[1], mg.frame[2], mg.frame[3]];
+        try { shape.setFrame_(mf); } catch (e) {}
+        try {
+            const mp = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(mg.rect, Math.max(1, mg.rect[3] / 2));
+            shape.setPath_(mp.CGPath());
+        } catch (e) { try { shape.setPath_(cg); } catch (e2) {} }
     }
     if (holder) { try { holder.setFrame_(hostFrame); } catch (e) {} }
     if (gradient) {
@@ -1003,38 +1030,24 @@ function spinCenter(layer, frame, center) {
     try { layer.setPosition_([center[0], center[1]]); } catch (e) {}
 }
 function applyRingDash(style, peri, snake) {
+    // الشرطات على القناع وحده. كل طبقة شكل تتحرك تعني إعادة رسم كل إطار.
     const snakeLen = Math.max(12, Math.min(peri * 0.42, snake));
-    const tail = Math.min(peri * 0.62, snakeLen * 1.9);
     if (style === "ثعبان") {
         dashOf(shape, [snakeLen, Math.max(18, peri - snakeLen)]);
-        dashOf(glow, [snakeLen, Math.max(18, peri - snakeLen)]);
-        dashOf(fade, [tail, Math.max(18, peri - tail)]);
     } else if (style === "نقاط") {
         dashOf(shape, [0.1, 9]);
-        dashOf(glow, [0.1, 9]);
-        dashOf(fade, null);
     } else if (style === "مذنب مزدوج") {
         const half = Math.max(16, peri * 0.22);
         dashOf(shape, [half, Math.max(18, peri / 2 - half)]);
-        dashOf(glow, [half, Math.max(18, peri / 2 - half)]);
-        dashOf(fade, null);
     } else if (style === "موجة") {
         dashOf(shape, [Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]);
-        dashOf(glow, [Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]);
-        dashOf(fade, null);
     } else if (style === "مزدوج") {
         const twin = Math.max(14, peri * 0.2);
         dashOf(shape, [twin, Math.max(20, peri - twin)]);
-        dashOf(glow, [twin, Math.max(20, peri - twin)]);
-        dashOf(fade, null);
     } else if (style === "لمعان") {
         dashOf(shape, [Math.max(10, peri * 0.1), Math.max(18, peri - Math.max(10, peri * 0.1))]);
-        dashOf(glow, null);
-        dashOf(fade, null);
     } else {
         dashOf(shape, null);
-        dashOf(glow, null);
-        dashOf(fade, null);
     }
 }
 function startMotion(style, g, peri, snake, duration) {
@@ -1044,21 +1057,15 @@ function startMotion(style, g, peri, snake, duration) {
     const size = [g.frame[2], g.frame[3]];
     if (style === "ثعبان") {
         phaseOf(shape, 0, peri, duration, "orbit");
-        phaseOf(glow, 0, peri, duration, "orbitGlow");
-        phaseOf(fade, snakeLen - tail, snakeLen - tail + peri, duration, "tail");
         if (gradient) spinGradient(gradient, size, g.center, duration * 2.4);
     } else if (style === "نقاط") {
         phaseOf(shape, 0, 18, duration, "orbit");
-        phaseOf(glow, 0, 18, duration, "orbitGlow");
         if (gradient) spinGradient(gradient, size, g.center, duration * 2.2);
     } else if (style === "نبض") {
         const pulse = Math.max(0.8, 2.1 / speed);
         anchorLocal(shape, g);
-        anchorHost(glow, g);
-        anchorHost(fade, g);
         addAnim(shape, "opacity", 0.42, 1, pulse, "pulse", true);
         addAnim(glow, "opacity", 0.2, 0.8, pulse, "pulseGlow", true);
-        addAnim(fade, "opacity", 0.1, 0.42, pulse, "pulseTail", true);
         addAnim(shape, "transform.scale", 0.985, 1, pulse, "pulseScale", true);
         if (gradient) spinGradient(gradient, size, g.center, duration * 3);
     } else if (style === "تنفس") {
@@ -1069,16 +1076,14 @@ function startMotion(style, g, peri, snake, duration) {
         if (gradient) spinGradient(gradient, size, g.center, duration * 4);
     } else if (style === "مذنب مزدوج") {
         phaseOf(shape, 0, peri, duration, "twin");
-        phaseOf(glow, 0, peri, duration, "twinGlow");
         if (gradient) spinGradient(gradient, size, g.center, duration * 2);
     } else if (style === "موجة") {
-        addAnim(glow, "opacity", 0.15, 0.85, Math.max(0.7, 1.4 / speed), "wave", true);
+        addAnim(glowLayer, "opacity", 0.08, 0.2, Math.max(0.7, 1.4 / speed), "wave", true);
         phaseOf(shape, 0, peri, duration * 1.4, "waveDash");
-        phaseOf(glow, 0, peri, duration * 1.4, "waveGlow");
         if (gradient) spinGradient(gradient, size, g.center, duration * 1.6);
     } else if (style === "نبض قلب") {
         const beat = Math.max(0.7, 1.15 / speed);
-        addAnim(glow, "opacity", 0.2, 1, beat, "heart", true);
+        addAnim(glow, "opacity", 0.25, 0.9, beat, "heart", true);
         addAnim(shape, "opacity", 0.55, 1, beat, "heartShape", true);
         addAnim(glowLayer, "opacity", 0.06, 0.14 + glowPower() * 0.35, beat, "heartGlow", true);
     } else if (style === "شرر") {
@@ -1102,7 +1107,7 @@ function startMotion(style, g, peri, snake, duration) {
         if (gradient) spinGradient(gradient, size, g.center, duration * 2.5);
     } else if (style === "قوس متحرك") {
         if (gradient) spinGradient(gradient, size, g.center, duration * 1.2);
-        addAnim(glow, "opacity", 0.25, 0.85, 1.2, "rainbowHi", true);
+        addAnim(glow, "opacity", 0.3, 0.8, 1.2, "rainbowHi", true);
     } else if (style === "رادار") {
         // موجة رادار: حلقة تتسع وتخفت على نفس المسار.
         const wave = Math.max(1, 1.7 / speed);
@@ -1119,12 +1124,10 @@ function startMotion(style, g, peri, snake, duration) {
     } else if (style === "مزدوج") {
         // ثعبانان يدوران بعكس بعض.
         phaseOf(shape, 0, peri, duration, "dualA");
-        phaseOf(glow, 0, peri, duration, "dualB");
-        phaseOf(fade, peri, 0, duration * 1.1, "dualTail");
         if (gradient) spinGradient(gradient, size, g.center, duration * 2);
     } else {
         // شحن
-        addAnim(glow, "opacity", 0.22, 0.8, 1.6, "chargeHi", true);
+        addAnim(glow, "opacity", 0.25, 0.8, 1.6, "chargeHi", true);
         if (gradient) spinGradient(gradient, size, g.center, 8);
         lastLevel = batteryLevel();
         try { shape.setStrokeEnd_(lastLevel); } catch (e) {}
@@ -1188,17 +1191,19 @@ function buildRing() {
     opacityOf(glow, 0.22 + power * 0.34);
     hostView.layer().addSublayer_(glow);
 
-    // ذيل الثعبان: خط أطول بشفافية أخف، يمشي خلف الرأس.
-    fade = makeStroke(cg, g.frame, Math.max(1, thick * 0.8), pal.core);
-    opacityOf(fade, 0.22);
-    hostView.layer().addSublayer_(fade);
-
     if (style === "شحن" || style === "رادار") {
         track = makeStroke(cg, g.frame, thick, rgba(1, 1, 1, 0.16));
         hostView.layer().addSublayer_(track);
     }
 
-    shape = makeStroke(cg, g.frame, thick, rgba(1, 1, 1, 1));
+    // القناع: أصغر إطار ممكن، لأنه الوحيد اللي يعيد الرسم كل إطار.
+    const mg = maskGeom(g, thick);
+    const mf = [mg.frame[0] - g.frame[0], mg.frame[1] - g.frame[1], mg.frame[2], mg.frame[3]];
+    let maskPath = cg;
+    try {
+        maskPath = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(mg.rect, Math.max(1, mg.rect[3] / 2)).CGPath();
+    } catch (e) { maskPath = cg; }
+    shape = makeStroke(maskPath, mf, thick, rgba(1, 1, 1, 1));
     try {
         // القناع على طبقة ثابتة. التدرج يدور داخلها، والمسار ما يدور معه.
         holder = cls("CALayer").alloc().init();
@@ -1228,6 +1233,7 @@ function buildRing() {
     paintLayer(streakHolder);
     streakHolder.setFrame_(g.frame);
     streakGradient = makeStreakGradient(g.frame, g.center, pal);
+    spinCenter(streakGradient, [0, 0, g.frame[2], g.frame[3]], g.center);
     streakMask = makeStroke(cg, [0, 0, g.frame[2], g.frame[3]], thick + 1, rgba(1, 1, 1, 1));
     streakHolder.addSublayer_(streakGradient);
     streakHolder.setMask_(streakMask);
@@ -1263,19 +1269,25 @@ function fadeAnim(layer, from, to, duration, key) {
     } catch (e) {}
 }
 function tintStatus(kind) {
-    // الحالة تلون الهالة بنفس خفيف. ما تبدل لون الحلقة، وما تحط نقطة.
-    if (!glowLayer) return;
+    // الحالة تلون الهالة كلها بنفس خفيف. ما تبدل لون الحلقة، وما تحط نقطة.
     const color = statusColor(kind);
     const soft = boolPref("glow") ? 1 : 0;
+    const pal = activePalette();
+    const haloBase = soft * (0.04 + glowPower() * 0.10);
+    const midBase = soft * (0.08 + glowPower() * 0.16);
     if (!color) {
-        const pal = activePalette();
-        try { glowLayer.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
-        fadeAnim(glowLayer, 0.22, soft * (0.08 + glowPower() * 0.16), 0.4, "status");
+        try { if (halo) halo.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
+        try { if (glowLayer) glowLayer.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
+        fadeAnim(halo, 0.3, haloBase, 0.4, "status");
+        fadeAnim(glowLayer, 0.24, midBase, 0.4, "status");
         return;
     }
-    try { glowLayer.setStrokeColor_(color.CGColor()); } catch (e) {}
-    try { glowLayer.setOpacity_(0.16 + glowPower() * 0.18); } catch (e) {}
-    addAnim(glowLayer, "opacity", 0.12, 0.2 + glowPower() * 0.24, 2.4, "status", true);
+    try { if (halo) halo.setStrokeColor_(color.CGColor()); } catch (e) {}
+    try { if (glowLayer) glowLayer.setStrokeColor_(color.CGColor()); } catch (e) {}
+    try { if (halo) halo.setOpacity_(haloBase + 0.14); } catch (e) {}
+    try { if (glowLayer) glowLayer.setOpacity_(midBase + 0.16); } catch (e) {}
+    addAnim(halo, "opacity", Math.max(0.02, haloBase), haloBase + 0.2, 2.4, "status", true);
+    addAnim(glowLayer, "opacity", Math.max(0.03, midBase), midBase + 0.24, 2.4, "status", true);
 }
 function placeMark() {
     const kind = markKind();
@@ -1414,9 +1426,10 @@ function dragRing(dx) {
     streakAngle = from + kick;
     if (!streakOn) {
         streakOn = true;
-        quickAnim(streakHolder, "opacity", 0, 0.3 + 0.5 * s, 0.08, "touchDragOp", false);
+        opacityOf(streakHolder, 0.3 + 0.5 * s);
     }
-    rotateTo(streakHolder, from, streakAngle, 0.18, "touchDrag");
+    // ندير التدرج داخل القناع، مو الطبقة: تدوير الطبقة كان يطلّع قوس برا الحلقة.
+    rotateTo(streakGradient, from, streakAngle, 0.18, "touchDrag");
     quickAnim(rippleA, "opacity", 0, 0.1 + 0.2 * s, 0.1, "touchPress", false);
 }
 function tapFlash() {
@@ -1427,6 +1440,7 @@ function tapFlash() {
     quickAnim(rippleB, "opacity", 0.25 + 0.35 * s, 0, 0.42, "touchTapOut", false);
     quickAnim(rippleB, "transform.scale", 1, 1 + 0.02 * s, 0.42, "touchTapScale", false);
     quickAnim(streakHolder, "opacity", streakOn ? 0.5 : 0, 0, 0.18, "touchDragOp", false);
+    opacityOf(streakHolder, 0);
     streakOn = false;
     buzzSoft();
 }
@@ -1438,11 +1452,12 @@ function swipeKick(sign) {
     streakAngle = from + sign * 0.85;
     if (!streakOn) {
         streakOn = true;
-        quickAnim(streakHolder, "opacity", 0, 0.35 + 0.4 * s, 0.06, "touchDragOp", false);
+        opacityOf(streakHolder, 0.35 + 0.4 * s);
     }
-    rotateTo(streakHolder, from, streakAngle, 0.26, "touchSwipe");
+    rotateTo(streakGradient, from, streakAngle, 0.26, "touchSwipe");
     quickAnim(rippleA, "opacity", 0.1 + 0.25 * s, 0, 0.24, "touchPress", false);
     quickAnim(streakHolder, "opacity", 0.35 + 0.4 * s, 0, 0.3, "touchSwipeOp", false);
+    opacityOf(streakHolder, 0);
     streakOn = false;
     buzzSoft();
 }
@@ -1637,7 +1652,8 @@ function followIsland() {
     try {
         // الخطاف ينضرب مع كل تغيير إطار في الجزيرة. القراءة الرخيصة تمنع المشي الكامل على الشجرة.
         const rawKey = islandRawKey();
-        if (rawKey && rawKey === lastRawFrame && Date.now() - lastWalkAt < 400) return;
+        // المشي على شجرة نافذة الجزيرة غالي. ما يصير إلا إذا تغير الإطار فعلاً، أو كل 30 ثانية تأكيد.
+        if (rawKey && rawKey === lastRawFrame && Date.now() - lastWalkAt < 30000) return;
         const rect = islandRectNow();
         const key = rectKey(rect);
         lastRawFrame = rawKey;
@@ -1702,6 +1718,7 @@ function installIslandHooks() {
 }
 function sync() {
     dumpHierarchy();
+    lastBuildAt = Date.now();
     removeRing();
     const reason = hideReason();
     if (reason) {
@@ -1719,15 +1736,29 @@ function sync() {
         reportVisible("فشل البناء");
     }
 }
+function rebuild(reason) {
+    // إعادة البناء لها سقف زمني. الحلقة كانت تنطفي وتشتغل إذا السبب ظل قائم.
+    const now = Date.now();
+    if (now - lastBuildAt < 20000) {
+        logOnce("rebuild-" + reason, "تأجيل إعادة البناء: " + reason);
+        return;
+    }
+    lastBuildAt = now;
+    log("[" + NAME + "] أعيد البناء: سبب=" + reason);
+    sync();
+}
 function armPoll() {
     if (stopPoll) return;
     stopPoll = every(POLL, function () {
         try {
-        if (!userOn()) { stopWatch(); stopPrefsWatch(); removeRing(); return; }
+        // المؤقت يكمل حتى لو التفعيل مطفي، عشان ترجع الحلقة إذا رجع الإعداد. كان يوقف نهائي.
+        if (!userOn()) { removeRing(); return; }
         const want = shouldShow();
         const lost = overlayLost(passWindow);
+        lostCount = lost ? lostCount + 1 : 0;
         // NetHUD يعيد النافذة إذا انخفضت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
-        if (want && (!shape || lost)) sync();
+        if (want && !shape) rebuild("ما فيه حلقة");
+        else if (want && lostCount >= 2) rebuild("النافذة ضاعت");
         if (!want && shape) { fadeHost(0); removeRing(); }
         if (want && shape && stateKey() !== lastState) { schedulePrefs(); }
         if (want && shape && prefsSnapshot() !== lastPrefs) schedulePrefs();
