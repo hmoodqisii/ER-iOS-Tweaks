@@ -24,6 +24,8 @@ Limneos فيه هيدر iOS 27، والصفحة طلبت تحقق Cloudflare ف�
 | `_SBGainMapView` | مثبت | [SpringBoard.tbd في iOS 27.0](https://github.com/xybp888/iOS-SDKs/blob/master/iPhoneOS27.0.sdk/System/Library/PrivateFrameworks/SpringBoard.framework/SpringBoard.tbd). وجود العرض على الشاشة وقت التشغيل مو مجرب. إذا ما انلقى، الحلقة تستخدم مقاس الشاشة وتكتب `ما لقيت عرض الجزيرة` |
 | `_SBSystemApertureMagiciansCurtainView` | مثبت | نفس ملف رموز SpringBoard في iOS 27.0 |
 | `SBSystemApertureContainerView` | مرجح | تعديل DynamicNotLand وTypeX يقرآن هذا الصنف كحاوية الجزيرة. إطارها يتغير مع التوسيع. الحزمة تحوّل الإطار بـ `convertRect:toView:` |
+| `touchesBegan:withEvent:` وأخواتها على عروض الجزيرة | غير معروف | UIKit يعرّفها على `UIView`. ما لقيت هيدر يثبت إن `SBSystemApertureContainerView` تعيد تنفيذها. الحزمة تركّب 12 خطاف، وإذا ما ركب منها ولا واحد تسجّل `ما لقيت خطاف اللمس` وتشتغل بلا استجابة للمس |
+| `UIImpactFeedbackGenerator` | مثبت | واجهة UIKit العامة. الاستخدام اختياري ومطفي من البداية |
 | `SBTelephonyManager.inCall` | مرجح | تعديلات SpringBoard تقرأ `sharedTelephonyManager` و`inCall`. إذا فشل، السجل يكتب `SBTelephonyManager` |
 | `SBMediaController` | مثبت | نفس ملف رموز SpringBoard في iOS 27.0 فيه اسم الصنف |
 | `SBMediaController.sharedInstance` | غير معروف | ما قدرت أقرأ هيدر الصنف. عند التشغيل السجل يكتب `sharedInstance=نعم` أو الخطأ |
