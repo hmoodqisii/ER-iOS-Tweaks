@@ -1,6 +1,7 @@
-// حلقة الجزيرة 1.4.0
+// حلقة الجزيرة 1.5.0
 // خط واقعي يدور حول الجزيرة. الرسم من Core Animation على كرت الشاشة.
 // ما فيه نبضة جافاسكربت لكل إطار. الطبقة ما تستقبل لمس، واللمس يمر للجزيرة.
+// 1.5.0: طبقات الحركة صارت بإطار صندوق الحلقة بدل عرض الشاشة، والحركة على ثلاث طبقات بدل ست.
 // الحلقة تستجيب للمس والحركات من خطافات سلبية ترجع الأصل، وتحرك طبقات جاهزة.
 // التفعيل مطفي من البداية.
 
@@ -13,9 +14,9 @@ let hostView = null;
 let shape = null;
 let glow = null;
 let gradient = null;
-let highlight = null;
 let track = null;
-let fadeLayers = [];
+let fade = null;
+let halo = null;
 let percentLabel = null;
 let passWindow = null;
 let stopPoll = null;
@@ -53,7 +54,19 @@ let prefGen = 0;
 let lastThick = 0;
 let rippleA = null;
 let rippleB = null;
-let streak = null;
+let streakHolder = null;
+let streakGradient = null;
+let streakMask = null;
+let streakAngle = 0;
+let streakOn = false;
+let ringFrame = null;
+let ringRect = null;
+let ringPeri = 0;
+let ringCenter = null;
+let ringCG = null;
+let lastGeomKey = "";
+let lastMotion = "";
+let decorStale = false;
 let pressed = false;
 let pressAt = 0;
 let pressX = 0;
@@ -70,7 +83,6 @@ let batteryCache = null;
 let batteryAt = 0;
 let hapticGen = null;
 let hapticMiss = false;
-
 function logOnce(key, msg) {
     if (logged[key]) return;
     logged[key] = true;
@@ -333,8 +345,14 @@ function strokeWidth() {
 function glowPower() {
     return Math.max(0, Math.min(100, numPref("glowPower", 70))) / 100;
 }
-function ringPathRect(island, thick) {
-    // الخط يتمركز على المسار. نصف السماكة للخارج يخلي الحافة الداخلية على حد الجزيرة، والسماكة تكبر برا.
+function glowRadius() {
+    // نصف قطر التوهج. كان ظل على الطبقة، والحين خطوط عريضة مكدسة بلا ظل.
+    return 4 + strokeWidth() * 0.5 + glowPower() * 10;
+}
+function ringGeom(island, thick) {
+    // الخط يتمركز على المسار: نصف السماكة للخارج يخلي الحافة الداخلية على حد الجزيرة.
+    // 1.5.0: المسار في إحداثيات محلية، والطبقة بإطار صندوق الحلقة بس.
+    // الطبقة بعرض الشاشة كانت تعيد رسم 424 ألف بكسل مع كل إطار؛ صندوق الحلقة 100 ألف.
     const out = thick / 2;
     let x = island[0] - out;
     let y = island[1] - out;
@@ -344,7 +362,35 @@ function ringPathRect(island, thick) {
     if (y < 0.5) y = 0.5;
     if (right > screen().w - 0.5) right = screen().w - 0.5;
     if (bottom > hostH - 0.5) bottom = hostH - 0.5;
-    return [x, y, Math.max(2, right - x), Math.max(2, bottom - y)];
+    const w = Math.max(2, right - x);
+    const h = Math.max(2, bottom - y);
+    const widest = thick + 12 + glowPower() * 14;
+    let pad = widest / 2 + 3;
+    if (pad < 4) pad = 4;
+    if (pad > 26) pad = 26;
+    const fx = Math.max(0, x - pad);
+    const fy = Math.max(0, y - pad);
+    const fw = Math.min(screen().w, x + w + pad) - fx;
+    const fh = Math.min(hostH, y + h + pad) - fy;
+    return {
+        frame: [fx, fy, fw, fh],
+        rect: [x - fx, y - fy, w, h],
+        host: [x, y, w, h],
+        center: [x - fx + w / 2, y - fy + h / 2],
+        peri: stadiumLength([0, 0, w, h])
+    };
+}
+function ringPath(g) {
+    const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(g.rect, Math.max(1, g.rect[3] / 2));
+    return path.CGPath();
+}
+function rectKey(rect) {
+    if (!rect) return "";
+    return rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+}
+function geomKey(g, thick) {
+    if (!g) return "";
+    return rectKey(g.frame) + "|" + rectKey(g.rect) + "|" + Math.round(thick * 10) / 10;
 }
 function neededHost(island, thick) {
     const bottom = island[1] + island[3] + thick + 16;
@@ -551,7 +597,7 @@ function colorSource() {
 }
 function activePalette() {
     // اللون المختار يفوز من البداية. لون الحالة، إذا انشغل، يتبع المكالمة والشحن والموسيقى فقط.
-    // توفير الطاقة والبطارية المنخفضة ما يستبدلون اللون.
+    // توفير الطاقة والبطارية المنخفضة ما يستبدلون اللون. الحين يلوّنون الهالة بس.
     if (boolPref("stateColors")) {
         if (inCall()) return palette("مكالمة");
         if (charging()) return chargePalette();
@@ -629,35 +675,34 @@ function fadeHost(to) {
     try { hostView.setAlpha_(to); } catch (e) {}
 }
 function removeRing() {
-    dropLayer(shape);
-    dropLayer(glow);
-    dropLayer(glowLayer);
-    dropLayer(emitter);
-    dropLayer(mark);
-    dropLayer(gradient);
-    dropLayer(holder);
-    dropLayer(highlight);
-    dropLayer(track);
-    dropLayer(rippleA);
-    dropLayer(rippleB);
-    dropLayer(streak);
-    rippleA = null;
-    rippleB = null;
-    streak = null;
-    pressed = false;
-    for (let i = 0; i < fadeLayers.length; i++) dropLayer(fadeLayers[i]);
-    fadeLayers = [];
-    shape = null;
-    glow = null;
+    const all = [halo, glowLayer, glow, fade, shape, holder, gradient, track, emitter, rippleA, rippleB, streakHolder, streakGradient, streakMask, mark];
+    for (let i = 0; i < all.length; i++) dropLayer(all[i]);
+    halo = null;
     glowLayer = null;
+    glow = null;
+    fade = null;
+    shape = null;
+    holder = null;
+    gradient = null;
+    track = null;
     emitter = null;
     emitterCell = null;
+    rippleA = null;
+    rippleB = null;
+    streakHolder = null;
+    streakGradient = null;
+    streakMask = null;
     mark = null;
+    pressed = false;
+    streakAngle = 0;
+    ringFrame = null;
+    ringRect = null;
+    ringPeri = 0;
+    ringCenter = null;
+    ringCG = null;
+    lastGeomKey = "";
+    decorStale = false;
     lastMark = "";
-    gradient = null;
-    holder = null;
-    highlight = null;
-    track = null;
     if (percentLabel) {
         try { percentLabel.removeFromSuperview(); } catch (e) {}
         percentLabel = null;
@@ -770,11 +815,11 @@ function stadiumLength(frame) {
     const h = frame[3];
     return 2 * Math.max(0, w - h) + Math.PI * h;
 }
-function makeStroke(path, width, color) {
+function makeStroke(cg, frame, width, color) {
     const layer = cls("CAShapeLayer").alloc().init();
     paintLayer(layer);
-    try { layer.setFrame_([0, 0, screen().w, hostH]); } catch (e) {}
-    layer.setPath_(path.CGPath());
+    try { layer.setFrame_(frame); } catch (e) {}
+    layer.setPath_(cg);
     layer.setFillColor_(clearColor().CGColor());
     layer.setStrokeColor_(color.CGColor());
     layer.setLineWidth_(width);
@@ -787,12 +832,14 @@ function colorStops(pal) {
     for (let i = 0; i < pal.stops.length; i++) out.push(pal.stops[i].CGColor());
     return out;
 }
-function makeGradient(frame, pal, island) {
+function streakStops(pal) {
+    // شريط الاستجابة: قمة صغيرة شفافة حولها.
+    return [rgba(1, 1, 1, 0).CGColor(), pal.highlight.CGColor(), pal.highlight.CGColor(), rgba(1, 1, 1, 0).CGColor(), rgba(1, 1, 1, 0).CGColor()];
+}
+function makeGradient(frame, center, pal) {
     const layer = cls("CAGradientLayer").alloc().init();
     paintLayer(layer);
-    layer.setFrame_(frame);
-    const cx = (island[0] + island[2] / 2) / frame[2];
-    const cy = (island[1] + island[3] / 2) / frame[3];
+    layer.setFrame_([0, 0, frame[2], frame[3]]);
     let conic = false;
     try {
         layer.setType_("conic");
@@ -801,6 +848,8 @@ function makeGradient(frame, pal, island) {
     layer.setColors_(colorStops(pal));
     if (pal.stops.length === 5) layer.setLocations_([0, 0.18, 0.46, 0.74, 1]);
     else layer.setLocations_([0, 0.16, 0.34, 0.52, 0.76, 1]);
+    const cx = center[0] / Math.max(1, frame[2]);
+    const cy = center[1] / Math.max(1, frame[3]);
     if (conic) {
         layer.setStartPoint_([cx, cy]);
         layer.setEndPoint_([Math.min(0.98, cx + 0.28), cy]);
@@ -810,58 +859,80 @@ function makeGradient(frame, pal, island) {
     }
     return layer;
 }
+function makeStreakGradient(frame, center, pal) {
+    const layer = cls("CAGradientLayer").alloc().init();
+    paintLayer(layer);
+    layer.setFrame_([0, 0, frame[2], frame[3]]);
+    try { layer.setType_("conic"); } catch (e) {}
+    layer.setColors_(streakStops(pal));
+    layer.setLocations_([0, 0.02, 0.08, 0.16, 1]);
+    const cx = center[0] / Math.max(1, frame[2]);
+    const cy = center[1] / Math.max(1, frame[3]);
+    try { layer.setStartPoint_([cx, cy]); } catch (e) {}
+    try { layer.setEndPoint_([Math.min(0.98, cx + 0.28), cy]); } catch (e) {}
+    return layer;
+}
 function addAnim(layer, keyPath, from, to, duration, key, reverse) {
-    const anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
-    anim.setFromValue_(from);
-    anim.setToValue_(to);
-    anim.setDuration_(duration);
-    try { anim.setRepeatCount_(1e20); } catch (e) { anim.setRepeatCount_(999999); }
-    anim.setRemovedOnCompletion_(false);
-    if (reverse) {
-        try { anim.setAutoreverses_(true); } catch (e) {}
-    }
+    if (!layer) return;
     try {
-        const name = reverse ? "easeInEaseOut" : "linear";
-        anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_(name));
-    } catch (e) {}
-    layer.addAnimation_forKey_(anim, key);
+        const anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
+        anim.setFromValue_(from);
+        anim.setToValue_(to);
+        anim.setDuration_(duration);
+        try { anim.setRepeatCount_(1e20); } catch (e) { anim.setRepeatCount_(999999); }
+        anim.setRemovedOnCompletion_(false);
+        if (reverse) {
+            try { anim.setAutoreverses_(true); } catch (e) {}
+        }
+        try {
+            const name = reverse ? "easeInEaseOut" : "linear";
+            anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_(name));
+        } catch (e) {}
+        layer.addAnimation_forKey_(anim, key);
+    } catch (e) { logOnce("anim-" + key, "حركة " + String(e)); }
 }
 function orbitDuration() {
     return Math.max(0.8, 3.6 / Math.max(0.4, numPref("speed", 1)));
-}
-function applyGlow(layer, pal, path, strong) {
-    const power = glowPower();
-    const thick = strokeWidth();
-    try { layer.setShadowColor_(pal.glow.CGColor()); } catch (e) {}
-    if (path) {
-        try { layer.setShadowPath_(path.CGPath()); } catch (e) {}
-    }
-    layer.setShadowOffset_([0, 0]);
-    if (power <= 0 && !strong) {
-        layer.setShadowOpacity_(0);
-        layer.setShadowRadius_(0);
-        return;
-    }
-    const boost = strong ? 0.15 : 0;
-    layer.setShadowOpacity_(Math.min(1, 0.25 + power * 0.7 + boost));
-    let radius = 3 + thick * 0.45 + power * 10 + (strong ? 3 : 0);
-    const top = lastIslandRect ? Number(lastIslandRect[1]) : 20;
-    const room = Math.max(2, top - 2);
-    if (radius > room) radius = room;
-    layer.setShadowRadius_(radius);
 }
 function setPercent(level) {
     if (!percentLabel) return;
     const pct = Math.round(level * 100);
     try { percentLabel.setText_(String(pct) + "%"); } catch (e) {}
 }
-function spinGradient(layer, island, duration) {
+function dashOf(layer, pattern) {
+    if (!layer) return;
+    try { layer.setLineDashPattern_(pattern); } catch (e) {}
+}
+function phaseOf(layer, from, to, duration, key) {
+    if (!layer) return;
+    addAnim(layer, "lineDashPhase", from, to, duration, key, false);
+}
+function widthOf(layer, width) {
+    if (!layer) return;
+    try { layer.setLineWidth_(width); } catch (e) {}
+}
+function opacityOf(layer, value) {
+    if (!layer) return;
+    try { layer.setOpacity_(value); } catch (e) {}
+}
+function spinGradient(layer, size, center, duration) {
     // الدوران حول مركز الجزيرة، مو مركز الشريط. القناع ما يدور مع التدرج.
-    const cx = island[0] + island[2] / 2;
-    const cy = island[1] + island[3] / 2;
-    try { layer.setAnchorPoint_([cx / screen().w, cy / hostH]); } catch (e) {}
-    try { layer.setPosition_([cx, cy]); } catch (e) {}
+    if (!layer) return;
+    const w = Math.max(1, size[0]);
+    const h = Math.max(1, size[1]);
+    try { layer.setAnchorPoint_([center[0] / w, center[1] / h]); } catch (e) {}
+    try { layer.setPosition_([center[0], center[1]]); } catch (e) {}
     addAnim(layer, "transform.rotation.z", 0, Math.PI * 2, duration, "spin", false);
+}
+function anchorLocal(layer, g) {
+    if (!layer) return;
+    try { layer.setAnchorPoint_([g.center[0] / Math.max(1, g.frame[2]), g.center[1] / Math.max(1, g.frame[3])]); } catch (e) {}
+    try { layer.setPosition_([g.center[0], g.center[1]]); } catch (e) {}
+}
+function anchorHost(layer, g) {
+    if (!layer) return;
+    try { layer.setAnchorPoint_([g.center[0] / Math.max(1, g.frame[2]), g.center[1] / Math.max(1, g.frame[3])]); } catch (e) {}
+    try { layer.setPosition_([g.frame[0] + g.center[0], g.frame[1] + g.center[1]]); } catch (e) {}
 }
 function fitHost(island, thick) {
     const next = neededHost(island, thick);
@@ -871,58 +942,269 @@ function fitHost(island, thick) {
     try { hostView.setFrame_([0, 0, s.w, hostH]); } catch (e) {}
     try { passWindow.setFrame_([0, 0, s.w, hostH]); } catch (e) {}
 }
+function applyRingGeometry(g, cg, thick, full) {
+    // المسار محلي لكل الطبقات. طبقات النافذة بإطار الصندوق، وطبقات holder من أصلها.
+    // full=false وقت تمدد الجزيرة: نحدّث الخط والذيل والقناع بس، والزينة تنزل بعد ما تسكن.
+    const hostFrame = g.frame;
+    const localFrame = [0, 0, g.frame[2], g.frame[3]];
+    const core = [glow, fade];
+    const decor = [halo, glowLayer, track, rippleA, rippleB, streakMask];
+    for (let i = 0; i < core.length; i++) {
+        const layer = core[i];
+        if (!layer) continue;
+        try { layer.setFrame_(hostFrame); } catch (e) {}
+        try { layer.setPath_(cg); } catch (e) {}
+    }
+    if (shape) {
+        try { shape.setFrame_(localFrame); } catch (e) {}
+        try { shape.setPath_(cg); } catch (e) {}
+    }
+    if (holder) { try { holder.setFrame_(hostFrame); } catch (e) {} }
+    if (gradient) {
+        try { gradient.setFrame_(localFrame); } catch (e) {}
+        spinCenter(gradient, localFrame, g.center);
+    }
+    if (full) {
+        for (let i = 0; i < decor.length; i++) {
+            const layer = decor[i];
+            if (!layer || layer === streakMask) continue;
+            try { layer.setFrame_(hostFrame); } catch (e) {}
+            try { layer.setPath_(cg); } catch (e) {}
+        }
+        if (streakMask) {
+            try { streakMask.setFrame_(localFrame); } catch (e) {}
+            try { streakMask.setPath_(cg); } catch (e) {}
+        }
+        if (emitter) { try { emitter.setFrame_(hostFrame); } catch (e) {} }
+    }
+    // شريط الاستجابة يتحدث وقت اللمس بس.
+    if (streakHolder && (full || Date.now() - lastReactionAt < 900)) {
+        try { streakHolder.setFrame_(hostFrame); } catch (e) {}
+        if (streakGradient) {
+            try { streakGradient.setFrame_(localFrame); } catch (e) {}
+            spinCenter(streakGradient, localFrame, g.center);
+        }
+        if (streakMask && !full) {
+            try { streakMask.setFrame_(localFrame); } catch (e) {}
+            try { streakMask.setPath_(cg); } catch (e) {}
+        }
+    }
+}
+function spinCenter(layer, frame, center) {
+    // يحدّث مركز التدرج والدوران بعد تغير الصندوق، بلا ما يلمس الحركة الشغالة.
+    if (!layer) return;
+    const w = Math.max(1, frame[2]);
+    const h = Math.max(1, frame[3]);
+    const cx = center[0] / w;
+    const cy = center[1] / h;
+    try { layer.setStartPoint_([cx, cy]); } catch (e) {}
+    try { layer.setEndPoint_([Math.min(0.98, cx + 0.28), cy]); } catch (e) {}
+    try { layer.setAnchorPoint_([cx, cy]); } catch (e) {}
+    try { layer.setPosition_([center[0], center[1]]); } catch (e) {}
+}
+function applyRingDash(style, peri, snake) {
+    const snakeLen = Math.max(12, Math.min(peri * 0.42, snake));
+    const tail = Math.min(peri * 0.62, snakeLen * 1.9);
+    if (style === "ثعبان") {
+        dashOf(shape, [snakeLen, Math.max(18, peri - snakeLen)]);
+        dashOf(glow, [snakeLen, Math.max(18, peri - snakeLen)]);
+        dashOf(fade, [tail, Math.max(18, peri - tail)]);
+    } else if (style === "نقاط") {
+        dashOf(shape, [0.1, 9]);
+        dashOf(glow, [0.1, 9]);
+        dashOf(fade, null);
+    } else if (style === "مذنب مزدوج") {
+        const half = Math.max(16, peri * 0.22);
+        dashOf(shape, [half, Math.max(18, peri / 2 - half)]);
+        dashOf(glow, [half, Math.max(18, peri / 2 - half)]);
+        dashOf(fade, null);
+    } else if (style === "موجة") {
+        dashOf(shape, [Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]);
+        dashOf(glow, [Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]);
+        dashOf(fade, null);
+    } else if (style === "مزدوج") {
+        const twin = Math.max(14, peri * 0.2);
+        dashOf(shape, [twin, Math.max(20, peri - twin)]);
+        dashOf(glow, [twin, Math.max(20, peri - twin)]);
+        dashOf(fade, null);
+    } else if (style === "لمعان") {
+        dashOf(shape, [Math.max(10, peri * 0.1), Math.max(18, peri - Math.max(10, peri * 0.1))]);
+        dashOf(glow, null);
+        dashOf(fade, null);
+    } else {
+        dashOf(shape, null);
+        dashOf(glow, null);
+        dashOf(fade, null);
+    }
+}
+function startMotion(style, g, peri, snake, duration) {
+    const speed = Math.max(0.4, numPref("speed", 1));
+    const snakeLen = Math.max(12, Math.min(peri * 0.42, snake));
+    const tail = Math.min(peri * 0.62, snakeLen * 1.9);
+    const size = [g.frame[2], g.frame[3]];
+    if (style === "ثعبان") {
+        phaseOf(shape, 0, peri, duration, "orbit");
+        phaseOf(glow, 0, peri, duration, "orbitGlow");
+        phaseOf(fade, snakeLen - tail, snakeLen - tail + peri, duration, "tail");
+        if (gradient) spinGradient(gradient, size, g.center, duration * 2.4);
+    } else if (style === "نقاط") {
+        phaseOf(shape, 0, 18, duration, "orbit");
+        phaseOf(glow, 0, 18, duration, "orbitGlow");
+        if (gradient) spinGradient(gradient, size, g.center, duration * 2.2);
+    } else if (style === "نبض") {
+        const pulse = Math.max(0.8, 2.1 / speed);
+        anchorLocal(shape, g);
+        anchorHost(glow, g);
+        anchorHost(fade, g);
+        addAnim(shape, "opacity", 0.42, 1, pulse, "pulse", true);
+        addAnim(glow, "opacity", 0.2, 0.8, pulse, "pulseGlow", true);
+        addAnim(fade, "opacity", 0.1, 0.42, pulse, "pulseTail", true);
+        addAnim(shape, "transform.scale", 0.985, 1, pulse, "pulseScale", true);
+        if (gradient) spinGradient(gradient, size, g.center, duration * 3);
+    } else if (style === "تنفس") {
+        const breath = Math.max(0.9, 2.4 / speed);
+        // التوهج يتحرك بالشفافية. تحريك نصف قطر الظل يعيد حساب الضبابية كل إطار.
+        addAnim(glowLayer, "opacity", 0.06, 0.14 + glowPower() * 0.3, breath, "breath", true);
+        addAnim(glow, "opacity", 0.18, 0.62, breath, "breathOp", true);
+        if (gradient) spinGradient(gradient, size, g.center, duration * 4);
+    } else if (style === "مذنب مزدوج") {
+        phaseOf(shape, 0, peri, duration, "twin");
+        phaseOf(glow, 0, peri, duration, "twinGlow");
+        if (gradient) spinGradient(gradient, size, g.center, duration * 2);
+    } else if (style === "موجة") {
+        addAnim(glow, "opacity", 0.15, 0.85, Math.max(0.7, 1.4 / speed), "wave", true);
+        phaseOf(shape, 0, peri, duration * 1.4, "waveDash");
+        phaseOf(glow, 0, peri, duration * 1.4, "waveGlow");
+        if (gradient) spinGradient(gradient, size, g.center, duration * 1.6);
+    } else if (style === "نبض قلب") {
+        const beat = Math.max(0.7, 1.15 / speed);
+        addAnim(glow, "opacity", 0.2, 1, beat, "heart", true);
+        addAnim(shape, "opacity", 0.55, 1, beat, "heartShape", true);
+        addAnim(glowLayer, "opacity", 0.06, 0.14 + glowPower() * 0.35, beat, "heartGlow", true);
+    } else if (style === "شرر") {
+        try {
+            emitter = cls("CAEmitterLayer").alloc().init();
+            paintLayer(emitter);
+            emitter.setFrame_(g.frame);
+            const cell = cls("CAEmitterCell").emitterCell();
+            cell.setBirthRate_(6);
+            cell.setLifetime_(1.2);
+            cell.setVelocity_(8);
+            cell.setScale_(0.04);
+            cell.setColor_(activePalette().glow.CGColor());
+            emitterCell = cell;
+            emitter.setEmitterCells_([cell]);
+            emitter.setEmitterPosition_([g.center[0], g.center[1]]);
+            emitter.setEmitterShape_("rectangle");
+            emitter.setEmitterSize_([g.rect[2], g.rect[3]]);
+            hostView.layer().addSublayer_(emitter);
+        } catch (e) { logOnce("emitter", "الشرر " + String(e)); }
+        if (gradient) spinGradient(gradient, size, g.center, duration * 2.5);
+    } else if (style === "قوس متحرك") {
+        if (gradient) spinGradient(gradient, size, g.center, duration * 1.2);
+        addAnim(glow, "opacity", 0.25, 0.85, 1.2, "rainbowHi", true);
+    } else if (style === "رادار") {
+        // موجة رادار: حلقة تتسع وتخفت على نفس المسار.
+        const wave = Math.max(1, 1.7 / speed);
+        addAnim(track, "opacity", 0.5, 0, wave, "radarOp", false);
+        addAnim(track, "transform.scale", 1, 1.05, wave, "radarScale", false);
+        addAnim(glowLayer, "opacity", 0.05, 0.14, Math.max(0.9, wave * 1.6), "radarGlow", true);
+        if (gradient) spinGradient(gradient, size, g.center, duration * 3.2);
+    } else if (style === "لمعان") {
+        // شريط لمعان ضيق يلف حول الحلقة.
+        const shine = Math.max(0.7, 2.2 / speed);
+        phaseOf(shape, 0, peri, shine, "shine");
+        addAnim(glowLayer, "opacity", 0.06, 0.2, 1.4, "shineGlow", true);
+        if (gradient) spinGradient(gradient, size, g.center, duration * 1.8);
+    } else if (style === "مزدوج") {
+        // ثعبانان يدوران بعكس بعض.
+        phaseOf(shape, 0, peri, duration, "dualA");
+        phaseOf(glow, 0, peri, duration, "dualB");
+        phaseOf(fade, peri, 0, duration * 1.1, "dualTail");
+        if (gradient) spinGradient(gradient, size, g.center, duration * 2);
+    } else {
+        // شحن
+        addAnim(glow, "opacity", 0.22, 0.8, 1.6, "chargeHi", true);
+        if (gradient) spinGradient(gradient, size, g.center, 8);
+        lastLevel = batteryLevel();
+        try { shape.setStrokeEnd_(lastLevel); } catch (e) {}
+        try {
+            percentLabel = cls("UILabel").alloc().initWithFrame_([g.host[0] - 8, Math.min(hostH - 18, g.host[1] + g.host[3] + 6), g.host[2] + 16, 16]);
+            percentLabel.setTextAlignment_(1);
+            percentLabel.setTextColor_(rgba(1, 1, 1, 0.92));
+            try { percentLabel.setFont_(cls("UIFont").systemFontOfSize_(11)); } catch (e) {}
+            setPercent(lastLevel);
+            hostView.addSubview_(percentLabel);
+        } catch (e) { logOnce("percent", String(e)); }
+    }
+}
+function haloWidth(thick) {
+    // الهالة العريضة تنقص إذا ما فيه مساحة فوق الجزيرة، عشان ما تنقص عند حد الشاشة.
+    const top = lastPathRect ? Number(lastPathRect[1]) : 13;
+    const room = Math.max(6, (top - 1) * 2);
+    const want = thick + 12 + glowPower() * 14;
+    return Math.min(want, room);
+}
 function buildRing() {
     const rect = islandRect();
     const thick = strokeWidth();
     fitHost(rect, thick);
-    const frame = ringPathRect(rect, thick);
-    const radius = Math.max(1, frame[3] / 2);
-    const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, radius);
     const style = strPref("style", "ثعبان");
     lastStyle = style;
     lastThick = thick;
     lastPrefs = prefsSnapshot();
     const pal = activePalette();
-    const peri = stadiumLength(frame);
-    const snake = Math.max(12, Math.min(peri * 0.42, numPref("snake", 36)));
-    const hostFrame = [0, 0, screen().w, hostH];
+    const g = ringGeom(rect, thick);
+    const cg = ringPath(g);
+    const peri = g.peri;
+    const snake = numPref("snake", 36);
     const duration = orbitDuration();
-    lastIslandKey = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+    const power = glowPower();
+    ringFrame = g.frame;
+    ringRect = g.rect;
+    ringPeri = peri;
+    ringCenter = g.center;
+    ringCG = cg;
+    lastGeomKey = geomKey(g, thick);
+    lastIslandKey = rectKey(rect);
     lastIslandRect = rect;
-    lastPathRect = frame;
+    lastPathRect = g.host;
     lastState = stateKey();
+    lastMotion = style + "|" + numPref("speed", 1) + "|" + snake;
+    decorStale = false;
     try { if (islandView) lastRawFrame = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(","); } catch (e) { lastRawFrame = ""; }
 
-    glow = makeStroke(path, thick, pal.glow);
-    glow.setStrokeColor_(pal.glow.CGColor());
-    try { glow.setOpacity_(0.55); } catch (e) {}
-    applyGlow(glow, pal, path, false);
-    hostView.layer().addSublayer_(glow);
-    glowLayer = makeStroke(path, thick + 2 + glowPower() * 6, pal.glow);
-    try { glowLayer.setOpacity_(0.18 + glowPower() * 0.28); } catch (e) {}
+    // الهالة: خطان عريضان ثابتان. الظل انشال لأنه يعيد حساب الضبابية مع كل تغيير.
+    const soft = boolPref("glow") ? 1 : 0;
+    halo = makeStroke(cg, g.frame, haloWidth(thick), pal.glow);
+    opacityOf(halo, soft * (0.04 + power * 0.10));
+    hostView.layer().addSublayer_(halo);
+    glowLayer = makeStroke(cg, g.frame, thick + 4 + power * 5, pal.glow);
+    opacityOf(glowLayer, soft * (0.08 + power * 0.16));
     hostView.layer().addSublayer_(glowLayer);
 
+    // توهج الثعبان: نفس طوله، عريض وشفاف.
+    glow = makeStroke(cg, g.frame, thick + 1.5, pal.glow);
+    opacityOf(glow, 0.22 + power * 0.34);
+    hostView.layer().addSublayer_(glow);
+
+    // ذيل الثعبان: خط أطول بشفافية أخف، يمشي خلف الرأس.
+    fade = makeStroke(cg, g.frame, Math.max(1, thick * 0.8), pal.core);
+    opacityOf(fade, 0.22);
+    hostView.layer().addSublayer_(fade);
+
     if (style === "شحن" || style === "رادار") {
-        track = makeStroke(path, thick, rgba(1, 1, 1, 0.16));
+        track = makeStroke(cg, g.frame, thick, rgba(1, 1, 1, 0.16));
         hostView.layer().addSublayer_(track);
     }
 
-    shape = makeStroke(path, thick, rgba(1, 1, 1, 1));
-    if (style === "نقاط") shape.setLineDashPattern_([0.1, 9]);
-    else if (style === "نبض" || style === "شحن") shape.setLineDashPattern_(null);
-    else shape.setLineDashPattern_([snake, Math.max(24, peri - snake)]);
-    if (style === "شحن") {
-        lastLevel = batteryLevel();
-        shape.setStrokeEnd_(lastLevel);
-        shape.setLineDashPattern_(null);
-    }
-
+    shape = makeStroke(cg, g.frame, thick, rgba(1, 1, 1, 1));
     try {
         // القناع على طبقة ثابتة. التدرج يدور داخلها، والمسار ما يدور معه.
         holder = cls("CALayer").alloc().init();
         paintLayer(holder);
-        holder.setFrame_(hostFrame);
-        gradient = makeGradient(hostFrame, pal, rect);
+        holder.setFrame_(g.frame);
+        gradient = makeGradient(g.frame, g.center, pal);
         holder.addSublayer_(gradient);
         holder.setMask_(shape);
         hostView.layer().addSublayer_(holder);
@@ -934,174 +1216,83 @@ function buildRing() {
         holder = null;
     }
 
-    highlight = makeStroke(path, Math.max(0.8, thick * 0.38), pal.highlight);
-    try { highlight.setOpacity_(0.7); } catch (e) {}
-    if (style === "نقاط") highlight.setLineDashPattern_([0.1, 9]);
-    else if (style === "نبض" || style === "شحن") highlight.setLineDashPattern_(null);
-    else highlight.setLineDashPattern_([snake * 0.62, Math.max(24, peri - snake * 0.62)]);
-    if (style === "شحن") highlight.setStrokeEnd_(lastLevel < 0 ? batteryLevel() : lastLevel);
-    hostView.layer().addSublayer_(highlight);
-
     // طبقات الاستجابة. تنبني مرة واحدة وتجلس بشفافية صفر، فاللمس ما يخصص ولا يبني طبقة.
-    rippleA = makeStroke(path, thick + 2, pal.glow);
-    rippleB = makeStroke(path, thick + 4, pal.core);
-    streak = makeStroke(path, Math.max(1, thick * 0.5), pal.highlight);
-    try { rippleA.setOpacity_(0); } catch (e) {}
-    try { rippleB.setOpacity_(0); } catch (e) {}
-    try { streak.setOpacity_(0); } catch (e) {}
-    try { rippleA.setLineDashPattern_(null); } catch (e) {}
-    try { rippleB.setLineDashPattern_(null); } catch (e) {}
-    try { streak.setLineDashPattern_([Math.max(10, peri * 0.12), Math.max(18, peri - Math.max(10, peri * 0.12))]); } catch (e) {}
+    rippleA = makeStroke(cg, g.frame, thick + 2, pal.glow);
+    rippleB = makeStroke(cg, g.frame, thick + 5, pal.core);
+    opacityOf(rippleA, 0);
+    opacityOf(rippleB, 0);
     hostView.layer().addSublayer_(rippleA);
     hostView.layer().addSublayer_(rippleB);
-    hostView.layer().addSublayer_(streak);
 
-    if (style === "ثعبان") {
-        const fades = [
-            { len: snake * 0.7, opacity: 0.42, width: thick * 0.92 },
-            { len: snake * 0.42, opacity: 0.22, width: thick * 0.78 },
-            { len: snake * 0.22, opacity: 0.1, width: thick * 0.58 }
-        ];
-        for (let i = 0; i < fades.length; i++) {
-            const fade = makeStroke(path, fades[i].width, pal.core);
-            fade.setLineDashPattern_([fades[i].len, Math.max(24, peri - fades[i].len)]);
-            try { fade.setOpacity_(fades[i].opacity); } catch (e) {}
-            try { fade.setLineDashPhase_(snake - fades[i].len); } catch (e) {}
-            hostView.layer().addSublayer_(fade);
-            fadeLayers.push(fade);
-            addAnim(fade, "lineDashPhase", snake - fades[i].len, snake - fades[i].len + peri, duration, "tail" + i, false);
-        }
-        addAnim(shape, "lineDashPhase", 0, peri, duration, "orbit", false);
-        addAnim(highlight, "lineDashPhase", 0, peri, duration, "orbitHi", false);
-        addAnim(glow, "lineDashPhase", 0, peri, duration, "orbitGlow", false);
-        glow.setLineDashPattern_([snake, Math.max(24, peri - snake)]);
-        if (gradient) spinGradient(gradient, rect, duration * 2.4);
-    } else if (style === "نقاط") {
-        glow.setLineDashPattern_([0.1, 9]);
-        addAnim(shape, "lineDashPhase", 0, 18, duration, "orbit", false);
-        addAnim(highlight, "lineDashPhase", 0, 18, duration, "orbitHi", false);
-        addAnim(glow, "lineDashPhase", 0, 18, duration, "orbitGlow", false);
-        if (gradient) spinGradient(gradient, rect, duration * 2.2);
-    } else if (style === "نبض") {
-        const pulse = Math.max(0.8, 2.1 / Math.max(0.4, numPref("speed", 1)));
-        const cx = rect[0] + rect[2] / 2;
-        const cy = rect[1] + rect[3] / 2;
-        try { shape.setAnchorPoint_([cx / screen().w, cy / hostH]); shape.setPosition_([cx, cy]); } catch (e) {}
-        try { highlight.setAnchorPoint_([cx / screen().w, cy / hostH]); highlight.setPosition_([cx, cy]); } catch (e) {}
-        try { glow.setAnchorPoint_([cx / screen().w, cy / hostH]); glow.setPosition_([cx, cy]); } catch (e) {}
-        addAnim(shape, "opacity", 0.42, 1, pulse, "pulse", true);
-        addAnim(highlight, "opacity", 0.25, 0.85, pulse, "pulseHi", true);
-        addAnim(glow, "opacity", 0.28, 0.7, pulse, "pulseGlow", true);
-        // النبض يكبر حول مركز الجزيرة، وبحد لا يطلع الخط برا الحبة.
-        addAnim(shape, "transform.scale", 0.985, 1, pulse, "pulseScale", true);
-        if (gradient) spinGradient(gradient, rect, duration * 3);
-    } else if (style === "تنفس") {
-        const breath = Math.max(0.9, 2.4 / Math.max(0.4, numPref("speed", 1)));
-        // التوهج يتحرك بالشفافية. تحريك نصف قطر الظل يعيد حساب الضبابية كل إطار.
-        if (glowLayer) addAnim(glowLayer, "opacity", 0.1, 0.32 + glowPower() * 0.5, breath, "breath", true);
-        addAnim(glow, "opacity", 0.35, 0.9, breath, "breathOp", true);
-        if (gradient) spinGradient(gradient, rect, duration * 4);
-    } else if (style === "مذنب مزدوج") {
-        const half = Math.max(16, peri * 0.22);
-        shape.setLineDashPattern_([half, Math.max(18, peri / 2 - half)]);
-        glow.setLineDashPattern_([half, Math.max(18, peri / 2 - half)]);
-        addAnim(shape, "lineDashPhase", 0, peri, duration, "twin", false);
-        addAnim(glow, "lineDashPhase", 0, peri, duration, "twinGlow", false);
-        if (gradient) spinGradient(gradient, rect, duration * 2);
-    } else if (style === "موجة") {
-        addAnim(highlight, "opacity", 0.15, 0.95, Math.max(0.7, 1.4 / Math.max(0.4, numPref("speed", 1))), "wave", true);
-        addAnim(shape, "lineDashPhase", 0, peri, duration * 1.4, "waveDash", false);
-        shape.setLineDashPattern_([Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]);
-        if (gradient) spinGradient(gradient, rect, duration * 1.6);
-    } else if (style === "نبض قلب") {
-        const beat = Math.max(0.7, 1.15 / Math.max(0.4, numPref("speed", 1)));
-        addAnim(glow, "opacity", 0.25, 1, beat, "heart", true);
-        addAnim(shape, "opacity", 0.55, 1, beat, "heartShape", true);
-        if (glowLayer) addAnim(glowLayer, "opacity", 0.12, 0.3 + glowPower() * 0.45, beat, "heartGlow", true);
-    } else if (style === "شرر") {
-        try {
-            emitter = cls("CAEmitterLayer").alloc().init();
-            paintLayer(emitter);
-            emitter.setFrame_([0, 0, screen().w, hostH]);
-            const cell = cls("CAEmitterCell").emitterCell();
-            cell.setBirthRate_(6);
-            cell.setLifetime_(1.2);
-            cell.setVelocity_(8);
-            cell.setScale_(0.04);
-            cell.setColor_(pal.glow.CGColor());
-            emitterCell = cell;
-            emitter.setEmitterCells_([cell]);
-            emitter.setEmitterPosition_([rect[0] + rect[2] / 2, rect[1] + rect[3] / 2]);
-            emitter.setEmitterShape_("rectangle");
-            emitter.setEmitterSize_([rect[2], rect[3]]);
-            hostView.layer().addSublayer_(emitter);
-        } catch (e) { logOnce("emitter", "الشرر " + String(e)); }
-        if (gradient) spinGradient(gradient, rect, duration * 2.5);
-    } else if (style === "قوس متحرك") {
-        if (gradient) spinGradient(gradient, rect, duration * 1.2);
-        addAnim(highlight, "opacity", 0.3, 0.9, 1.2, "rainbowHi", true);
-    } else if (style === "رادار") {
-        // موجة رادار: حلقة تتسع وتخفت على نفس المسار.
-        const wave = Math.max(1, 1.7 / Math.max(0.4, numPref("speed", 1)));
-        addAnim(track, "opacity", 0.5, 0, wave, "radarOp", false);
-        addAnim(track, "transform.scale", 1, 1.05, wave, "radarScale", false);
-        if (glowLayer) addAnim(glowLayer, "opacity", 0.08, 0.34, Math.max(0.9, wave * 1.6), "radarGlow", true);
-        if (gradient) spinGradient(gradient, rect, duration * 3.2);
-    } else if (style === "لمعان") {
-        // شريط لمعان ضيق يلف حول الحلقة.
-        const shine = Math.max(0.7, 2.2 / Math.max(0.4, numPref("speed", 1)));
-        addAnim(highlight, "lineDashPhase", 0, peri, shine, "shine", false);
-        if (glowLayer) addAnim(glowLayer, "opacity", 0.12, 0.4, 1.4, "shineGlow", true);
-        if (gradient) spinGradient(gradient, rect, duration * 1.8);
-    } else if (style === "مزدوج") {
-        // ثعبانان يدوران بعكس بعض.
-        const twin = Math.max(14, peri * 0.2);
-        shape.setLineDashPattern_([twin, Math.max(20, peri - twin)]);
-        glow.setLineDashPattern_([twin, Math.max(20, peri - twin)]);
-        addAnim(shape, "lineDashPhase", 0, peri, duration, "dualA", false);
-        addAnim(glow, "lineDashPhase", 0, peri, duration, "dualB", false);
-        addAnim(highlight, "lineDashPhase", peri, 0, duration * 1.1, "dualHi", false);
-        if (gradient) spinGradient(gradient, rect, duration * 2);
-    } else {
-        addAnim(highlight, "opacity", 0.35, 0.8, 1.6, "chargeHi", true);
-        if (gradient) spinGradient(gradient, rect, 8);
-        try {
-            percentLabel = cls("UILabel").alloc().initWithFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]);
-            percentLabel.setTextAlignment_(1);
-            percentLabel.setTextColor_(rgba(1, 1, 1, 0.92));
-            try { percentLabel.setFont_(cls("UIFont").systemFontOfSize_(11)); } catch (e) {}
-            setPercent(lastLevel < 0 ? batteryLevel() : lastLevel);
-            hostView.addSubview_(percentLabel);
-        } catch (e) { logOnce("percent", String(e)); }
-    }
+    streakHolder = cls("CALayer").alloc().init();
+    paintLayer(streakHolder);
+    streakHolder.setFrame_(g.frame);
+    streakGradient = makeStreakGradient(g.frame, g.center, pal);
+    streakMask = makeStroke(cg, [0, 0, g.frame[2], g.frame[3]], thick + 1, rgba(1, 1, 1, 1));
+    streakHolder.addSublayer_(streakGradient);
+    streakHolder.setMask_(streakMask);
+    opacityOf(streakHolder, 0);
+    hostView.layer().addSublayer_(streakHolder);
+    streakAngle = 0;
+
+    applyRingDash(style, peri, snake);
+    startMotion(style, g, peri, snake, duration);
     placeMark();
 }
 function dropMark() {
     dropLayer(mark);
     mark = null;
 }
-function briefTint() {
-    if (!glow) return;
+function statusColor(kind) {
+    // كهرماني دافئ بدل الأحمر. النقطة الحمرا كانت هي اللي ما عجبته.
+    if (kind === "منخفض") return rgba(1, 0.6, 0.16, 1);
+    if (kind === "توفير") return rgba(1, 0.78, 0.2, 1);
+    return null;
+}
+function fadeAnim(layer, from, to, duration, key) {
+    if (!layer) return;
     try {
         const anim = cls("CABasicAnimation").animationWithKeyPath_("opacity");
-        anim.setFromValue_(1);
-        anim.setToValue_(0.42);
-        anim.setDuration_(0.32);
+        anim.setFromValue_(from);
+        anim.setToValue_(to);
+        anim.setDuration_(duration);
         anim.setRepeatCount_(1);
-        try { anim.setAutoreverses_(true); } catch (e) {}
-        anim.setRemovedOnCompletion_(true);
-        glow.addAnimation_forKey_(anim, "stateTint");
+        anim.setRemovedOnCompletion_(false);
+        try { anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut")); } catch (e) {}
+        layer.addAnimation_forKey_(anim, key);
     } catch (e) {}
+}
+function tintStatus(kind) {
+    // الحالة تلون الهالة بنفس خفيف. ما تبدل لون الحلقة، وما تحط نقطة.
+    if (!glowLayer) return;
+    const color = statusColor(kind);
+    const soft = boolPref("glow") ? 1 : 0;
+    if (!color) {
+        const pal = activePalette();
+        try { glowLayer.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
+        fadeAnim(glowLayer, 0.22, soft * (0.08 + glowPower() * 0.16), 0.4, "status");
+        return;
+    }
+    try { glowLayer.setStrokeColor_(color.CGColor()); } catch (e) {}
+    try { glowLayer.setOpacity_(0.16 + glowPower() * 0.18); } catch (e) {}
+    addAnim(glowLayer, "opacity", 0.12, 0.2 + glowPower() * 0.24, 2.4, "status", true);
 }
 function placeMark() {
     const kind = markKind();
-    if (!kind || !hostView) {
+    if (kind !== lastMark) {
+        const was = lastMark;
+        lastMark = kind;
+        tintStatus(kind);
+        if (kind) log("[" + NAME + "] مؤشر خفيف: " + (kind === "منخفض" ? "بطارية منخفضة" : "توفير الطاقة"));
+        else if (was) log("[" + NAME + "] مؤشر خفيف: رجع اللون");
+    }
+    // النقطة اختيارية ومطفية من البداية. الافتراضي تلوين الهالة بس.
+    if (!boolPref("statusDot") || !kind || !hostView) {
         dropMark();
-        lastMark = "";
         return;
     }
     const rect = lastIslandRect || fallbackRect();
-    const size = 6;
+    const size = 5;
     const thick = strokeWidth();
     let x = rect[0] + rect[2] + thick + 4;
     if (x + size > screen().w - 2) x = Math.max(2, rect[0] - thick - size - 4);
@@ -1119,13 +1310,8 @@ function placeMark() {
         }
     }
     try { mark.setFrame_([x, y, size, size]); } catch (e) {}
-    const color = kind === "منخفض" ? rgba(1, 0.28, 0.22, 1) : rgba(1, 0.78, 0.2, 1);
+    const color = statusColor(kind) || rgba(1, 0.78, 0.2, 1);
     try { mark.setBackgroundColor_(color.CGColor()); } catch (e) {}
-    if (kind !== lastMark) {
-        lastMark = kind;
-        briefTint();
-        log("[" + NAME + "] مؤشر خفيف: " + (kind === "منخفض" ? "بطارية منخفضة" : "توفير الطاقة"));
-    }
 }
 function touchStrength() {
     return Math.max(0, Math.min(100, numPref("touchStrength", 60))) / 100;
@@ -1144,6 +1330,20 @@ function quickAnim(layer, keyPath, from, to, duration, key, auto) {
         try { anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut")); } catch (e) {}
         layer.addAnimation_forKey_(anim, key);
     } catch (e) { logOnce("touch-anim", "حركة اللمس " + String(e)); }
+}
+function rotateTo(layer, from, to, duration, key) {
+    // دوران شريط الاستجابة. على كرت الشاشة، بلا إعادة رسم كل إطار.
+    if (!layer) return;
+    try {
+        const anim = cls("CABasicAnimation").animationWithKeyPath_("transform.rotation.z");
+        anim.setFromValue_(from);
+        anim.setToValue_(to);
+        anim.setDuration_(duration);
+        anim.setRepeatCount_(1);
+        anim.setRemovedOnCompletion_(false);
+        try { anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut")); } catch (e) {}
+        layer.addAnimation_forKey_(anim, key);
+    } catch (e) { logOnce("touch-rot", "دوران اللمس " + String(e)); }
 }
 function buzzSoft() {
     if (!boolPref("haptic") || hapticMiss) return;
@@ -1185,43 +1385,73 @@ function insideIsland(x, y) {
     return x >= Number(r[0]) - pad && x <= Number(r[0]) + Number(r[2]) + pad &&
         y >= Number(r[1]) - pad && y <= Number(r[1]) + Number(r[3]) + pad;
 }
+function ensureDecor() {
+    // طبقات الزينة تتحدث وقت الحاجة بس، مو مع كل إطار من تمدد الجزيرة.
+    if (!decorStale || !shape || !ringCG || !ringFrame) return;
+    decorStale = false;
+    const thick = strokeWidth();
+    const g = { frame: ringFrame, rect: ringRect, host: lastPathRect, center: ringCenter, peri: ringPeri };
+    applyRingGeometry(g, ringCG, thick, true);
+    if (percentLabel && lastIslandRect) {
+        const rect = lastIslandRect;
+        try { percentLabel.setFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]); } catch (e) {}
+    }
+    placeMark();
+}
 function pressRing() {
     const s = touchStrength();
     lastReactionAt = Date.now();
-    quickAnim(rippleA, "opacity", 0, 0.18 + 0.35 * s, 0.12, "touchPress", false);
+    ensureDecor();
+    quickAnim(rippleA, "opacity", 0, 0.16 + 0.3 * s, 0.12, "touchPress", false);
     quickAnim(rippleA, "transform.scale", 1, 1 + 0.012 * s, 0.14, "touchPressScale", false);
 }
 function dragRing(dx) {
     const s = touchStrength();
     lastReactionAt = Date.now();
-    const peri = lastPathRect ? stadiumLength(lastPathRect) : 300;
-    const kick = Math.max(-peri * 0.5, Math.min(peri * 0.5, dx * 0.8));
-    quickAnim(streak, "opacity", 0, 0.3 + 0.5 * s, 0.1, "touchDragOp", false);
-    quickAnim(streak, "lineDashPhase", 0, kick, 0.18, "touchDrag", false);
+    ensureDecor();
+    const kick = Math.max(-1.1, Math.min(1.1, dx / 110));
+    const from = streakAngle;
+    streakAngle = from + kick;
+    if (!streakOn) {
+        streakOn = true;
+        quickAnim(streakHolder, "opacity", 0, 0.3 + 0.5 * s, 0.08, "touchDragOp", false);
+    }
+    rotateTo(streakHolder, from, streakAngle, 0.18, "touchDrag");
+    quickAnim(rippleA, "opacity", 0, 0.1 + 0.2 * s, 0.1, "touchPress", false);
 }
 function tapFlash() {
     const s = touchStrength();
     lastReactionAt = Date.now();
-    quickAnim(rippleA, "opacity", 0.45 + 0.4 * s, 0, 0.32, "touchTap", false);
-    quickAnim(rippleB, "opacity", 0.3 + 0.4 * s, 0, 0.44, "touchTapOut", false);
-    quickAnim(rippleB, "transform.scale", 1, 1 + 0.02 * s, 0.44, "touchTapScale", false);
-    quickAnim(streak, "opacity", 0, 0, 0.1, "touchDragOp", false);
+    ensureDecor();
+    quickAnim(rippleA, "opacity", 0.4 + 0.35 * s, 0, 0.3, "touchTap", false);
+    quickAnim(rippleB, "opacity", 0.25 + 0.35 * s, 0, 0.42, "touchTapOut", false);
+    quickAnim(rippleB, "transform.scale", 1, 1 + 0.02 * s, 0.42, "touchTapScale", false);
+    quickAnim(streakHolder, "opacity", streakOn ? 0.5 : 0, 0, 0.18, "touchDragOp", false);
+    streakOn = false;
     buzzSoft();
 }
 function swipeKick(sign) {
     const s = touchStrength();
     lastReactionAt = Date.now();
-    const peri = lastPathRect ? stadiumLength(lastPathRect) : 300;
-    quickAnim(streak, "opacity", 0.5 + 0.4 * s, 0, 0.3, "touchSwipeOp", false);
-    quickAnim(streak, "lineDashPhase", 0, sign * peri * 0.4, 0.3, "touchSwipe", false);
-    quickAnim(rippleA, "opacity", 0.15 + 0.3 * s, 0, 0.24, "touchPress", false);
+    ensureDecor();
+    const from = streakAngle;
+    streakAngle = from + sign * 0.85;
+    if (!streakOn) {
+        streakOn = true;
+        quickAnim(streakHolder, "opacity", 0, 0.35 + 0.4 * s, 0.06, "touchDragOp", false);
+    }
+    rotateTo(streakHolder, from, streakAngle, 0.26, "touchSwipe");
+    quickAnim(rippleA, "opacity", 0.1 + 0.25 * s, 0, 0.24, "touchPress", false);
+    quickAnim(streakHolder, "opacity", 0.35 + 0.4 * s, 0, 0.3, "touchSwipeOp", false);
+    streakOn = false;
     buzzSoft();
 }
 function holdBloom() {
     const s = touchStrength();
     lastReactionAt = Date.now();
-    quickAnim(rippleB, "opacity", 0.1, 0.3 + 0.4 * s, 0.5, "touchHold", true);
-    quickAnim(rippleA, "opacity", 0.15 + 0.3 * s, 0.08, 0.4, "touchPress", true);
+    ensureDecor();
+    quickAnim(rippleB, "opacity", 0.1, 0.28 + 0.4 * s, 0.5, "touchHold", true);
+    quickAnim(rippleA, "opacity", 0.12 + 0.28 * s, 0.06, 0.4, "touchPress", true);
     buzzSoft();
 }
 function releaseRing(dt, dx, dy) {
@@ -1300,8 +1530,8 @@ function prefsSnapshot() {
     return [
         strPref("color", "أبيض"), strPref("style", "ثعبان"), strPref("when", "دائماً"),
         strokeWidth(), numPref("speed", 1), numPref("snake", 36), glowPower(),
-        boolPref("glow"), boolPref("stateColors"), boolPref("lowPowerColor"), boolPref("expandBurst"),
-        boolPref("touchReaction"), numPref("touchStrength", 60)
+        boolPref("glow"), boolPref("stateColors"), boolPref("lowPowerColor"), boolPref("statusDot"),
+        boolPref("expandBurst"), boolPref("touchReaction"), numPref("touchStrength", 60)
     ].join("|");
 }
 function bounceRing() {
@@ -1319,21 +1549,17 @@ function bounceRing() {
 }
 function paintPalette(pal) {
     try { if (gradient) gradient.setColors_(colorStops(pal)); } catch (e) {}
+    try { if (streakGradient) streakGradient.setColors_(streakStops(pal)); } catch (e) {}
     try { if (shape) shape.setStrokeColor_(pal.core.CGColor()); } catch (e) {}
-    try { if (highlight) highlight.setStrokeColor_(pal.highlight.CGColor()); } catch (e) {}
+    try { if (fade) fade.setStrokeColor_(pal.core.CGColor()); } catch (e) {}
     try { if (glow) glow.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
-    try { if (glow) glow.setShadowColor_(pal.glow.CGColor()); } catch (e) {}
+    try { if (halo) halo.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
     try { if (glowLayer) glowLayer.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
-    for (let i = 0; i < fadeLayers.length; i++) {
-        try { fadeLayers[i].setStrokeColor_(pal.core.CGColor()); } catch (e) {}
-    }
-    try {
-        if (emitterCell) emitterCell.setColor_(pal.glow.CGColor());
-        if (emitter && emitterCell) emitter.setEmitterCells_([emitterCell]);
-    } catch (e) {}
     try { if (rippleA) rippleA.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
     try { if (rippleB) rippleB.setStrokeColor_(pal.core.CGColor()); } catch (e) {}
-    try { if (streak) streak.setStrokeColor_(pal.highlight.CGColor()); } catch (e) {}
+    try { if (streakMask) streakMask.setStrokeColor_(rgba(1, 1, 1, 1).CGColor()); } catch (e) {}
+    try { if (emitterCell) emitterCell.setColor_(pal.glow.CGColor()); } catch (e) {}
+    try { if (emitter && emitterCell) emitter.setEmitterCells_([emitterCell]); } catch (e) {}
 }
 function applyLivePrefs() {
     const started = Date.now();
@@ -1341,38 +1567,54 @@ function applyLivePrefs() {
     const style = strPref("style", "ثعبان");
     // الشكل وحده يعيد بناء الحركة. اللون والسماكة والنور يتحدثون على الطبقات الحالية.
     if (style !== lastStyle) { sync(); return; }
+    const thick = strokeWidth();
+    const power = glowPower();
+    const soft = boolPref("glow") ? 1 : 0;
+    const pal = activePalette();
     const ca = cls("CATransaction");
     try { if (ca && ca.begin) ca.begin(); } catch (e) {}
     try { if (ca) ca.setDisableActions_(true); } catch (e) {}
     try {
-        const thick = strokeWidth();
-        const pal = activePalette();
-        let path = null;
         if (thick !== lastThick) {
             const rect = lastIslandRect || islandRect();
             fitHost(rect, thick);
-            const frame = ringPathRect(rect, thick);
-            path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
-            const cg = path.CGPath();
-            const layers = [shape, glow, highlight, track, glowLayer, rippleA, rippleB, streak].concat(fadeLayers);
-            for (let i = 0; i < layers.length; i++) {
-                if (!layers[i]) continue;
-                try { layers[i].setPath_(cg); } catch (e) {}
-            }
-            lastPathRect = frame;
+            const g = ringGeom(rect, thick);
+            const cg = ringPath(g);
+            applyRingGeometry(g, cg, thick, true);
+            ringFrame = g.frame;
+            ringRect = g.rect;
+            ringPeri = g.peri;
+            ringCenter = g.center;
+            ringCG = cg;
+            lastPathRect = g.host;
+            lastGeomKey = geomKey(g, thick);
             lastThick = thick;
-            placeMark();
+            decorStale = false;
         }
-        try { shape.setLineWidth_(thick); } catch (e) {}
-        try { if (glow) glow.setLineWidth_(thick); } catch (e) {}
-        try { if (highlight) highlight.setLineWidth_(Math.max(0.8, thick * 0.38)); } catch (e) {}
-        try { if (glowLayer) glowLayer.setLineWidth_(thick + 2 + glowPower() * 6); } catch (e) {}
+        widthOf(halo, haloWidth(thick));
+        widthOf(glowLayer, thick + 4 + power * 5);
+        widthOf(glow, thick + 1.5);
+        widthOf(shape, thick);
+        widthOf(fade, Math.max(1, thick * 0.8));
+        widthOf(rippleA, thick + 2);
+        widthOf(rippleB, thick + 5);
+        widthOf(track, thick);
+        opacityOf(halo, soft * (0.04 + power * 0.10));
+        opacityOf(glowLayer, soft * (0.08 + power * 0.16));
+        opacityOf(glow, 0.22 + power * 0.34);
         paintPalette(pal);
-        try { if (glow) applyGlow(glow, pal, path, false); } catch (e) {}
+        if (lastMark) tintStatus(lastMark);
+        // السرعة وطول الثعبان يغيرون الحركة نفسها، فتعاد مرة وحدة.
+        const motion = style + "|" + numPref("speed", 1) + "|" + numPref("snake", 36);
+        if (motion !== lastMotion && ringFrame && ringRect) {
+            lastMotion = motion;
+            const g = { frame: ringFrame, rect: ringRect, host: lastPathRect, center: ringCenter, peri: ringPeri };
+            applyRingDash(style, ringPeri, numPref("snake", 36));
+            startMotion(style, g, ringPeri, numPref("snake", 36), orbitDuration());
+        }
         lastPrefs = prefsSnapshot();
         lastState = stateKey();
-        const ms = Math.max(0, Date.now() - started);
-        log("[" + NAME + "] إعدادات تغيرت: لون=" + strPref("color", "أبيض") + " مصدر=" + colorSource() + " زمن=" + ms);
+        log("[" + NAME + "] إعدادات تغيرت: لون=" + strPref("color", "أبيض") + " مصدر=" + colorSource() + " زمن=" + Math.max(0, Date.now() - started));
     } catch (e) {
         logOnce("prefs-live", "تطبيق الإعدادات " + String(e));
         sync();
@@ -1381,17 +1623,11 @@ function applyLivePrefs() {
     try { if (ca && ca.commit) ca.commit(); } catch (e) {}
 }
 function burstGlow(reason) {
-    if (!glow || !boolPref("expandBurst")) return;
-    try {
-        const anim = cls("CABasicAnimation").animationWithKeyPath_("shadowOpacity");
-        anim.setFromValue_(0.95);
-        anim.setToValue_(boolPref("glow") ? 0.62 : 0.28);
-        anim.setDuration_(0.42);
-        anim.setRepeatCount_(1);
-        anim.setRemovedOnCompletion_(true);
-        try { anim.setAutoreverses_(false); } catch (e) {}
-        glow.addAnimation_forKey_(anim, "burst");
-    } catch (e) { logOnce("burst", "الومضة " + String(e)); }
+    if (!halo || !boolPref("expandBurst")) return;
+    const power = glowPower();
+    const soft = boolPref("glow") ? 1 : 0;
+    quickAnim(halo, "opacity", 0.34, soft * (0.04 + power * 0.10), 0.42, "burst", false);
+    quickAnim(glowLayer, "opacity", 0.42, soft * (0.08 + power * 0.16), 0.42, "burstGlow", false);
     logOnce("burst-log", "ومضة الجزيرة سبب=" + reason);
 }
 function followIsland() {
@@ -1403,84 +1639,33 @@ function followIsland() {
         const rawKey = islandRawKey();
         if (rawKey && rawKey === lastRawFrame && Date.now() - lastWalkAt < 400) return;
         const rect = islandRectNow();
-        const key = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+        const key = rectKey(rect);
         lastRawFrame = rawKey;
         if (key === lastIslandKey) return;
         if (boolPref("diag")) logApertureChange();
         const thick = strokeWidth();
         fitHost(rect, thick);
-        const frame = ringPathRect(rect, thick);
-        const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
-        const cg = path.CGPath();
-        // طبقات الاستجابة تنضم للمتابعة فقط وقت وجود استجابة. غير كذا ما نكلم الجسر منشانها.
-        const liveReactions = Date.now() - lastReactionAt < 700;
-        const layers = [shape, glow, glowLayer, highlight, track].concat(fadeLayers);
-        if (liveReactions) layers.push(rippleA, rippleB, streak);
-        const hostFrame = [0, 0, screen().w, hostH];
-        // القفزة الكبيرة تنعم بحركة، والتغير الصغير يمشي مع الجزيرة فوراً بلا تأخير.
-        const span = Math.abs(Number(rect[2]) - (lastIslandRect ? Number(lastIslandRect[2]) : Number(rect[2]))) +
-            Math.abs(Number(rect[3]) - (lastIslandRect ? Number(lastIslandRect[3]) : Number(rect[3])));
-        const animate = span > 8;
-        const step = Math.max(0.16, Math.min(0.34, 0.16 + span / 420));
-        const moved = hostH !== lastHostH;
-        for (let i = 0; i < layers.length; i++) {
-            if (!layers[i]) continue;
-            if (moved) { try { layers[i].setFrame_(hostFrame); } catch (e) {} }
-            if (animate) {
-                try {
-                    const anim = cls("CABasicAnimation").animationWithKeyPath_("path");
-                    anim.setDuration_(step);
-                    anim.setToValue_(cg);
-                    try { anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut")); } catch (e) {}
-                    layers[i].addAnimation_forKey_(anim, "follow");
-                } catch (e) {}
-            }
-            try { layers[i].setPath_(cg); } catch (e) {}
-        }
-        lastHostH = hostH;
-        try { if (glow) glow.setShadowPath_(cg); } catch (e) {}
-        if (moved) {
-            try { if (holder) holder.setFrame_(hostFrame); } catch (e) {}
-            try { if (gradient) gradient.setFrame_(hostFrame); } catch (e) {}
-        }
-        const style = strPref("style", "ثعبان");
-        const peri = stadiumLength(frame);
-        const snake = Math.max(12, Math.min(peri * 0.42, numPref("snake", 36)));
-        if (style === "ثعبان" || style === "مزدوج") {
-            try { shape.setLineDashPattern_([snake, Math.max(24, peri - snake)]); } catch (e) {}
-            try { highlight.setLineDashPattern_([snake * 0.62, Math.max(24, peri - snake * 0.62)]); } catch (e) {}
-            try { glow.setLineDashPattern_([snake, Math.max(24, peri - snake)]); } catch (e) {}
-        } else if (style === "نقاط") {
-            try { shape.setLineDashPattern_([0.1, 9]); } catch (e) {}
-            try { highlight.setLineDashPattern_([0.1, 9]); } catch (e) {}
-            try { glow.setLineDashPattern_([0.1, 9]); } catch (e) {}
-        } else if (style === "موجة") {
-            try { shape.setLineDashPattern_([Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]); } catch (e) {}
-        } else if (style === "لمعان") {
-            try { highlight.setLineDashPattern_([Math.max(10, peri * 0.1), Math.max(18, peri - peri * 0.1)]); } catch (e) {}
-        } else if (style === "مذنب مزدوج") {
-            const twin = Math.max(16, peri * 0.22);
-            try { shape.setLineDashPattern_([twin, Math.max(18, peri / 2 - twin)]); } catch (e) {}
-            try { glow.setLineDashPattern_([twin, Math.max(18, peri / 2 - twin)]); } catch (e) {}
-        }
-        if (streak) {
-            const beam = Math.max(10, peri * 0.12);
-            try { streak.setLineDashPattern_([beam, Math.max(18, peri - beam)]); } catch (e) {}
-        }
-        const cx = rect[0] + rect[2] / 2;
-        const cy = rect[1] + rect[3] / 2;
-        if (style === "نبض") {
-            try { shape.setAnchorPoint_([cx / screen().w, cy / hostH]); shape.setPosition_([cx, cy]); } catch (e) {}
-            try { highlight.setAnchorPoint_([cx / screen().w, cy / hostH]); highlight.setPosition_([cx, cy]); } catch (e) {}
-            try { glow.setAnchorPoint_([cx / screen().w, cy / hostH]); glow.setPosition_([cx, cy]); } catch (e) {}
-        }
-        if (gradient) {
-            try { gradient.setAnchorPoint_([cx / screen().w, cy / hostH]); } catch (e) {}
-            try { gradient.setPosition_([cx, cy]); } catch (e) {}
-        }
+        const g = ringGeom(rect, thick);
+        const cg = ringPath(g);
+        const ca = cls("CATransaction");
+        try { if (ca && ca.begin) ca.begin(); } catch (e) {}
+        try { if (ca) ca.setDisableActions_(true); } catch (e) {}
+        // المسار ينزل فوراً بلا حركة، فالخط يمشي مع الجزيرة بنفس الإطار وما يتأخر وراها.
+        applyRingGeometry(g, cg, thick, false);
+        if (Math.abs(g.peri - ringPeri) > 0.6) applyRingDash(strPref("style", "ثعبان"), g.peri, numPref("snake", 36));
         if (percentLabel) {
             try { percentLabel.setFrame_([rect[0] - 8, Math.min(hostH - 18, rect[1] + rect[3] + 6), rect[2] + 16, 16]); } catch (e) {}
         }
+        try { if (ca) ca.setDisableActions_(false); } catch (e) {}
+        try { if (ca && ca.commit) ca.commit(); } catch (e) {}
+        ringFrame = g.frame;
+        ringRect = g.rect;
+        ringPeri = g.peri;
+        ringCenter = g.center;
+        ringCG = cg;
+        lastGeomKey = geomKey(g, thick);
+        lastPathRect = g.host;
+        decorStale = true;
         placeMark();
         const area = Number(rect[2]) * Number(rect[3]);
         if (lastArea > 0 && area > lastArea * 1.18) {
@@ -1490,7 +1675,6 @@ function followIsland() {
         lastArea = area;
         lastIslandKey = key;
         lastIslandRect = rect;
-        lastPathRect = frame;
         try { if (islandView) lastRawFrame = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(","); } catch (e) {}
         logOnce("follow", "الحلقة تبعت إطار الجزيرة");
     } catch (e) { logOnce("follow-miss", "متابعة الجزيرة " + String(e)); }
@@ -1542,12 +1726,13 @@ function armPoll() {
         if (!userOn()) { stopWatch(); stopPrefsWatch(); removeRing(); return; }
         const want = shouldShow();
         const lost = overlayLost(passWindow);
-        // NetHUD يعيد النافذة إذا انخفت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
+        // NetHUD يعيد النافذة إذا انخفضت أو إذا مشهدها راح. الشكل لحاله ما يكفي.
         if (want && (!shape || lost)) sync();
         if (!want && shape) { fadeHost(0); removeRing(); }
         if (want && shape && stateKey() !== lastState) { schedulePrefs(); }
         if (want && shape && prefsSnapshot() !== lastPrefs) schedulePrefs();
         if (want && shape) followIsland();
+        if (want && shape && decorStale) ensureDecor();
         if (want && shape) placeMark();
         // قراءة واحدة للبطارية في النبضة، والباقي يرجع من الذاكرة القريبة.
         batteryCache = null;
@@ -1558,11 +1743,9 @@ function armPoll() {
         if (shape && boolPref("lowPulse") && !chargingNow && levelNow > 0 && levelNow < 0.2) {
             if (!lowPulseOn) {
                 lowPulseOn = true;
-                try {
-                    if (glow) addAnim(glow, "opacity", 0.28, 0.95, 1.1, "lowPulse", true);
-                    if (glowLayer) addAnim(glowLayer, "opacity", 0.18, 0.72, 1.1, "lowPulseGlow", true);
-                    if (shape) addAnim(shape, "opacity", 0.4, 1, 1.1, "lowPulseShape", true);
-                } catch (e) { logOnce("lowPulse", String(e)); }
+                addAnim(glow, "opacity", 0.28, 0.95, 1.1, "lowPulse", true);
+                addAnim(glowLayer, "opacity", 0.14, 0.6, 1.1, "lowPulseGlow", true);
+                addAnim(shape, "opacity", 0.4, 1, 1.1, "lowPulseShape", true);
                 logOnce("low", "بطارية منخفضة، النبض اشتغل");
             }
         } else if (lowPulseOn) {
@@ -1571,28 +1754,15 @@ function armPoll() {
             return;
         }
         if (shape && boolPref("fullGlow") && levelNow >= 0.995) {
-            try {
-                if (glow) {
-                    glow.setShadowOpacity_(1);
-                    glow.setShadowRadius_(12);
-                }
-            } catch (e) {}
+            const soft = boolPref("glow") ? 1 : 0;
+            opacityOf(halo, soft * 0.2);
+            opacityOf(glowLayer, soft * 0.28);
             logOnce("full", "الشحن مكتمل، التوهج اشتغل");
         }
         if (shape && strPref("style", "ثعبان") === "شحن") {
             try { shape.setStrokeEnd_(levelNow); } catch (e) {}
-            try { if (highlight) highlight.setStrokeEnd_(levelNow); } catch (e) {}
             setPercent(levelNow);
             lastLevel = levelNow;
-        }
-        if (shape && notifyUntil && Date.now() > notifyUntil) {
-            notifyUntil = 0;
-            try {
-                if (glow) {
-                    glow.setShadowOpacity_(boolPref("glow") ? 0.72 : 0.28);
-                    glow.setShadowRadius_(boolPref("glow") ? 6 : 3);
-                }
-            } catch (e) {}
         }
         } catch (e) { logOnce("poll", "فحص " + String(e)); }
     });

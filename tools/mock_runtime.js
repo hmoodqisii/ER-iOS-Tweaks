@@ -204,7 +204,9 @@ for (const entry of repo.packages) {
         const view = ring.state.curtain;
         let ok = !!(shape && view && shape._pathRect);
         if (ok) {
-          const rect = shape._pathRect;
+          // 1.5.0: المسار محلي والطبقة بإطار صندوق الحلقة. نرجع المسار لإحداثيات النافذة.
+          const layerFrame = shape._frame || [0, 0, 0, 0];
+          const rect = [shape._pathRect[0] + layerFrame[0], shape._pathRect[1] + layerFrame[1], shape._pathRect[2], shape._pathRect[3]];
           const stroke = Number(shape._lineWidth) || 0;
           const islandFrame = view._frame;
           const expect = [islandFrame[0] - stroke / 2, islandFrame[1] - stroke / 2, islandFrame[2] + stroke, islandFrame[3] + stroke];
@@ -220,6 +222,15 @@ for (const entry of repo.packages) {
       }
     }
   }
+  const boxes = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "ثعبان", color: "أبيض", thickness: 2.5, stateColors: false });
+  boxes.advance(60);
+  const ringLayers = (boxes.state.layers || []).filter((layer) => layer._pathRect && layer._frame);
+  const widest = ringLayers.reduce((max, layer) => Math.max(max, layer._frame[2]), 0);
+  check(ringLayers.length > 0 && widest < boxes.state.device.width * 0.75, "island ring layer boxes stay the ring box, not the screen width");
+  const dashLayers = new Set((boxes.state.animations || []).filter((anim) => anim.keyPath === "lineDashPhase").map((anim) => anim.layer));
+  check(dashLayers.size > 0 && dashLayers.size <= 3, "island ring animates at most three shape layers per frame");
+  const spinLayers = (boxes.state.animations || []).filter((anim) => anim.keyPath === "transform.rotation.z");
+  check(spinLayers.length > 0, "island ring spins the gradient on the GPU");
   const follow = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "قوس", thickness: 6, stateColors: false }, { islandWidth: 125.33, islandHeight: 36.67, islandY: 20 });
   follow.advance(50);
   follow.state.curtain._frame = [30, 11, 360, 160];
@@ -248,7 +259,8 @@ for (const entry of repo.packages) {
   split.state.gain._frame = [0, 0, 84, 36.67];
   split.advance(5100);
   const splitPath = (split.state.layers || []).find((layer) => layer._pathRect && Math.abs((layer._lineWidth || 0) - 6) < 0.01);
-  check(!!(splitPath && splitPath._pathRect && splitPath._pathRect[2] < 100 && splitPath._pathRect[0] < 60), "island ring path follows the split capsule");
+  const splitFrame = (splitPath && splitPath._frame) || [0, 0];
+  check(!!(splitPath && splitPath._pathRect && splitPath._pathRect[2] < 100 && splitPath._pathRect[0] + splitFrame[0] < 60), "island ring path follows the split capsule");
   check(follow.state.logs.some((line) => line.indexOf("جزيرةإطار=") !== -1 && line.indexOf("مسار=") !== -1), "island ring log includes the island frame and the path");
   const live = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: "نبض", color: "أبيض", thickness: 2.5, stateColors: false, glowPower: 40 });
   live.advance(50);

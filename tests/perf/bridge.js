@@ -497,7 +497,13 @@ function createBridge(options = {}) {
       if (s === "setStrokeEnd:") state.strokeEnd = a[0];
       if (s === "setContentsScale:") state.contentsScale = a[0];
       if (s === "setType:") state.gradientType = a[0];
-      if (s === "setMask:") state.masked = true;
+      if (s === "setMask:") {
+        state.masked = true;
+        // القناع طبقة في الشجرة، والتests تحتاج تشوفها.
+        const mask = rawOf(a[0]);
+        state.layers = state.layers || [];
+        if (mask && !state.layers.includes(mask)) state.layers.push(mask);
+      }
       if (s === "setColors:") t._colors = a[0];
       if (s === "setStrokeColor:") t._stroke = a[0];
       if (s === "setPath:") {
@@ -518,7 +524,8 @@ function createBridge(options = {}) {
     }
     if (s === "addAnimation:forKey:") {
       state.animations = state.animations || [];
-      state.animations.push({ key: a[1], repeat: state.repeatCount, layer: t.__id });
+      const anim = rawOf(a[0]);
+      state.animations.push({ key: a[1], keyPath: anim ? anim._keyPath : null, repeat: state.repeatCount, layer: t.__id });
       return;
     }
     if (s === "begin" || s === "commit") return;
