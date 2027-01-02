@@ -103,7 +103,7 @@ function createBridge(options = {}) {
     "sharedApplication", "sharedInstance", "currentDevice", "currentCalendar", "date", "clearColor",
     "connectedScenes", "allObjects", "activationState", "session", "role", "windowLevel",
     "windowScene", "isKindOfClass:",
-    "setRootViewController:", "view",
+    "setRootViewController:", "view", "anyObject", "objectAtIndex:",
     "iconManager", "rootFolderController", "rootFolderView",
     "iconListViewCount", "leadingCustomPageCount", "currentPageIndex",
     "setCurrentPageIndex:animated:", "_updatePageControlNumberOfPages",
@@ -299,7 +299,12 @@ function createBridge(options = {}) {
       }
       return;
     }
-    if (s.startsWith("locationInView")) return [state.device.width * 0.4, state.device.height * 0.6];
+    if (s === "anyObject") return (t._items || [])[0] ? wrap(t._items[0]) : null;
+    if (s.startsWith("objectAtIndex")) return (t._items || [])[Number(a[0])] ? wrap(t._items[Number(a[0])]) : null;
+    if (s.startsWith("locationInView")) {
+      const point = t._point || state.touchPoint;
+      return point ? point.slice() : [state.device.width * 0.4, state.device.height * 0.6];
+    }
     if (s === "bounds") return [0, 0, t._frame[2], t._frame[3]];
     if (s.startsWith("convertRect:toView") || s.startsWith("convertRect")) {
       const rect = (a[0] || [0, 0, t._frame[2], t._frame[3]]).slice();
@@ -698,6 +703,17 @@ function createBridge(options = {}) {
     },
     setSwitch(on) {
       for (const fn of state.switchFns) fn(!!on);
+    },
+    fireTouch(phase, x, y) {
+      const sel = "touches" + phase.charAt(0).toUpperCase() + phase.slice(1) + ":withEvent:";
+      const hooks = state.hooks.filter((h) => h.sel === sel);
+      if (!hooks.length) throw new Error("no touch hook " + sel);
+      state.touchPoint = [x, y];
+      const touch = makeObj("UITouch").__raw;
+      touch._point = [x, y];
+      const set = makeObj("NSSet", { _items: [touch] });
+      for (const h of hooks) h.fn(null, () => {}, set, null);
+      return hooks.length;
     },
     fireGesture(name, extra = {}) {
       const rec = state.recognizers.find((r) => r._name === name && !r._removed);
