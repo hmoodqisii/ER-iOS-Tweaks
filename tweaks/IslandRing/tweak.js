@@ -1,6 +1,8 @@
-// حلقة الجزيرة
+// حلقة الجزيرة 1.4.0
 // خط واقعي يدور حول الجزيرة. الرسم من Core Animation على كرت الشاشة.
-// ما فيه نبضة جافاسكربت لكل إطار. الطبقة ما تستقبل لمس. التفعيل مطفي من البداية.
+// ما فيه نبضة جافاسكربت لكل إطار. الطبقة ما تستقبل لمس، واللمس يمر للجزيرة.
+// الحلقة تستجيب للمس والحركات من خطافات سلبية ترجع الأصل، وتحرك طبقات جاهزة.
+// التفعيل مطفي من البداية.
 
 const NAME = "حلقة الجزيرة";
 const POLL = 5;
@@ -49,6 +51,25 @@ let lastMark = "";
 let stopPrefs = null;
 let prefGen = 0;
 let lastThick = 0;
+let rippleA = null;
+let rippleB = null;
+let streak = null;
+let pressed = false;
+let pressAt = 0;
+let pressX = 0;
+let pressY = 0;
+let lastMoveAt = 0;
+let lastWalkAt = 0;
+let lastHostH = HOST_H;
+let lastReactionAt = 0;
+let followAgain = false;
+let touchHooked = 0;
+let touchMiss = "";
+let touchLogged = false;
+let batteryCache = null;
+let batteryAt = 0;
+let hapticGen = null;
+let hapticMiss = false;
 
 function logOnce(key, msg) {
     if (logged[key]) return;
@@ -57,7 +78,7 @@ function logOnce(key, msg) {
 }
 function boolPref(key) {
     const v = pref(key);
-    if ((key === "lowPowerColor" || key === "expandBurst") && (v === undefined || v === null)) return true;
+    if ((key === "lowPowerColor" || key === "expandBurst" || key === "touchReaction" || key === "smooth") && (v === undefined || v === null)) return true;
     return v === true || v === 1 || v === "1";
 }
 function numPref(key, fallback) {
@@ -126,20 +147,32 @@ function releaseBattery() {
     batteryHeld = false;
     batteryWasOn = null;
 }
-function charging() {
+function readCharging() {
     holdBattery();
     try {
         const state = Number(cls("UIDevice").currentDevice().batteryState());
         return state === 2 || state === 3;
     } catch (e) { return false; }
 }
-function batteryLevel() {
+function readLevel() {
     holdBattery();
     try {
         const level = Number(cls("UIDevice").currentDevice().batteryLevel());
         return level < 0 ? 0 : Math.min(1, level);
     } catch (e) { return 0; }
 }
+function batteryNow() {
+    // النبضة الواحدة كانت تقرأ البطارية أربع مرات. الحين قراءة واحدة، والباقي من الذاكرة القريبة.
+    const now = Date.now();
+    if (batteryCache && now - batteryAt < 900) return batteryCache;
+    const level = readLevel();
+    const charge = readCharging();
+    batteryCache = { level: level, charging: charge };
+    batteryAt = now;
+    return batteryCache;
+}
+function charging() { return batteryNow().charging; }
+function batteryLevel() { return batteryNow().level; }
 function probeMedia() {
     try {
         const media = cls("SBMediaController");
@@ -268,11 +301,31 @@ function rectInHost(view) {
     return view.frame();
 }
 function islandRect() {
+    lastWalkAt = Date.now();
     islandView = findIslandView();
     if (islandView) return rectInHost(islandView);
     islandFrom = "مقاس الشاشة";
     logOnce("island-fallback", "ما لقيت عرض الجزيرة، استخدمت مقاس الشاشة");
     return fallbackRect();
+}
+function islandRawKey() {
+    // قراءة واحدة لإطار العرض المتابع. تكفي عشان نعرف تغير شي قبل المشي على شجرة النافذة.
+    if (!islandView) return "";
+    try {
+        return islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
+    } catch (e) { return ""; }
+}
+function islandRectNow() {
+    // المشي الكامل على نافذة الجزيرة غالي، والخطاف ينضرب مع كل إطار في التوسيع.
+    // نقرأ العرض المتابع أول، ونمشي على الشجرة كل 400ms أو إذا القراءة طلعت غير صالحة.
+    const raw = islandRawKey();
+    if (islandView && raw && Date.now() - lastWalkAt < 400) {
+        try {
+            const f = rectInHost(islandView);
+            if (usableIsland(f)) return f;
+        } catch (e) {}
+    }
+    return islandRect();
 }
 function strokeWidth() {
     return Math.max(1.5, Math.min(14, numPref("thickness", 2.5)));
@@ -384,6 +437,60 @@ function palette(name) {
         return {
             stops: [rgba(0.95, 0.72, 0.48, 1), rgba(0.72, 0.38, 0.22, 1), rgba(0.42, 0.2, 0.14, 1), rgba(0.86, 0.52, 0.32, 1), rgba(0.95, 0.72, 0.48, 1)],
             glow: rgba(0.8, 0.42, 0.22, 1), core: rgba(0.9, 0.58, 0.36, 1), highlight: rgba(1, 0.92, 0.82, 0.7)
+        };
+    }
+    if (name === "فيروزي") {
+        return {
+            stops: [rgba(0.72, 1, 0.98, 1), rgba(0.2, 0.88, 0.86, 1), rgba(0.05, 0.55, 0.6, 1), rgba(0.45, 0.95, 0.92, 1), rgba(0.72, 1, 0.98, 1)],
+            glow: rgba(0.15, 0.85, 0.85, 1), core: rgba(0.4, 0.95, 0.92, 1), highlight: rgba(0.9, 1, 1, 0.75)
+        };
+    }
+    if (name === "أرجواني") {
+        return {
+            stops: [rgba(0.95, 0.8, 1, 1), rgba(0.7, 0.35, 0.95, 1), rgba(0.42, 0.12, 0.7, 1), rgba(0.85, 0.55, 1, 1), rgba(0.95, 0.8, 1, 1)],
+            glow: rgba(0.75, 0.35, 1, 1), core: rgba(0.85, 0.55, 1, 1), highlight: rgba(1, 0.95, 1, 0.72)
+        };
+    }
+    if (name === "ليموني") {
+        return {
+            stops: [rgba(0.92, 1, 0.6, 1), rgba(0.6, 0.92, 0.18, 1), rgba(0.34, 0.62, 0.05, 1), rgba(0.8, 1, 0.35, 1), rgba(0.92, 1, 0.6, 1)],
+            glow: rgba(0.65, 0.95, 0.15, 1), core: rgba(0.8, 1, 0.4, 1), highlight: rgba(0.98, 1, 0.85, 0.7)
+        };
+    }
+    if (name === "توتي") {
+        return {
+            stops: [rgba(1, 0.62, 0.8, 1), rgba(0.88, 0.18, 0.5, 1), rgba(0.55, 0.05, 0.3, 1), rgba(1, 0.4, 0.66, 1), rgba(1, 0.62, 0.8, 1)],
+            glow: rgba(0.95, 0.25, 0.55, 1), core: rgba(1, 0.45, 0.7, 1), highlight: rgba(1, 0.9, 0.95, 0.72)
+        };
+    }
+    if (name === "فضي") {
+        return {
+            stops: [rgba(0.98, 0.99, 1, 1), rgba(0.74, 0.78, 0.84, 1), rgba(0.52, 0.57, 0.64, 1), rgba(0.88, 0.91, 0.95, 1), rgba(0.98, 0.99, 1, 1)],
+            glow: rgba(0.8, 0.85, 0.92, 1), core: rgba(0.9, 0.93, 0.97, 1), highlight: rgba(1, 1, 1, 0.8)
+        };
+    }
+    if (name === "زيتوني") {
+        return {
+            stops: [rgba(0.86, 0.92, 0.62, 1), rgba(0.55, 0.66, 0.26, 1), rgba(0.3, 0.38, 0.12, 1), rgba(0.72, 0.82, 0.4, 1), rgba(0.86, 0.92, 0.62, 1)],
+            glow: rgba(0.55, 0.68, 0.25, 1), core: rgba(0.75, 0.86, 0.45, 1), highlight: rgba(0.95, 1, 0.85, 0.7)
+        };
+    }
+    if (name === "كوبالت") {
+        return {
+            stops: [rgba(0.5, 0.72, 1, 1), rgba(0.16, 0.36, 0.95, 1), rgba(0.05, 0.16, 0.6, 1), rgba(0.32, 0.56, 1, 1), rgba(0.5, 0.72, 1, 1)],
+            glow: rgba(0.2, 0.42, 1, 1), core: rgba(0.4, 0.62, 1, 1), highlight: rgba(0.9, 0.95, 1, 0.75)
+        };
+    }
+    if (name === "مرجاني") {
+        return {
+            stops: [rgba(1, 0.82, 0.74, 1), rgba(1, 0.5, 0.4, 1), rgba(0.78, 0.24, 0.2, 1), rgba(1, 0.66, 0.52, 1), rgba(1, 0.82, 0.74, 1)],
+            glow: rgba(1, 0.45, 0.35, 1), core: rgba(1, 0.6, 0.48, 1), highlight: rgba(1, 0.95, 0.9, 0.72)
+        };
+    }
+    if (name === "طيف") {
+        return {
+            stops: [rgba(1, 0.32, 0.36, 1), rgba(1, 0.78, 0.25, 1), rgba(0.4, 0.95, 0.45, 1), rgba(0.3, 0.75, 1, 1), rgba(0.62, 0.42, 1, 1), rgba(1, 0.45, 0.85, 1)],
+            glow: rgba(0.6, 0.6, 1, 1), core: rgba(0.9, 0.85, 1, 1), highlight: rgba(1, 1, 1, 0.75)
         };
     }
     if (name === "مكالمة") {
@@ -531,6 +638,13 @@ function removeRing() {
     dropLayer(holder);
     dropLayer(highlight);
     dropLayer(track);
+    dropLayer(rippleA);
+    dropLayer(rippleB);
+    dropLayer(streak);
+    rippleA = null;
+    rippleB = null;
+    streak = null;
+    pressed = false;
     for (let i = 0; i < fadeLayers.length; i++) dropLayer(fadeLayers[i]);
     fadeLayers = [];
     shape = null;
@@ -566,6 +680,8 @@ function removeRing() {
     lastArea = 0;
     wasCharging = false;
     hostH = HOST_H;
+    lastHostH = HOST_H;
+    batteryCache = null;
     releaseBattery();
 }
 function sceneList() {
@@ -786,7 +902,7 @@ function buildRing() {
     try { glowLayer.setOpacity_(0.18 + glowPower() * 0.28); } catch (e) {}
     hostView.layer().addSublayer_(glowLayer);
 
-    if (style === "شحن") {
+    if (style === "شحن" || style === "رادار") {
         track = makeStroke(path, thick, rgba(1, 1, 1, 0.16));
         hostView.layer().addSublayer_(track);
     }
@@ -825,6 +941,20 @@ function buildRing() {
     else highlight.setLineDashPattern_([snake * 0.62, Math.max(24, peri - snake * 0.62)]);
     if (style === "شحن") highlight.setStrokeEnd_(lastLevel < 0 ? batteryLevel() : lastLevel);
     hostView.layer().addSublayer_(highlight);
+
+    // طبقات الاستجابة. تنبني مرة واحدة وتجلس بشفافية صفر، فاللمس ما يخصص ولا يبني طبقة.
+    rippleA = makeStroke(path, thick + 2, pal.glow);
+    rippleB = makeStroke(path, thick + 4, pal.core);
+    streak = makeStroke(path, Math.max(1, thick * 0.5), pal.highlight);
+    try { rippleA.setOpacity_(0); } catch (e) {}
+    try { rippleB.setOpacity_(0); } catch (e) {}
+    try { streak.setOpacity_(0); } catch (e) {}
+    try { rippleA.setLineDashPattern_(null); } catch (e) {}
+    try { rippleB.setLineDashPattern_(null); } catch (e) {}
+    try { streak.setLineDashPattern_([Math.max(10, peri * 0.12), Math.max(18, peri - Math.max(10, peri * 0.12))]); } catch (e) {}
+    hostView.layer().addSublayer_(rippleA);
+    hostView.layer().addSublayer_(rippleB);
+    hostView.layer().addSublayer_(streak);
 
     if (style === "ثعبان") {
         const fades = [
@@ -867,7 +997,8 @@ function buildRing() {
         if (gradient) spinGradient(gradient, rect, duration * 3);
     } else if (style === "تنفس") {
         const breath = Math.max(0.9, 2.4 / Math.max(0.4, numPref("speed", 1)));
-        addAnim(glow, "shadowRadius", 3, 8 + glowPower() * 12, breath, "breath", true);
+        // التوهج يتحرك بالشفافية. تحريك نصف قطر الظل يعيد حساب الضبابية كل إطار.
+        if (glowLayer) addAnim(glowLayer, "opacity", 0.1, 0.32 + glowPower() * 0.5, breath, "breath", true);
         addAnim(glow, "opacity", 0.35, 0.9, breath, "breathOp", true);
         if (gradient) spinGradient(gradient, rect, duration * 4);
     } else if (style === "مذنب مزدوج") {
@@ -886,7 +1017,7 @@ function buildRing() {
         const beat = Math.max(0.7, 1.15 / Math.max(0.4, numPref("speed", 1)));
         addAnim(glow, "opacity", 0.25, 1, beat, "heart", true);
         addAnim(shape, "opacity", 0.55, 1, beat, "heartShape", true);
-        addAnim(glow, "shadowRadius", 4, 7 + glowPower() * 10, beat, "heartGlow", true);
+        if (glowLayer) addAnim(glowLayer, "opacity", 0.12, 0.3 + glowPower() * 0.45, beat, "heartGlow", true);
     } else if (style === "شرر") {
         try {
             emitter = cls("CAEmitterLayer").alloc().init();
@@ -909,6 +1040,28 @@ function buildRing() {
     } else if (style === "قوس متحرك") {
         if (gradient) spinGradient(gradient, rect, duration * 1.2);
         addAnim(highlight, "opacity", 0.3, 0.9, 1.2, "rainbowHi", true);
+    } else if (style === "رادار") {
+        // موجة رادار: حلقة تتسع وتخفت على نفس المسار.
+        const wave = Math.max(1, 1.7 / Math.max(0.4, numPref("speed", 1)));
+        addAnim(track, "opacity", 0.5, 0, wave, "radarOp", false);
+        addAnim(track, "transform.scale", 1, 1.05, wave, "radarScale", false);
+        if (glowLayer) addAnim(glowLayer, "opacity", 0.08, 0.34, Math.max(0.9, wave * 1.6), "radarGlow", true);
+        if (gradient) spinGradient(gradient, rect, duration * 3.2);
+    } else if (style === "لمعان") {
+        // شريط لمعان ضيق يلف حول الحلقة.
+        const shine = Math.max(0.7, 2.2 / Math.max(0.4, numPref("speed", 1)));
+        addAnim(highlight, "lineDashPhase", 0, peri, shine, "shine", false);
+        if (glowLayer) addAnim(glowLayer, "opacity", 0.12, 0.4, 1.4, "shineGlow", true);
+        if (gradient) spinGradient(gradient, rect, duration * 1.8);
+    } else if (style === "مزدوج") {
+        // ثعبانان يدوران بعكس بعض.
+        const twin = Math.max(14, peri * 0.2);
+        shape.setLineDashPattern_([twin, Math.max(20, peri - twin)]);
+        glow.setLineDashPattern_([twin, Math.max(20, peri - twin)]);
+        addAnim(shape, "lineDashPhase", 0, peri, duration, "dualA", false);
+        addAnim(glow, "lineDashPhase", 0, peri, duration, "dualB", false);
+        addAnim(highlight, "lineDashPhase", peri, 0, duration * 1.1, "dualHi", false);
+        if (gradient) spinGradient(gradient, rect, duration * 2);
     } else {
         addAnim(highlight, "opacity", 0.35, 0.8, 1.6, "chargeHi", true);
         if (gradient) spinGradient(gradient, rect, 8);
@@ -974,11 +1127,181 @@ function placeMark() {
         log("[" + NAME + "] مؤشر خفيف: " + (kind === "منخفض" ? "بطارية منخفضة" : "توفير الطاقة"));
     }
 }
+function touchStrength() {
+    return Math.max(0, Math.min(100, numPref("touchStrength", 60))) / 100;
+}
+function quickAnim(layer, keyPath, from, to, duration, key, auto) {
+    // حركة قصيرة تنتهي عند القيمة النهائية. ما تضيف طبقة ولا مؤقت.
+    if (!layer) return;
+    try {
+        const anim = cls("CABasicAnimation").animationWithKeyPath_(keyPath);
+        anim.setFromValue_(from);
+        anim.setToValue_(to);
+        anim.setDuration_(duration);
+        anim.setRepeatCount_(1);
+        anim.setRemovedOnCompletion_(true);
+        if (auto) { try { anim.setAutoreverses_(true); } catch (e) {} }
+        try { anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut")); } catch (e) {}
+        layer.addAnimation_forKey_(anim, key);
+    } catch (e) { logOnce("touch-anim", "حركة اللمس " + String(e)); }
+}
+function buzzSoft() {
+    if (!boolPref("haptic") || hapticMiss) return;
+    try {
+        if (!hapticGen) {
+            hapticGen = cls("UIImpactFeedbackGenerator").alloc().initWithStyle_(1);
+            if (hapticGen) { try { hapticGen.prepare(); } catch (e) {} }
+        }
+        if (hapticGen) hapticGen.impactOccurred();
+    } catch (e) {
+        hapticMiss = true;
+        hapticGen = null;
+        logOnce("haptic", "اهتزاز اللمس " + String(e));
+    }
+}
+function logTouchOnce() {
+    if (touchLogged) return;
+    touchLogged = true;
+    log("[" + NAME + "] استجابة اللمس=نعم خطاف=" + touchHooked + " قوة=" + Math.round(touchStrength() * 100) + (touchMiss ? " ملاحظة=" + touchMiss : ""));
+}
+function touchPoint(touches) {
+    try {
+        let touch = null;
+        if (touches && touches.anyObject) touch = touches.anyObject();
+        else if (touches && touches.count) touch = touches.objectAtIndex_(0);
+        if (!touch) return null;
+        const p = touch.locationInView_(null);
+        if (!p || p.length < 2) return null;
+        const x = Number(p[0]);
+        const y = Number(p[1]);
+        if (!Number.isFinite(x) || !Number.isFinite(y)) return null;
+        return [x, y];
+    } catch (e) { return null; }
+}
+function insideIsland(x, y) {
+    const r = lastIslandRect || fallbackRect();
+    if (!r) return false;
+    const pad = 12;
+    return x >= Number(r[0]) - pad && x <= Number(r[0]) + Number(r[2]) + pad &&
+        y >= Number(r[1]) - pad && y <= Number(r[1]) + Number(r[3]) + pad;
+}
+function pressRing() {
+    const s = touchStrength();
+    lastReactionAt = Date.now();
+    quickAnim(rippleA, "opacity", 0, 0.18 + 0.35 * s, 0.12, "touchPress", false);
+    quickAnim(rippleA, "transform.scale", 1, 1 + 0.012 * s, 0.14, "touchPressScale", false);
+}
+function dragRing(dx) {
+    const s = touchStrength();
+    lastReactionAt = Date.now();
+    const peri = lastPathRect ? stadiumLength(lastPathRect) : 300;
+    const kick = Math.max(-peri * 0.5, Math.min(peri * 0.5, dx * 0.8));
+    quickAnim(streak, "opacity", 0, 0.3 + 0.5 * s, 0.1, "touchDragOp", false);
+    quickAnim(streak, "lineDashPhase", 0, kick, 0.18, "touchDrag", false);
+}
+function tapFlash() {
+    const s = touchStrength();
+    lastReactionAt = Date.now();
+    quickAnim(rippleA, "opacity", 0.45 + 0.4 * s, 0, 0.32, "touchTap", false);
+    quickAnim(rippleB, "opacity", 0.3 + 0.4 * s, 0, 0.44, "touchTapOut", false);
+    quickAnim(rippleB, "transform.scale", 1, 1 + 0.02 * s, 0.44, "touchTapScale", false);
+    quickAnim(streak, "opacity", 0, 0, 0.1, "touchDragOp", false);
+    buzzSoft();
+}
+function swipeKick(sign) {
+    const s = touchStrength();
+    lastReactionAt = Date.now();
+    const peri = lastPathRect ? stadiumLength(lastPathRect) : 300;
+    quickAnim(streak, "opacity", 0.5 + 0.4 * s, 0, 0.3, "touchSwipeOp", false);
+    quickAnim(streak, "lineDashPhase", 0, sign * peri * 0.4, 0.3, "touchSwipe", false);
+    quickAnim(rippleA, "opacity", 0.15 + 0.3 * s, 0, 0.24, "touchPress", false);
+    buzzSoft();
+}
+function holdBloom() {
+    const s = touchStrength();
+    lastReactionAt = Date.now();
+    quickAnim(rippleB, "opacity", 0.1, 0.3 + 0.4 * s, 0.5, "touchHold", true);
+    quickAnim(rippleA, "opacity", 0.15 + 0.3 * s, 0.08, 0.4, "touchPress", true);
+    buzzSoft();
+}
+function releaseRing(dt, dx, dy) {
+    const dist = Math.sqrt(dx * dx + dy * dy);
+    if (dist > 28 && Math.abs(dx) > Math.abs(dy) * 0.8) { swipeKick(dx > 0 ? 1 : -1); return; }
+    if (dist <= 14 && dt >= 450) { holdBloom(); return; }
+    if (dist <= 14 && dt < 450) { tapFlash(); return; }
+    swipeKick(dx >= 0 ? 1 : -1);
+}
+function touchPhase(phase, touches) {
+    // كل الاستجابة من هنا. ترجع فوراً إذا المفتاح مطفي، وما تستهلك اللمس أبداً.
+    if (!shape || !boolPref("touchReaction")) return;
+    const point = touchPoint(touches);
+    if (phase === "ended" || phase === "cancelled") {
+        if (!pressed) return;
+        pressed = false;
+        const now = Date.now();
+        const p = point || [pressX, pressY];
+        releaseRing(phase === "cancelled" ? 999 : now - pressAt, p[0] - pressX, p[1] - pressY);
+        return;
+    }
+    if (!point || !insideIsland(point[0], point[1])) return;
+    const now = Date.now();
+    if (phase === "began") {
+        // اللمس الواحد يوصل عبر سلسلة المستجيبين. نستجيب مرة وحدة.
+        if (pressed && now - pressAt < 50) return;
+        pressed = true;
+        pressAt = now;
+        pressX = point[0];
+        pressY = point[1];
+        lastMoveAt = 0;
+        pressRing();
+        logTouchOnce();
+        return;
+    }
+    if (phase === "moved") {
+        if (!pressed) return;
+        if (now - lastMoveAt < 16) return;
+        lastMoveAt = now;
+        dragRing(point[0] - pressX);
+    }
+}
+function installTouchHooks() {
+    // خطافات سلبية على عروض الجزيرة. اللمس يمر: نستدعي الأصل ونرجع نتيجته.
+    // إذا الصنف ما ينفّذ المحدد، jinsb يرفض الخطاف، ونكتب السبب مرة.
+    const names = ["SBSystemApertureContainerView", "_SBSystemApertureMagiciansCurtainView", "_SBGainMapView"];
+    const phases = [
+        ["touchesBegan:withEvent:", "began"],
+        ["touchesMoved:withEvent:", "moved"],
+        ["touchesEnded:withEvent:", "ended"],
+        ["touchesCancelled:withEvent:", "cancelled"]
+    ];
+    let ok = 0;
+    let miss = 0;
+    for (let i = 0; i < names.length; i++) {
+        for (let s = 0; s < phases.length; s++) {
+            const phase = phases[s][1];
+            try {
+                hook(names[i], phases[s][0], function (self, orig, touches, event) {
+                    if (boolPref("touchReaction") && userOn() && shape) {
+                        try { touchPhase(phase, touches); } catch (e) { logOnce("touch-" + phase, "لمس " + String(e)); }
+                    }
+                    return orig(touches, event);
+                });
+                ok++;
+            } catch (e) {
+                miss++;
+                if (!touchMiss) touchMiss = String(e);
+            }
+        }
+    }
+    touchHooked = ok;
+    if (!ok) logOnce("touch-miss", "ما لقيت خطاف اللمس، استجابة اللمس مطفي");
+}
 function prefsSnapshot() {
     return [
         strPref("color", "أبيض"), strPref("style", "ثعبان"), strPref("when", "دائماً"),
         strokeWidth(), numPref("speed", 1), numPref("snake", 36), glowPower(),
-        boolPref("glow"), boolPref("stateColors"), boolPref("lowPowerColor"), boolPref("expandBurst")
+        boolPref("glow"), boolPref("stateColors"), boolPref("lowPowerColor"), boolPref("expandBurst"),
+        boolPref("touchReaction"), numPref("touchStrength", 60)
     ].join("|");
 }
 function bounceRing() {
@@ -1008,6 +1331,9 @@ function paintPalette(pal) {
         if (emitterCell) emitterCell.setColor_(pal.glow.CGColor());
         if (emitter && emitterCell) emitter.setEmitterCells_([emitterCell]);
     } catch (e) {}
+    try { if (rippleA) rippleA.setStrokeColor_(pal.glow.CGColor()); } catch (e) {}
+    try { if (rippleB) rippleB.setStrokeColor_(pal.core.CGColor()); } catch (e) {}
+    try { if (streak) streak.setStrokeColor_(pal.highlight.CGColor()); } catch (e) {}
 }
 function applyLivePrefs() {
     const started = Date.now();
@@ -1028,7 +1354,7 @@ function applyLivePrefs() {
             const frame = ringPathRect(rect, thick);
             path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
             const cg = path.CGPath();
-            const layers = [shape, glow, highlight, track, glowLayer].concat(fadeLayers);
+            const layers = [shape, glow, highlight, track, glowLayer, rippleA, rippleB, streak].concat(fadeLayers);
             for (let i = 0; i < layers.length; i++) {
                 if (!layers[i]) continue;
                 try { layers[i].setPath_(cg); } catch (e) {}
@@ -1069,41 +1395,77 @@ function burstGlow(reason) {
     logOnce("burst-log", "ومضة الجزيرة سبب=" + reason);
 }
 function followIsland() {
-    if (followBusy || !shape || !hostView) return;
+    if (!shape || !hostView) return;
+    if (followBusy) { followAgain = true; return; }
     followBusy = true;
     try {
-        const rect = islandRect();
+        // الخطاف ينضرب مع كل تغيير إطار في الجزيرة. القراءة الرخيصة تمنع المشي الكامل على الشجرة.
+        const rawKey = islandRawKey();
+        if (rawKey && rawKey === lastRawFrame && Date.now() - lastWalkAt < 400) return;
+        const rect = islandRectNow();
         const key = rect.map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(",");
-        if (key === lastIslandKey) { followBusy = false; return; }
-        logApertureChange();
+        lastRawFrame = rawKey;
+        if (key === lastIslandKey) return;
+        if (boolPref("diag")) logApertureChange();
         const thick = strokeWidth();
         fitHost(rect, thick);
         const frame = ringPathRect(rect, thick);
         const path = cls("UIBezierPath").bezierPathWithRoundedRect_cornerRadius_(frame, Math.max(1, frame[3] / 2));
         const cg = path.CGPath();
+        // طبقات الاستجابة تنضم للمتابعة فقط وقت وجود استجابة. غير كذا ما نكلم الجسر منشانها.
+        const liveReactions = Date.now() - lastReactionAt < 700;
         const layers = [shape, glow, glowLayer, highlight, track].concat(fadeLayers);
+        if (liveReactions) layers.push(rippleA, rippleB, streak);
         const hostFrame = [0, 0, screen().w, hostH];
+        // القفزة الكبيرة تنعم بحركة، والتغير الصغير يمشي مع الجزيرة فوراً بلا تأخير.
+        const span = Math.abs(Number(rect[2]) - (lastIslandRect ? Number(lastIslandRect[2]) : Number(rect[2]))) +
+            Math.abs(Number(rect[3]) - (lastIslandRect ? Number(lastIslandRect[3]) : Number(rect[3])));
+        const animate = span > 8;
+        const step = Math.max(0.16, Math.min(0.34, 0.16 + span / 420));
+        const moved = hostH !== lastHostH;
         for (let i = 0; i < layers.length; i++) {
             if (!layers[i]) continue;
-            try { layers[i].setFrame_(hostFrame); } catch (e) {}
-            try {
-                const anim = cls("CABasicAnimation").animationWithKeyPath_("path");
-                anim.setDuration_(0.35);
-                anim.setToValue_(cg);
-                layers[i].addAnimation_forKey_(anim, "follow");
-            } catch (e) {}
+            if (moved) { try { layers[i].setFrame_(hostFrame); } catch (e) {} }
+            if (animate) {
+                try {
+                    const anim = cls("CABasicAnimation").animationWithKeyPath_("path");
+                    anim.setDuration_(step);
+                    anim.setToValue_(cg);
+                    try { anim.setTimingFunction_(cls("CAMediaTimingFunction").functionWithName_("easeOut")); } catch (e) {}
+                    layers[i].addAnimation_forKey_(anim, "follow");
+                } catch (e) {}
+            }
             try { layers[i].setPath_(cg); } catch (e) {}
         }
+        lastHostH = hostH;
         try { if (glow) glow.setShadowPath_(cg); } catch (e) {}
-        try { if (holder) holder.setFrame_(hostFrame); } catch (e) {}
-        try { if (gradient) gradient.setFrame_(hostFrame); } catch (e) {}
+        if (moved) {
+            try { if (holder) holder.setFrame_(hostFrame); } catch (e) {}
+            try { if (gradient) gradient.setFrame_(hostFrame); } catch (e) {}
+        }
         const style = strPref("style", "ثعبان");
         const peri = stadiumLength(frame);
         const snake = Math.max(12, Math.min(peri * 0.42, numPref("snake", 36)));
-        if (style === "ثعبان") {
+        if (style === "ثعبان" || style === "مزدوج") {
             try { shape.setLineDashPattern_([snake, Math.max(24, peri - snake)]); } catch (e) {}
             try { highlight.setLineDashPattern_([snake * 0.62, Math.max(24, peri - snake * 0.62)]); } catch (e) {}
             try { glow.setLineDashPattern_([snake, Math.max(24, peri - snake)]); } catch (e) {}
+        } else if (style === "نقاط") {
+            try { shape.setLineDashPattern_([0.1, 9]); } catch (e) {}
+            try { highlight.setLineDashPattern_([0.1, 9]); } catch (e) {}
+            try { glow.setLineDashPattern_([0.1, 9]); } catch (e) {}
+        } else if (style === "موجة") {
+            try { shape.setLineDashPattern_([Math.max(10, peri * 0.18), Math.max(16, peri * 0.12)]); } catch (e) {}
+        } else if (style === "لمعان") {
+            try { highlight.setLineDashPattern_([Math.max(10, peri * 0.1), Math.max(18, peri - peri * 0.1)]); } catch (e) {}
+        } else if (style === "مذنب مزدوج") {
+            const twin = Math.max(16, peri * 0.22);
+            try { shape.setLineDashPattern_([twin, Math.max(18, peri / 2 - twin)]); } catch (e) {}
+            try { glow.setLineDashPattern_([twin, Math.max(18, peri / 2 - twin)]); } catch (e) {}
+        }
+        if (streak) {
+            const beam = Math.max(10, peri * 0.12);
+            try { streak.setLineDashPattern_([beam, Math.max(18, peri - beam)]); } catch (e) {}
         }
         const cx = rect[0] + rect[2] / 2;
         const cy = rect[1] + rect[3] / 2;
@@ -1132,7 +1494,8 @@ function followIsland() {
         try { if (islandView) lastRawFrame = islandView.frame().map(function (n) { return Math.round(Number(n) * 2) / 2; }).join(","); } catch (e) {}
         logOnce("follow", "الحلقة تبعت إطار الجزيرة");
     } catch (e) { logOnce("follow-miss", "متابعة الجزيرة " + String(e)); }
-    followBusy = false;
+    finally { followBusy = false; }
+    if (followAgain) { followAgain = false; followIsland(); }
 }
 function installIslandHooks() {
     if (islandHooks) return;
@@ -1186,6 +1549,8 @@ function armPoll() {
         if (want && shape && prefsSnapshot() !== lastPrefs) schedulePrefs();
         if (want && shape) followIsland();
         if (want && shape) placeMark();
+        // قراءة واحدة للبطارية في النبضة، والباقي يرجع من الذاكرة القريبة.
+        batteryCache = null;
         const levelNow = batteryLevel();
         const chargingNow = charging();
         if (shape && chargingNow && !wasCharging) burstGlow("شحن");
@@ -1194,11 +1559,8 @@ function armPoll() {
             if (!lowPulseOn) {
                 lowPulseOn = true;
                 try {
-                    if (glow) {
-                        glow.setShadowOpacity_(0.95);
-                        glow.setShadowRadius_(10);
-                        addAnim(glow, "opacity", 0.28, 0.95, 1.1, "lowPulse", true);
-                    }
+                    if (glow) addAnim(glow, "opacity", 0.28, 0.95, 1.1, "lowPulse", true);
+                    if (glowLayer) addAnim(glowLayer, "opacity", 0.18, 0.72, 1.1, "lowPulseGlow", true);
                     if (shape) addAnim(shape, "opacity", 0.4, 1, 1.1, "lowPulseShape", true);
                 } catch (e) { logOnce("lowPulse", String(e)); }
                 logOnce("low", "بطارية منخفضة، النبض اشتغل");
@@ -1250,6 +1612,7 @@ onSwitch(function (on) {
     else { sync(); if (live()) { armPoll(); armPrefsWatch(); } }
 });
 installIslandHooks();
+installTouchHooks();
 sync();
 if (live()) { armPoll(); armPrefsWatch(); }
 else { stopWatch(); stopPrefsWatch(); }
