@@ -185,8 +185,8 @@ for (const entry of repo.packages) {
 
 {
   const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
-  const colors = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي"];
-  const styles = ["ثعبان", "نبض", "نقاط", "شحن", "تنفس", "مذنب مزدوج", "موجة", "نبض قلب", "شرر", "قوس متحرك"];
+  const colors = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي", "فيروزي", "أرجواني", "ليموني", "توتي", "فضي", "زيتوني", "كوبالت", "مرجاني", "طيف"];
+  const styles = ["ثعبان", "نبض", "نقاط", "شحن", "تنفس", "مذنب مزدوج", "موجة", "نبض قلب", "شرر", "قوس متحرك", "رادار", "لمعان", "مزدوج"];
   const thicknesses = [1.5, 6, 14];
   const islands = [
     { name: "compact", islandWidth: 125.33, islandHeight: 36.67, islandY: 20 },
@@ -263,8 +263,8 @@ for (const entry of repo.packages) {
   const buildsAfter = live.state.logs.filter((line) => line.indexOf("ظاهرة=نعم") !== -1).length;
   check(!!thickLayer && windowsAfter === windowsBefore && buildsAfter === buildsBefore, "island ring pref change updates layers without rebuilding the window");
   check(live.state.logs.some((line) => line.indexOf("إعدادات تغيرت: لون=") !== -1 && line.indexOf("مصدر=") !== -1 && line.indexOf("زمن=") !== -1), "island ring logs the live settings change");
-  const shapes = ["ثعبان", "نبض", "نقاط", "شحن", "تنفس", "مذنب مزدوج", "موجة", "نبض قلب", "شرر", "قوس متحرك"];
-  const palette = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي"];
+  const shapes = ["ثعبان", "نبض", "نقاط", "شحن", "تنفس", "مذنب مزدوج", "موجة", "نبض قلب", "شرر", "قوس متحرك", "رادار", "لمعان", "مزدوج"];
+  const palette = ["أبيض", "ذهبي", "أخضر", "قوس", "محيط", "غروب", "نيون", "نعناع", "جليد", "حمم", "بنفسجي", "وردي", "شفق", "نحاسي", "فيروزي", "أرجواني", "ليموني", "توتي", "فضي", "زيتوني", "كوبالت", "مرجاني", "طيف"];
   for (const style of shapes) {
     const painted = boot(file, { enabled: true, resumeAfterInject: false, panic: false, style: style, color: "أبيض", stateColors: false });
     painted.advance(20);
@@ -272,7 +272,8 @@ for (const entry of repo.packages) {
     let changed = true;
     for (const color of palette) {
       painted.setPref("color", color);
-      painted.advance(60);
+      // 120ms: the 50ms coalescer can be re-armed by the 0.5s fallback watcher.
+      painted.advance(120);
       const gradient = (painted.state.layers || []).find((layer) => layer.__cls === "CAGradientLayer");
       const glow = (painted.state.layers || []).find((layer) => layer._stroke && layer._lineWidth);
       const stop = gradient && gradient._colors && gradient._colors[0] && (gradient._colors[0].__raw || gradient._colors[0])._rgba;
@@ -317,6 +318,62 @@ for (const entry of repo.packages) {
   check(burstWindowsAfter === burstWindows && burstBuildsAfter === burstBuilds, "island ring slider burst does not rebuild the window");
   check((burst.state.animations || []).length === burstAnims, "island ring slider burst keeps the existing animations");
   check(live.liveTimers().every((timer) => timer.interval >= 50), "island ring pref watcher stays at or above 50ms");
+}
+
+{
+  const file = path.join(ROOT, repo.packages.find((p) => p.id === "er-island-ring").file);
+  const touch = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true, touchStrength: 80, style: "نبض", color: "أبيض" });
+  touch.advance(60);
+  const frame = touch.state.curtain._frame;
+  const cx = frame[0] + frame[2] / 2;
+  const cy = frame[1] + frame[3] / 2;
+  const timersBefore = touch.liveTimers().length;
+  const keysOf = (state) => (state.animations || []).map((anim) => anim.key);
+  touch.fireTouch("began", cx, cy);
+  check(touch.state.logs.some((line) => line.indexOf("استجابة اللمس=نعم") !== -1), "island ring logs that the touch reaction is on");
+  check(keysOf(touch.state).indexOf("touchPress") !== -1, "island ring answers a touch down on the island");
+  touch.fireTouch("moved", cx + 60, cy);
+  check(keysOf(touch.state).indexOf("touchDrag") !== -1, "island ring follows a finger drag with a streak");
+  touch.fireTouch("ended", cx + 60, cy);
+  check(keysOf(touch.state).indexOf("touchSwipe") !== -1, "island ring kicks the ring on a swipe");
+  check(touch.liveTimers().length === timersBefore, "island ring touch reaction adds no timer");
+  touch.fireTouch("began", cx, cy);
+  touch.fireTouch("ended", cx + 2, cy + 1);
+  check(keysOf(touch.state).some((key) => key === "touchTap"), "island ring flashes a ripple on a tap");
+
+  const quiet = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true });
+  quiet.advance(60);
+  const quietBefore = (quiet.state.animations || []).length;
+  quiet.fireTouch("began", 6, 600);
+  quiet.fireTouch("ended", 6, 600);
+  check((quiet.state.animations || []).length === quietBefore, "island ring ignores a touch away from the island");
+
+  const off = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: false });
+  off.advance(60);
+  const offBefore = (off.state.animations || []).length;
+  off.fireTouch("began", cx, cy);
+  off.fireTouch("ended", cx, cy);
+  check((off.state.animations || []).length === offBefore, "island ring leaves the island alone when the touch reaction is off");
+
+  const buzz = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true, haptic: true });
+  buzz.advance(60);
+  buzz.fireTouch("began", cx, cy);
+  buzz.fireTouch("ended", cx, cy);
+  check(buzz.state.hapticCalls > 0, "island ring buzzes on a tap when the haptic switch is on");
+
+  const silent = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true });
+  silent.advance(60);
+  silent.fireTouch("began", cx, cy);
+  silent.fireTouch("ended", cx, cy);
+  check(silent.state.hapticCalls === 0, "island ring stays silent when the haptic switch is off");
+
+  const offSwitch = boot(file, { enabled: true, resumeAfterInject: false, panic: false, touchReaction: true });
+  offSwitch.advance(60);
+  offSwitch.setPref("touchReaction", false);
+  offSwitch.advance(80);
+  const switchBefore = (offSwitch.state.animations || []).length;
+  offSwitch.fireTouch("began", cx, cy);
+  check((offSwitch.state.animations || []).length === switchBefore, "island ring stops answering touches when the switch is turned off live");
 }
 
 const failed = results.filter((r) => !r.ok);
